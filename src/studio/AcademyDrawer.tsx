@@ -70,21 +70,21 @@ export function AcademyDrawer() {
                     ))}
                   </ul>
 
-                  <div className="space-y-2 pt-1">
-                    <div className="rounded-lg border border-rose-500/30 bg-rose-950/35 p-2.5">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-rose-300">
-                        Before (Slop / Filtered)
+                  <div className="space-y-2.5 pt-1">
+                    <div className="rounded-lg border border-rose-500/45 border-l-4 border-l-rose-500 bg-slate-900 p-3 shadow-sm">
+                      <div className="inline-flex items-center rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                        Before (Weak / Filtered)
                       </div>
-                      <p className="mt-1 font-serif text-xs leading-relaxed text-rose-100/90">
+                      <p className="mt-2 text-[13px] leading-6 text-slate-100">
                         {lesson.beforeBad}
                       </p>
                     </div>
 
-                    <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/35 p-2.5">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                    <div className="rounded-lg border border-emerald-500/45 border-l-4 border-l-emerald-500 bg-slate-900 p-3 shadow-sm">
+                      <div className="inline-flex items-center rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
                         After (Grounded Craft)
                       </div>
-                      <p className="mt-1 font-serif text-xs leading-relaxed text-emerald-100/90">
+                      <p className="mt-2 text-[13px] leading-6 text-slate-100">
                         {lesson.afterGood}
                       </p>
                     </div>

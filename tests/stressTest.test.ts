@@ -194,4 +194,24 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
       }
     }
   });
+
+  it('supports loading presets with optional AI Chat Architect included or removed without orphans or overlaps', () => {
+    const store = useStudioStore.getState();
+    const targetPreset = ALL_PRESETS[0];
+    const dmPreset = ALL_PRESETS.find((p) => p.nodes.some((n) => n.nodeType === 'chatArchitect')) ?? ALL_PRESETS[0];
+
+    store.loadPreset(targetPreset, { includeChat: true });
+    let st = useStudioStore.getState();
+    expect(st.nodes.some((n) => n.data.nodeType === 'chatArchitect')).toBe(true);
+    expect(detectNodeOverlaps(st.nodes)).toEqual([]);
+    const wiredWith = new Set(st.edges.flatMap((e) => [e.source, e.target]));
+    expect(st.nodes.filter((n) => !wiredWith.has(n.id))).toEqual([]);
+
+    store.loadPreset(dmPreset, { includeChat: false });
+    st = useStudioStore.getState();
+    expect(st.nodes.some((n) => n.data.nodeType === 'chatArchitect')).toBe(false);
+    expect(detectNodeOverlaps(st.nodes)).toEqual([]);
+    const wiredWithout = new Set(st.edges.flatMap((e) => [e.source, e.target]));
+    expect(st.nodes.filter((n) => !wiredWithout.has(n.id))).toEqual([]);
+  });
 });

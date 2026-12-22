@@ -148,7 +148,7 @@ interface StudioState {
   redo: () => void;
   extractStateDelta: (sourceNodeId?: string) => Promise<void>;
 
-  loadPreset: (preset: PresetDefinition) => void;
+  loadPreset: (preset: PresetDefinition, options?: { includeChat?: boolean }) => void;
   tidyLayout: () => void;
   clearGraph: () => void;
   addNode: (nodeType: NodeTypeId, position?: { x: number; y: number }) => string;
@@ -483,7 +483,7 @@ export const useStudioStore = create<StudioState>()(
       }),
     showToast: (msg) => set((s) => { s.toastMessage = msg; }),
 
-    loadPreset: (preset) =>
+    loadPreset: (preset, options) =>
       set((s) => {
         if (s.nodes.length > 0) {
           s.historyPast.push({
@@ -496,7 +496,7 @@ export const useStudioStore = create<StudioState>()(
         }
         s.activePresetId = preset.id;
         s.projectTitle = preset.name;
-        const rawNodes: StudioNode[] = preset.nodes.map((n) => ({
+        let rawNodes: StudioNode[] = preset.nodes.map((n) => ({
           id: n.id,
           type: 'proseNode',
           position: { ...n.position },
@@ -507,7 +507,7 @@ export const useStudioStore = create<StudioState>()(
             status: 'idle',
           },
         }));
-        const rawEdges: StudioEdge[] = preset.edges.map((e) => ({
+        let rawEdges: StudioEdge[] = preset.edges.map((e) => ({
           id: e.id,
           source: e.source,
           sourceHandle: e.sourceHandle,
@@ -515,6 +515,70 @@ export const useStudioStore = create<StudioState>()(
           targetHandle: e.targetHandle,
           data: { portType: e.portType },
         }));
+
+        // Optional per-load override: remove Chat Architect node when user selects "No Chat"
+        if (options?.includeChat === false) {
+          const chatNodes = rawNodes.filter((n) => n.data.nodeType === 'chatArchitect');
+          if (chatNodes.length > 0) {
+            const chatIds = new Set(chatNodes.map((n) => n.id));
+            const existingSynth = rawNodes.find((n) => n.data.nodeType === 'aiSynthesizer');
+            const hadOutgoingProse = rawEdges.some((e) => chatIds.has(e.source));
+            const hadIncoming = rawEdges.some((e) => chatIds.has(e.target));
+
+            // If Chat Architect was the sole execution hub bridging inputs -> manuscript, swap it to aiSynthesizer
+            let replacementId: string | null = existingSynth?.id ?? null;
+            if (!replacementId && (hadOutgoingProse || hadIncoming)) {
+              replacementId = `aiSynthesizer_preset_${preset.id}`;
+              rawNodes.push({
+                id: replacementId,
+                type: 'proseNode',
+                position: { ...chatNodes[0].position },
+                data: {
+                  nodeType: 'aiSynthesizer',
+                  title: 'Draft Synthesizer',
+                  fields: { ...NODE_REGISTRY.aiSynthesizer.defaultFields },
+                  status: 'idle',
+                },
+              });
+            }
+
+            rawNodes = rawNodes.filter((n) => !chatIds.has(n.id));
+            const nextEdges: StudioEdge[] = [];
+            const seenEdgeKeys = new Set<string>();
+            const synthInputs = new Set(NODE_REGISTRY.aiSynthesizer.inputs.map((p) => p.id));
+            const synthOutputs = new Set(NODE_REGISTRY.aiSynthesizer.outputs.map((p) => p.id));
+
+            for (const e of rawEdges) {
+              let src = e.source;
+              let srcH = e.sourceHandle;
+              let tgt = e.target;
+              let tgtH = e.targetHandle;
+
+              if (chatIds.has(src) && chatIds.has(tgt)) continue;
+              if (chatIds.has(src)) {
+                if (!replacementId || !synthOutputs.has(srcH)) continue;
+                src = replacementId;
+              }
+              if (chatIds.has(tgt)) {
+                if (!replacementId || !synthInputs.has(tgtH)) continue;
+                tgt = replacementId;
+              }
+              const key = `${src}:${srcH}->${tgt}:${tgtH}`;
+              if (seenEdgeKeys.has(key)) continue;
+              seenEdgeKeys.add(key);
+              nextEdges.push({
+                ...e,
+                id: `e_${src}_${srcH}_${tgt}_${tgtH}`,
+                source: src,
+                sourceHandle: srcH,
+                target: tgt,
+                targetHandle: tgtH,
+              });
+            }
+            rawEdges = nextEdges;
+          }
+        }
+
         // Attach a fresh, wired Memory Bank node to every loaded preset (zero orphan nodes)
         if (!rawNodes.some((n) => n.data.nodeType === 'memoryBank')) {
           const memId = `memoryBank_preset_${preset.id}`;
@@ -554,19 +618,133 @@ export const useStudioStore = create<StudioState>()(
             const sourceProse =
               rawNodes.find((n) => n.data.nodeType === 'importedDraft') ??
               rawNodes.find((n) => n.data.nodeType === 'slopGate') ??
-              rawNodes.find((n) => n.data.nodeType === 'officeDoc');
+              rawNodes.find((n) => n.data.nodeType === 'officeDoc') ??
+              rawNodes.find((n) => n.data.nodeType === 'manuscriptStudio');
             if (sourceProse) {
+              const outPort = NODE_REGISTRY[sourceProse.data.nodeType].outputs.find(
+                (p) => p.type === 'PROSE' || p.type === 'CANON'
+              );
+              if (outPort) {
+                rawEdges.push({
+                  id: `e_${sourceProse.id}_${outPort.id}_${memId}_in-${outPort.type === 'PROSE' ? 'prose' : 'canon'}`,
+                  source: sourceProse.id,
+                  sourceHandle: outPort.id,
+                  target: memId,
+                  targetHandle: outPort.type === 'PROSE' ? 'in-prose' : 'in-canon',
+                  data: { portType: outPort.type },
+                });
+              }
+            } else {
+              const canonSource = rawNodes.find(
+                (n) => n.id !== memId && NODE_REGISTRY[n.data.nodeType].outputs.some((p) => p.type === 'CANON')
+              );
+              if (canonSource) {
+                const p = NODE_REGISTRY[canonSource.data.nodeType].outputs.find((o) => o.type === 'CANON')!;
+                rawEdges.push({
+                  id: `e_${canonSource.id}_${p.id}_${memId}_in-canon`,
+                  source: canonSource.id,
+                  sourceHandle: p.id,
+                  target: memId,
+                  targetHandle: 'in-canon',
+                  data: { portType: 'CANON' },
+                });
+              }
+            }
+          }
+        }
+
+        // Optional per-load override: attach & wire an AI Chat Architect node when user selects "With Chat"
+        if (options?.includeChat === true && !rawNodes.some((n) => n.data.nodeType === 'chatArchitect')) {
+          const chatId = `chatArchitect_preset_${preset.id}`;
+          rawNodes.push({
+            id: chatId,
+            type: 'proseNode',
+            position: { x: 48, y: 420 },
+            data: {
+              nodeType: 'chatArchitect',
+              title: 'AI Chat Architect',
+              fields: { ...NODE_REGISTRY.chatArchitect.defaultFields },
+              status: 'idle',
+              chatMessages: [],
+            },
+          });
+          // Wire Memory Bank or first CANON source into Chat Architect
+          const memNode =
+            rawNodes.find((n) => n.data.nodeType === 'memoryBank') ??
+            rawNodes.find((n) => n.id !== chatId && NODE_REGISTRY[n.data.nodeType].outputs.some((p) => p.type === 'CANON'));
+          if (memNode) {
+            const outCanon = NODE_REGISTRY[memNode.data.nodeType].outputs.find((p) => p.type === 'CANON');
+            if (outCanon) {
               rawEdges.push({
-                id: `e_${sourceProse.id}_out-prose_${memId}_in-prose`,
-                source: sourceProse.id,
+                id: `e_${memNode.id}_${outCanon.id}_${chatId}_in-canon`,
+                source: memNode.id,
+                sourceHandle: outCanon.id,
+                target: chatId,
+                targetHandle: 'in-canon',
+                data: { portType: 'CANON' },
+              });
+            }
+          }
+          // Wire Chat Architect output into Manuscript Studio or Synthesizer if present
+          const sink =
+            rawNodes.find((n) => n.data.nodeType === 'manuscriptStudio') ??
+            rawNodes.find((n) => n.data.nodeType === 'slopGate') ??
+            rawNodes.find((n) => n.data.nodeType === 'officeDoc');
+          if (sink) {
+            const inProse = NODE_REGISTRY[sink.data.nodeType].inputs.find((p) => p.type === 'PROSE');
+            if (inProse) {
+              rawEdges.push({
+                id: `e_${chatId}_out-prose_${sink.id}_${inProse.id}`,
+                source: chatId,
                 sourceHandle: 'out-prose',
-                target: memId,
-                targetHandle: 'in-prose',
+                target: sink.id,
+                targetHandle: inProse.id,
                 data: { portType: 'PROSE' },
               });
             }
           }
         }
+
+        // If removing chatArchitect left any node orphaned, reconnect canon sources to Memory Bank
+        if (options?.includeChat === false) {
+          const wired = new Set<string>();
+          for (const e of rawEdges) {
+            wired.add(e.source);
+            wired.add(e.target);
+          }
+          const memNode = rawNodes.find((n) => n.data.nodeType === 'memoryBank');
+          if (memNode) {
+            for (const n of rawNodes) {
+              if (n.id === memNode.id || wired.has(n.id)) continue;
+              const outC = NODE_REGISTRY[n.data.nodeType].outputs.find((p) => p.type === 'CANON' || p.type === 'PROSE');
+              const inP = NODE_REGISTRY[n.data.nodeType].inputs.find((p) => p.type === 'CANON');
+              if (outC) {
+                rawEdges.push({
+                  id: `e_${n.id}_${outC.id}_${memNode.id}_${outC.type === 'PROSE' ? 'in-prose' : 'in-canon'}`,
+                  source: n.id,
+                  sourceHandle: outC.id,
+                  target: memNode.id,
+                  targetHandle: outC.type === 'PROSE' ? 'in-prose' : 'in-canon',
+                  data: { portType: outC.type },
+                });
+                wired.add(n.id);
+                wired.add(memNode.id);
+              } else if (inP) {
+                rawEdges.push({
+                  id: `e_${memNode.id}_out-canon_${n.id}_${inP.id}`,
+                  source: memNode.id,
+                  sourceHandle: 'out-canon',
+                  target: n.id,
+                  targetHandle: inP.id,
+                  data: { portType: 'CANON' },
+                });
+                wired.add(n.id);
+                wired.add(memNode.id);
+              }
+            }
+          }
+        }
+
         // Enforce non-overlapping clean column spacing for every preset
         s.nodes = layoutNodesNoOverlap(rawNodes, rawEdges);
         s.edges = rawEdges;

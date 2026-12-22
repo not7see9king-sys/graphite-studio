@@ -15,8 +15,10 @@ import {
   type IsValidConnection,
   type NodeChange,
 } from '@xyflow/react';
-import { Bot, FolderKanban, Plus, Sparkles } from 'lucide-react';
+import { Bot, FolderKanban, Plus, Sparkles, Upload } from 'lucide-react';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
+import { parseProjectBundle } from '@/engine/projectFile';
+import { extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
 import { routeAllEdges, type EdgeEndpointSpec, type NodeRect } from '@/engine/edgeRouter';
 import { estimateNodeSize, layoutNodesNoOverlap } from '@/engine/layoutGraph';
 import { isPortCompatible, PORT_COLORS } from '@/engine/portRules';
@@ -73,6 +75,7 @@ export function GraphWorkspace() {
   const showToast = useStudioStore((s) => s.showToast);
 
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const { screenToFlowPosition, fitView } = useReactFlow();
@@ -282,44 +285,82 @@ export function GraphWorkspace() {
     [removeEdge, showToast]
   );
 
+  const handleIncomingFiles = useCallback(
+    (files: File[]) => {
+      void (async () => {
+        for (const file of files) {
+          if (/\.json$/i.test(file.name)) {
+            try {
+              const text = await file.text();
+              const bundle = parseProjectBundle(text);
+              if (bundle) {
+                setNodes(layoutNodesNoOverlap(bundle.nodes, bundle.edges));
+                setEdges(bundle.edges);
+                useStudioStore.setState({ projectTitle: bundle.projectTitle || file.name, activePresetId: null });
+                showToast(`Opened Graphite project "${bundle.projectTitle || file.name}".`);
+                continue;
+              }
+              const parsed = JSON.parse(text) as { name?: string; nodes?: StudioNode[]; edges?: StudioEdge[] };
+              if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+                setNodes(layoutNodesNoOverlap(parsed.nodes, parsed.edges));
+                setEdges(parsed.edges);
+                useStudioStore.setState({ projectTitle: parsed.name || file.name, activePresetId: null });
+                showToast(`Imported graph bundle "${parsed.name || file.name}".`);
+                continue;
+              }
+            } catch {
+              // Fall through to document importer
+            }
+          }
+          if (/\.(xlsx|csv)$/i.test(file.name)) {
+            try {
+              const csvText = /\.xlsx$/i.test(file.name)
+                ? await extractCsvFromXlsxBytes(new Uint8Array(await file.arrayBuffer()))
+                : await file.text();
+              const id = addNode('spreadsheetGrid');
+              useStudioStore.getState().updateNodeField(id, 'sheetName', file.name.replace(/\.(xlsx|csv)$/i, ''));
+              useStudioStore.getState().updateNodeField(id, 'csvData', csvText);
+              showToast(`Loaded "${file.name}" into Spreadsheet / Financial Ledger.`);
+              continue;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : `Failed to load spreadsheet ${file.name}`);
+              continue;
+            }
+          }
+          try {
+            const doc = await extractDocumentFromFile(file);
+            startDocumentImport(doc);
+            break;
+          } catch (err) {
+            showToast(err instanceof Error ? err.message : `Failed to import ${file.name}`);
+          }
+        }
+      })();
+    },
+    [addNode, setEdges, setNodes, showToast, startDocumentImport]
+  );
+
   const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
+    event.dataTransfer.dropEffect = event.dataTransfer.types.includes('Files') ? 'copy' : 'move';
+    if (event.dataTransfer.types.includes('Files')) {
+      setIsDraggingFile(true);
+    }
+  }, []);
+
+  const handleDragLeave = useCallback((event: DragEvent<HTMLDivElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) return;
+    setIsDraggingFile(false);
   }, []);
 
   const handleDrop = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
       event.preventDefault();
+      setIsDraggingFile(false);
 
-      // 1) OS file drop (.md, .docx, .txt, .pdf, .fountain, .graphite.json)
+      // 1) OS file drop (.md, .docx, .txt, .pdf, .fountain, .xlsx, .csv, .graphite.json)
       if (event.dataTransfer.files && event.dataTransfer.files.length > 0) {
-        const droppedFiles = Array.from(event.dataTransfer.files);
-        void (async () => {
-          for (const file of droppedFiles) {
-            if (/\.json$/i.test(file.name)) {
-              try {
-                const text = await file.text();
-                const parsed = JSON.parse(text) as { name?: string; nodes?: StudioNode[]; edges?: StudioEdge[] };
-                if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
-                  setNodes(layoutNodesNoOverlap(parsed.nodes, parsed.edges));
-                  setEdges(parsed.edges);
-                  useStudioStore.setState({ projectTitle: parsed.name || file.name, activePresetId: null });
-                  showToast(`Imported graph bundle "${parsed.name || file.name}".`);
-                  continue;
-                }
-              } catch {
-                // Fall through to document importer
-              }
-            }
-            try {
-              const doc = await extractDocumentFromFile(file);
-              startDocumentImport(doc);
-              break;
-            } catch (err) {
-              showToast(err instanceof Error ? err.message : `Failed to import ${file.name}`);
-            }
-          }
-        })();
+        handleIncomingFiles(Array.from(event.dataTransfer.files));
         return;
       }
 
@@ -330,7 +371,7 @@ export function GraphWorkspace() {
       addNode(rawType, position);
       showToast(`Added ${NODE_REGISTRY[rawType].label}`);
     },
-    [addNode, screenToFlowPosition, setEdges, setNodes, showToast, startDocumentImport]
+    [addNode, handleIncomingFiles, screenToFlowPosition, showToast]
   );
 
   const handlePaneContextMenu = useCallback(
@@ -369,14 +410,12 @@ export function GraphWorkspace() {
       <input
         ref={importInputRef}
         type="file"
-        accept=".md,.markdown,.txt,.fountain,.docx,.pdf"
+        accept=".md,.markdown,.txt,.fountain,.docx,.pdf,.xlsx,.csv,.json"
         className="hidden"
         onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) {
-            void extractDocumentFromFile(f)
-              .then((doc) => startDocumentImport(doc))
-              .catch((err) => showToast(err instanceof Error ? err.message : 'Unable to import document.'));
+          const files = e.target.files ? Array.from(e.target.files) : [];
+          if (files.length > 0) {
+            handleIncomingFiles(files);
           }
           e.target.value = '';
         }}
@@ -421,17 +460,37 @@ export function GraphWorkspace() {
     return (
       <div
         onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         onContextMenu={handlePaneContextMenu}
         className="flex h-full w-full flex-col items-center justify-center p-8 text-center"
         style={{ backgroundColor: 'var(--gr-canvas-bg)' }}
       >
-        <div className="max-w-md rounded-2xl border border-slate-800 bg-slate-900/80 p-8 shadow-2xl">
-          <h2 className="text-lg font-semibold text-slate-100">Canvas is Empty</h2>
+        <div
+          className={`w-full max-w-lg rounded-2xl border-2 border-dashed p-8 shadow-2xl transition-colors ${
+            isDraggingFile
+              ? 'border-sky-400 bg-sky-500/10'
+              : 'border-slate-700 bg-slate-900/90'
+          }`}
+        >
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-sky-500/35 bg-sky-500/15 text-sky-300">
+            <Upload className="h-6 w-6" />
+          </div>
+          <h2 className="text-lg font-semibold text-slate-100">
+            {isDraggingFile ? 'Drop File to Load into Graphite Studio' : 'Canvas is Empty'}
+          </h2>
           <p className="mt-2 text-sm text-slate-400">
-            Right-click anywhere to add nodes, drop a `.md/.docx/.txt/.pdf` file, or pick a pre-wired workflow.
+            Drag and drop a `.md`, `.docx`, `.txt`, `.pdf`, `.fountain`, `.xlsx`, `.csv`, or `.graphite.json` file anywhere here, or upload one below.
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => importInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+            >
+              <Upload className="h-4 w-4" />
+              Upload / Import File
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -475,7 +534,7 @@ export function GraphWorkspace() {
   }
 
   return (
-    <div className="relative h-full w-full" onDragOver={handleDragOver} onDrop={handleDrop}>
+    <div className="relative h-full w-full" onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
       <ReactFlow
         nodes={flowNodes}
         edges={flowEdges}
