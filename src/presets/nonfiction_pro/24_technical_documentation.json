@@ -1,0 +1,108 @@
+{
+  "id": "24-technical-documentation",
+  "name": "Technical Documentation / Runbook",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Intermediate",
+  "tagline": "Convert raw engineering notes into crisp quickstart guides, API specs, and troubleshooting runbooks.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "src",
+      "nodeType": "researchFileLock",
+      "title": "System / API Specs",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "label": "Engineering Notes",
+        "content": "CLI flags, config paths, prerequisites, and known error codes."
+      }
+    },
+    {
+      "id": "voice",
+      "nodeType": "voiceRules",
+      "title": "Docs Clarity Rules",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "pov": "Direct second-person imperative",
+        "syntaxRules": "One action per numbered step. Include exact commands and verification checks."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Runbook Outline",
+      "position": {
+        "x": 40,
+        "y": 640
+      },
+      "fields": {
+        "templateName": "Technical Runbook",
+        "sceneGoal": "Get a reader from zero to verified setup in 5 minutes.",
+        "beats": "1. Prerequisites\n2. Step-by-Step Setup\n3. Verification Command\n4. Common Errors & Fixes"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Docs Engineer",
+      "position": {
+        "x": 460,
+        "y": 280
+      },
+      "fields": {
+        "targetWords": 600
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Markdown Runbook",
+      "position": {
+        "x": 860,
+        "y": 280
+      },
+      "fields": {
+        "title": "Setup & Operations Runbook"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_src_out-canon_synth_in-canon",
+      "source": "src",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_voice_out-voice_synth_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "synth",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_ms_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

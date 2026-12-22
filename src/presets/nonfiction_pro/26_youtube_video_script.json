@@ -1,0 +1,128 @@
+{
+  "id": "26-youtube-video-script",
+  "name": "YouTube Essay / Documentary Script",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Beginner",
+  "tagline": "Write spoken-word video scripts with B-roll cues, strong retention hooks, and natural Read-Aloud pacing.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "src",
+      "nodeType": "researchFileLock",
+      "title": "Topic Research",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "label": "Facts & Visual Artifacts",
+        "content": "Key dates, surprising visual evidence, and main revelation."
+      }
+    },
+    {
+      "id": "voice",
+      "nodeType": "voiceRules",
+      "title": "Spoken Cadence Lock",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "pov": "Conversational spoken narration",
+        "syntaxRules": "Short breath-length sentences. Write for the ear, not the eye. Tag [B-ROLL: ...] cues."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Retention Arc",
+      "position": {
+        "x": 40,
+        "y": 640
+      },
+      "fields": {
+        "templateName": "Video Essay / YouTube Retention Arc",
+        "sceneGoal": "Hold attention through curiosity loops without clickbait yelling.",
+        "beats": "1. 0:00 Cold Open Hook\n2. 0:30 Context & Visual Proof\n3. 2:00 The Twist / Complication\n4. 5:00 Payoff & Sharp Final Line"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Video Script Writer",
+      "position": {
+        "x": 460,
+        "y": 280
+      },
+      "fields": {
+        "targetWords": 800
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Spoken Slop Checker",
+      "position": {
+        "x": 840,
+        "y": 280
+      },
+      "fields": {
+        "threshold": 22
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Teleprompter & Audio Desk",
+      "position": {
+        "x": 1220,
+        "y": 280
+      },
+      "fields": {
+        "title": "Video Script Draft"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_src_out-canon_synth_in-canon",
+      "source": "src",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_voice_out-voice_synth_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "synth",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_gate_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "gate",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_gate_out-prose_ms_in-prose",
+      "source": "gate",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

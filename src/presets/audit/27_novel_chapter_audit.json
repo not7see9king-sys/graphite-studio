@@ -1,0 +1,80 @@
+{
+  "id": "27-novel-chapter-audit",
+  "name": "Novel Chapter Audit & Surgical Rewrite",
+  "category": "Draft Audit & Editorial Review",
+  "difficulty": "Intermediate",
+  "tagline": "Port an existing novel chapter (.md/.docx/.txt/.pdf) through Voice DNA, Zero-AI Slop Gate, Hostile Line Editor, and Surgical Rewriter.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "draft",
+      "nodeType": "importedDraft",
+      "title": "Imported Chapter Draft",
+      "position": { "x": 40, "y": 240 },
+      "fields": {
+        "title": "Chapter 4: The Ferryman's Ledger",
+        "sourceFile": "chapter_04.md",
+        "workType": "Novel / Chapter",
+        "draftText": "Rain hammered the tarred planks of the customs jetty. Kaelen felt a shiver down his spine as he realized the silence was not merely empty—it was a tapestry of unspoken truth. He checked the brass seal in his coat pocket. Two customs guards stepped out of the lantern mist with oiled carbines leveled at his chest."
+      }
+    },
+    {
+      "id": "voice",
+      "nodeType": "voiceDna",
+      "title": "Author Voice DNA Anchor",
+      "position": { "x": 40, "y": 40 },
+      "fields": {
+        "sample": "Cold water pooled in the oarlocks. Kaelen wiped salt from the brass seal with his thumb and tucked it behind his belt buckle. No lantern burned on the customs pier. Across the slip, an iron chain clinked once against stone."
+      }
+    },
+    {
+      "id": "neg",
+      "nodeType": "antiSlopBlacklist",
+      "title": "Anti-Slop Blacklist",
+      "position": { "x": 40, "y": 540 },
+      "fields": {
+        "bannedTerms": "shiver down his spine, tapestry, unspoken truth, palpable, weight of silence, felt a, realized"
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Zero-AI Slop Gate",
+      "position": { "x": 440, "y": 140 },
+      "fields": { "threshold": 20 }
+    },
+    {
+      "id": "audit",
+      "nodeType": "hostileAuditor",
+      "title": "Hostile Line Editor",
+      "position": { "x": 440, "y": 440 },
+      "fields": { "focus": "Cut filter verbs, eliminate clichés, tighten physical action, preserve dark tone" }
+    },
+    {
+      "id": "rewrite",
+      "nodeType": "surgicalRewriter",
+      "title": "Surgical Rewriter",
+      "position": { "x": 860, "y": 260 },
+      "fields": { "strictness": "Surgical (Minimal)" }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Final Audited Chapter",
+      "position": { "x": 1240, "y": 260 },
+      "fields": { "title": "Chapter 4 (Audited)", "author": "" }
+    }
+  ],
+  "edges": [
+    { "id": "e_draft_gate", "source": "draft", "sourceHandle": "out-prose", "target": "gate", "targetHandle": "in-prose", "portType": "PROSE" },
+    { "id": "e_neg_gate", "source": "neg", "sourceHandle": "out-negative", "target": "gate", "targetHandle": "in-negative", "portType": "NEGATIVE" },
+    { "id": "e_voice_gate", "source": "voice", "sourceHandle": "out-voice", "target": "gate", "targetHandle": "in-voice", "portType": "VOICE" },
+    { "id": "e_draft_audit", "source": "draft", "sourceHandle": "out-prose", "target": "audit", "targetHandle": "in-prose", "portType": "PROSE" },
+    { "id": "e_voice_audit", "source": "voice", "sourceHandle": "out-voice", "target": "audit", "targetHandle": "in-voice", "portType": "VOICE" },
+    { "id": "e_draft_rewrite", "source": "draft", "sourceHandle": "out-prose", "target": "rewrite", "targetHandle": "in-prose", "portType": "PROSE" },
+    { "id": "e_gate_rewrite", "source": "gate", "sourceHandle": "out-audit", "target": "rewrite", "targetHandle": "in-audit", "portType": "AUDIT" },
+    { "id": "e_audit_rewrite", "source": "audit", "sourceHandle": "out-audit", "target": "rewrite", "targetHandle": "in-audit", "portType": "AUDIT" },
+    { "id": "e_voice_rewrite", "source": "voice", "sourceHandle": "out-voice", "target": "rewrite", "targetHandle": "in-voice", "portType": "VOICE" },
+    { "id": "e_rewrite_ms", "source": "rewrite", "sourceHandle": "out-prose", "target": "ms", "targetHandle": "in-prose", "portType": "PROSE" }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "id": "05-magic-tech-system",
+  "name": "Hard Magic / Sci-Fi Tech System",
+  "category": "World & Entity Building",
+  "difficulty": "Intermediate",
+  "tagline": "Define rules, fuel sources, hard limits, and edge-case exploits for any magic or technology framework.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "world",
+      "nodeType": "worldSetting",
+      "title": "System Laws",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "worldName": "Resonance Metallurgy",
+        "coreLaws": "Tuned bronze stores kinetic shock, but releases heat equal to impact."
+      }
+    },
+    {
+      "id": "item",
+      "nodeType": "itemArtifact",
+      "title": "Signature Device",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "itemName": "Tuning Gauntlet",
+        "appearance": "Ribbed bronze sleeve lined with wet wool.",
+        "function": "Absorbs one heavy blow and discharges it on contact.",
+        "cost": "Third discharge blisters the wearer's forearm."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "System Spec & Exploit Beats",
+      "position": {
+        "x": 40,
+        "y": 660
+      },
+      "fields": {
+        "templateName": "Hard System Spec",
+        "sceneGoal": "Document hard constraints and one clever battlefield exploit.",
+        "beats": "1. Core Mechanic\n2. Fuel & Material Bottleneck\n3. Fatal Failure Mode\n4. Clever Edge-Case Use"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "System Architect",
+      "position": {
+        "x": 460,
+        "y": 300
+      },
+      "fields": {
+        "targetWords": 450
+      }
+    },
+    {
+      "id": "audit",
+      "nodeType": "hostileAuditor",
+      "title": "Loophole Auditor",
+      "position": {
+        "x": 840,
+        "y": 300
+      },
+      "fields": {
+        "focus": "Find logical contradictions, power creep, and missing costs."
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "System Codex Entry",
+      "position": {
+        "x": 1220,
+        "y": 300
+      },
+      "fields": {
+        "title": "System Spec: Resonance Metallurgy"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_world_out-canon_synth_in-canon",
+      "source": "world",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_item_out-canon_synth_in-canon",
+      "source": "item",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_audit_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "audit",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_world_out-canon_audit_in-canon",
+      "source": "world",
+      "sourceHandle": "out-canon",
+      "target": "audit",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_synth_out-prose_ms_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

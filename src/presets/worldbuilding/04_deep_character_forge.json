@@ -1,0 +1,134 @@
+{
+  "id": "04-deep-character-forge",
+  "name": "Deep Character Forge & Monologue Test",
+  "category": "World & Entity Building",
+  "difficulty": "Beginner",
+  "tagline": "Design a multi-layered character with mask, wound, and physical tells, then stress-test their voice in a scene.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "char",
+      "nodeType": "deepCharacter",
+      "title": "Character Blueprint",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "name": "Tomas Krell",
+        "role": "Smuggler / Reluctant Guide",
+        "publicMask": "Bored clerk who never hurries",
+        "coreWound": "Left his brother behind during the harbor quarantine.",
+        "want": "Clear his barge debt.",
+        "need": "Stop treating people like cargo.",
+        "speechPattern": "Short questions, dry accounting metaphors.",
+        "physicalTell": "Checks his cuff buttons when cornered."
+      }
+    },
+    {
+      "id": "voice",
+      "nodeType": "voiceRules",
+      "title": "Dialogue & Voice Lock",
+      "position": {
+        "x": 40,
+        "y": 420
+      },
+      "fields": {
+        "pov": "First person, present tense",
+        "syntaxRules": "Subtext heavy. Never state feelings directly."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Voice Stress-Test Scene",
+      "position": {
+        "x": 40,
+        "y": 720
+      },
+      "fields": {
+        "templateName": "Character Audition",
+        "sceneGoal": "Test how Tomas handles a bribe that threatens an innocent passenger.",
+        "beats": "1. Customs inspector slides brass coins across the desk.\n2. Tomas measures the risk.\n3. He deflects with a ledger joke.\n4. He makes a quiet choice that costs him money."
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Character Scene Tester",
+      "position": {
+        "x": 460,
+        "y": 300
+      },
+      "fields": {
+        "targetWords": 350
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Zero-AI Slop Gate",
+      "position": {
+        "x": 840,
+        "y": 300
+      },
+      "fields": {
+        "threshold": 25
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Character Profile & Test",
+      "position": {
+        "x": 1220,
+        "y": 300
+      },
+      "fields": {
+        "title": "Character Test: Tomas Krell"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_char_out-canon_synth_in-canon",
+      "source": "char",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_voice_out-voice_synth_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "synth",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_gate_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "gate",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_gate_out-prose_ms_in-prose",
+      "source": "gate",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+name = "sudobot-graphite-api"
+main = "src/index.ts"
+compatibility_date = "2025-10-01"
+
+[vars]
+APP_ORIGIN = "https://sudobot.work"
+APP_URL = "https://sudobot.work/graphite/"
+GOOGLE_REDIRECT_URI = "https://api.sudobot.work/api/auth/google/callback"
+
+# Create D1 database with: npx wrangler d1 create graphite-sudobot
+# Then paste the returned database_id below:
+[[d1_databases]]
+binding = "DB"
+database_name = "graphite-sudobot"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# Configure secrets with `npx wrangler secret put <NAME>`:
+# - JWT_SECRET
+# - GOOGLE_CLIENT_ID
+# - GOOGLE_CLIENT_SECRET
+# - STRIPE_SECRET_KEY
+# - STRIPE_WEBHOOK_SECRET
+# - STRIPE_PRICE_PRO_LIFETIME
+# - STRIPE_PRICE_BUSINESS_MONTHLY
+# - STRIPE_PRICE_ENTERPRISE_SEAT

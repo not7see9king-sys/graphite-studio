@@ -1,0 +1,171 @@
+{
+  "id": "20-longform-essay",
+  "name": "Long-Form Analytical Essay",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Intermediate",
+  "tagline": "Build a persuasive thesis essay anchored in your Voice DNA and stress-tested by a hostile critic.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "src",
+      "nodeType": "researchFileLock",
+      "title": "Primary Evidence",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "label": "Evidence & Quotes",
+        "content": "Paste verified citations, historical records, or data points."
+      }
+    },
+    {
+      "id": "voice",
+      "nodeType": "voiceDna",
+      "title": "Essayist Voice DNA",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "sample": "Tools shape thought long before users notice. Every default menu quietly votes on what work counts as normal."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Argument Arc",
+      "position": {
+        "x": 40,
+        "y": 640
+      },
+      "fields": {
+        "templateName": "Non-Fiction Thesis & Proof",
+        "sceneGoal": "Prove the central thesis and pre-empt the strongest counterargument.",
+        "beats": "1. Concrete Case\n2. Conventional View\n3. Structural Reversal\n4. Counterargument & Refutation\n5. Implication"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Essay Synthesizer",
+      "position": {
+        "x": 460,
+        "y": 280
+      },
+      "fields": {
+        "targetWords": 1000
+      }
+    },
+    {
+      "id": "audit",
+      "nodeType": "hostileAuditor",
+      "title": "Steelman Counter-Critic",
+      "position": {
+        "x": 840,
+        "y": 280
+      },
+      "fields": {
+        "focus": "Attack weak logic, unsupported leaps, and vague transitions."
+      }
+    },
+    {
+      "id": "rewrite",
+      "nodeType": "surgicalRewriter",
+      "title": "Surgical Tightener",
+      "position": {
+        "x": 1220,
+        "y": 280
+      },
+      "fields": {
+        "strictness": "Tighten Cadence"
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Final Essay",
+      "position": {
+        "x": 1600,
+        "y": 280
+      },
+      "fields": {
+        "title": "Analytical Essay"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_src_out-canon_synth_in-canon",
+      "source": "src",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_voice_out-voice_synth_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "synth",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_audit_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "audit",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_src_out-canon_audit_in-canon",
+      "source": "src",
+      "sourceHandle": "out-canon",
+      "target": "audit",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_synth_out-prose_rewrite_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "rewrite",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_audit_out-audit_rewrite_in-audit",
+      "source": "audit",
+      "sourceHandle": "out-audit",
+      "target": "rewrite",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e_voice_out-voice_rewrite_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "rewrite",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_rewrite_out-prose_ms_in-prose",
+      "source": "rewrite",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

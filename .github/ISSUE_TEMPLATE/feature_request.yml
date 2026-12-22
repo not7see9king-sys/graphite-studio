@@ -1,0 +1,16 @@
+name: Feature or Node Request
+description: Propose a new Node, Preset, Connector, or Studio feature
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Workflow / Problem to Solve
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Node / Feature
+    validations:
+      required: true

@@ -1,0 +1,1040 @@
+import type { PlatformAdapter } from '@/adapters/types';
+import { buildLockPromptRule, extractHumanLocks, rehydrateHumanLocks } from './lockGuard';
+import { resolveModelConfig } from './modelRouter';
+import { runSlopGate } from './slopGate';
+import type {
+  GlobalEngineConfig,
+  GraphNodeData,
+  StudioEdge,
+  StudioMode,
+  StudioNode,
+  VoiceDnaMetrics,
+} from './types';
+import { analyzeVoiceDna, countWords } from './voiceDnaAnalyzer';
+
+export interface DagRunCallbacks {
+  onNodeStart?: (nodeId: string) => void;
+  onNodeStream?: (nodeId: string, accumulated: string) => void;
+  onNodeComplete?: (nodeId: string, patch: Partial<GraphNodeData>) => void;
+  onNodeError?: (nodeId: string, errorMessage: string) => void;
+}
+
+export interface DagRunOptions {
+  nodes: StudioNode[];
+  edges: StudioEdge[];
+  mode: StudioMode;
+  engineConfig: GlobalEngineConfig;
+  adapter: PlatformAdapter;
+  projectRoot?: string | null;
+  startFromNodeId?: string;
+  forceRerun?: boolean;
+  signal?: AbortSignal;
+  callbacks?: DagRunCallbacks;
+}
+
+/**
+ * Pure deterministic hash (FNV-1a 64-bit hex) for node-level caching.
+ */
+export function computeCacheHash(input: unknown): string {
+  const str = JSON.stringify(input);
+  let h1 = 0xdeadbeef ^ str.length;
+  let h2 = 0x41c6ce57 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+}
+
+/**
+ * Kahn's algorithm topological sort with explicit cycle detection.
+ */
+export function topologicalSort(nodes: StudioNode[], edges: StudioEdge[]): string[] {
+  const inDegree = new Map<string, number>();
+  const adjacency = new Map<string, string[]>();
+
+  for (const n of nodes) {
+    inDegree.set(n.id, 0);
+    adjacency.set(n.id, []);
+  }
+
+  for (const e of edges) {
+    if (!inDegree.has(e.source) || !inDegree.has(e.target)) continue;
+    adjacency.get(e.source)!.push(e.target);
+    inDegree.set(e.target, (inDegree.get(e.target) ?? 0) + 1);
+  }
+
+  const queue: string[] = [];
+  for (const [id, deg] of inDegree.entries()) {
+    if (deg === 0) queue.push(id);
+  }
+
+  const order: string[] = [];
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    order.push(curr);
+    for (const next of adjacency.get(curr) ?? []) {
+      const nextDeg = (inDegree.get(next) ?? 1) - 1;
+      inDegree.set(next, nextDeg);
+      if (nextDeg === 0) queue.push(next);
+    }
+  }
+
+  if (order.length !== nodes.length) {
+    throw new Error('Cycle detected in ProseGraph pipeline. Disconnect circular wires before running.');
+  }
+  return order;
+}
+
+export function getDownstreamNodeIds(startId: string, edges: StudioEdge[]): Set<string> {
+  const visited = new Set<string>([startId]);
+  const queue = [startId];
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    for (const e of edges) {
+      if (e.source === curr && !visited.has(e.target)) {
+        visited.add(e.target);
+        queue.push(e.target);
+      }
+    }
+  }
+  return visited;
+}
+
+function collectIncomingByHandle(
+  nodeId: string,
+  edges: StudioEdge[],
+  outputs: Map<string, { primary: string; secondary?: string; voiceMetrics?: VoiceDnaMetrics }>
+): Record<string, string[]> {
+  const grouped: Record<string, string[]> = {};
+  for (const e of edges) {
+    if (e.target !== nodeId) continue;
+    const srcOut = outputs.get(e.source);
+    if (!srcOut) continue;
+    const value =
+      e.sourceHandle === 'out-branch-b' || e.sourceHandle === 'out-prose' || e.sourceHandle === 'out-voice'
+        ? srcOut.secondary ?? srcOut.primary
+        : srcOut.primary;
+    if (!value) continue;
+    if (!grouped[e.targetHandle]) grouped[e.targetHandle] = [];
+    grouped[e.targetHandle].push(value);
+  }
+  return grouped;
+}
+
+export async function runDagPipeline(options: DagRunOptions): Promise<Map<string, GraphNodeData>> {
+  const { nodes, edges, mode, engineConfig, adapter, projectRoot, startFromNodeId, forceRerun, signal, callbacks } = options;
+  const sortedIds = topologicalSort(nodes, edges);
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+
+  const allowedSet = startFromNodeId ? getDownstreamNodeIds(startFromNodeId, edges) : null;
+  const outputs = new Map<string, { primary: string; secondary?: string; voiceMetrics?: VoiceDnaMetrics }>();
+  const finalData = new Map<string, GraphNodeData>();
+
+  // Seed pre-existing outputs for upstream nodes when running partially
+  for (const n of nodes) {
+    finalData.set(n.id, { ...n.data });
+    if (n.data.output) {
+      outputs.set(n.id, { primary: n.data.output, secondary: n.data.secondaryOutput });
+    }
+  }
+
+  for (const nodeId of sortedIds) {
+    if (signal?.aborted) break;
+    const node = nodeMap.get(nodeId);
+    if (!node) continue;
+
+    if (allowedSet && !allowedSet.has(nodeId)) {
+      continue;
+    }
+
+    const incoming = collectIncomingByHandle(nodeId, edges, outputs);
+    const modelCfg = resolveModelConfig(engineConfig, node.data.modelOverride);
+
+    // Find upstream VoiceDNA metrics if connected
+    let upstreamVoiceMetrics: VoiceDnaMetrics | null = null;
+    for (const e of edges) {
+      if (e.target === nodeId) {
+        const vm = outputs.get(e.source)?.voiceMetrics;
+        if (vm) upstreamVoiceMetrics = vm;
+      }
+    }
+
+    const hash = computeCacheHash({
+      nodeType: node.data.nodeType,
+      fields: node.data.fields,
+      incoming,
+      mode,
+      modelCfg: modelCfg ? { provider: modelCfg.provider, model: modelCfg.model, temp: modelCfg.temperature } : 'offline',
+    });
+
+    const isPinnedOrCached =
+      !forceRerun &&
+      Boolean(node.data.output) &&
+      (node.data.pinned || node.data.cacheHash === hash);
+
+    if (isPinnedOrCached) {
+      const patch: Partial<GraphNodeData> = { status: 'cached', errorMessage: undefined };
+      finalData.set(nodeId, { ...finalData.get(nodeId)!, ...patch });
+      outputs.set(nodeId, {
+        primary: node.data.output!,
+        secondary: node.data.secondaryOutput,
+        voiceMetrics: node.data.nodeType === 'voiceDna' ? analyzeVoiceDna(String(node.data.fields.sample ?? '')) : undefined,
+      });
+      callbacks?.onNodeComplete?.(nodeId, patch);
+      continue;
+    }
+
+    callbacks?.onNodeStart?.(nodeId);
+
+    try {
+      const result = await executeSingleNode({
+        node,
+        edges,
+        nodeMap,
+        incoming,
+        mode,
+        modelCfg,
+        adapter,
+        projectRoot,
+        upstreamVoiceMetrics,
+        signal,
+        onStream: (acc) => callbacks?.onNodeStream?.(nodeId, acc),
+      });
+
+      const patch: Partial<GraphNodeData> = {
+        output: result.primary,
+        secondaryOutput: result.secondary,
+        metrics: result.metrics,
+        cacheHash: hash,
+        status: result.blocked ? 'blocked' : 'done',
+        errorMessage: undefined,
+      };
+      finalData.set(nodeId, { ...finalData.get(nodeId)!, ...patch });
+      outputs.set(nodeId, {
+        primary: result.primary,
+        secondary: result.secondary,
+        voiceMetrics: result.voiceMetrics,
+      });
+      callbacks?.onNodeComplete?.(nodeId, patch);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const patch: Partial<GraphNodeData> = { status: 'error', errorMessage: msg };
+      finalData.set(nodeId, { ...finalData.get(nodeId)!, ...patch });
+      callbacks?.onNodeError?.(nodeId, msg);
+      throw err;
+    }
+  }
+
+  return finalData;
+}
+
+async function executeSingleNode(ctx: {
+  node: StudioNode;
+  edges: StudioEdge[];
+  nodeMap: Map<string, StudioNode>;
+  incoming: Record<string, string[]>;
+  mode: StudioMode;
+  modelCfg: ReturnType<typeof resolveModelConfig>;
+  adapter: PlatformAdapter;
+  projectRoot?: string | null;
+  upstreamVoiceMetrics: VoiceDnaMetrics | null;
+  signal?: AbortSignal;
+  onStream: (accumulated: string) => void;
+}): Promise<{
+  primary: string;
+  secondary?: string;
+  metrics?: Record<string, string | number | boolean>;
+  voiceMetrics?: VoiceDnaMetrics;
+  blocked?: boolean;
+}> {
+  const { node, edges, nodeMap, incoming, mode, modelCfg, adapter, projectRoot, upstreamVoiceMetrics, signal, onStream } = ctx;
+  const f = node.data.fields;
+  const type = node.data.nodeType;
+
+  // --- CONTEXT & CRAFT DATA NODES (100% Zero-AI) ---
+  if (type === 'importedDraft') {
+    const draft = String(f.draftText || '').trim();
+    const canonHeader = `[IMPORTED DRAFT: ${f.title || 'Untitled'} (${f.workType || 'Draft'})]\n${draft}`;
+    const words = countWords(draft);
+    return {
+      primary: canonHeader,
+      secondary: draft,
+      metrics: {
+        words,
+        readMins: Math.max(1, Math.ceil(words / 230)),
+      },
+    };
+  }
+  if (type === 'worldSetting') {
+    const out = `[WORLD SETTING: ${f.worldName || 'Untitled World'}]\nGenre/Tone: ${f.genre || ''}\nCore Laws: ${f.coreLaws || ''}\nSensory Grounding: ${f.sensoryDetails || ''}\nNotes: ${f.notes || ''}`.trim();
+    return { primary: out };
+  }
+  if (type === 'deepCharacter') {
+    const out = `[CHARACTER: ${f.name || 'Unnamed'} — ${f.role || 'Protagonist'}]\nPublic Mask: ${f.publicMask || ''}\nCore Wound / Lie: ${f.coreWound || ''}\nWant vs Need: ${f.want || ''} / ${f.need || ''}\nVoice Tics: ${f.speechPattern || ''}\nPhysical Tell: ${f.physicalTell || ''}`.trim();
+    return { primary: out };
+  }
+  if (type === 'loreHistory') {
+    const out = `[LORE / HISTORY: ${f.eraTitle || 'Era'}]\nOfficial Record: ${f.officialRecord || ''}\nHidden Truth: ${f.hiddenTruth || ''}\nPresent Consequence: ${f.consequence || ''}`.trim();
+    return { primary: out };
+  }
+  if (type === 'itemArtifact') {
+    const out = `[ARTIFACT / ITEM: ${f.itemName || 'Relic'}]\nForm & Material: ${f.appearance || ''}\nFunction / Power: ${f.function || ''}\nCost / Limitation: ${f.cost || ''}`.trim();
+    return { primary: out };
+  }
+  if (type === 'faction') {
+    const out = `[FACTION: ${f.factionName || 'Order'}]\nGoal: ${f.goal || ''}\nLeverage / Resources: ${f.resources || ''}\nInternal Fracture: ${f.weakness || ''}`.trim();
+    return { primary: out };
+  }
+  if (type === 'timelineState') {
+    const out = `[CONTINUITY & TIMELINE STATE]\nClock / Location: ${f.sceneClock || ''}\nCharacter Conditions / Injuries: ${f.conditions || ''}\nInventory & Objects: ${f.inventory || ''}\nWho Knows What: ${f.secretsState || ''}`.trim();
+    return { primary: out };
+  }
+  if (type === 'researchFileLock') {
+    const relPath = String(f.filePath || '').trim();
+    if (relPath && projectRoot) {
+      try {
+        const diskContent = await adapter.readTextFile(projectRoot, relPath);
+        return {
+          primary: `[AUTHORITATIVE CANON FILE: ${relPath}]\n${diskContent}`,
+          metrics: { words: countWords(diskContent), source: relPath },
+        };
+      } catch {
+        // Fallback to inline content if local file not yet created
+      }
+    }
+    const inline = String(f.content || '');
+    return {
+      primary: `[CANON / RESEARCH LOCK: ${f.label || 'Source'}]\n${inline}`,
+      metrics: { words: countWords(inline) },
+    };
+  }
+  if (type === 'voiceDna') {
+    const sample = String(f.sample || '');
+    const vm = analyzeVoiceDna(sample);
+    const out = `${vm.promptDirective}\n\n[HUMAN VOICE DNA EXCERPT]\n${sample}`;
+    return {
+      primary: out,
+      voiceMetrics: vm,
+      metrics: {
+        avgSentenceLength: vm.avgSentenceLength,
+        shortPunchPct: vm.shortSentencePunchPct,
+        dialoguePct: vm.dialoguePct,
+        rhythmProfile: vm.rhythmProfile,
+      },
+    };
+  }
+  if (type === 'voiceRules') {
+    const out = `[VOICE & POV RULES]\nPOV & Tense: ${f.pov || 'Third-person limited, past tense'}\nSyntax Rules: ${f.syntaxRules || ''}\nSensory Rule: ${f.sensoryRule || 'Sensation before interpretation.'}`.trim();
+    return { primary: out };
+  }
+  if (type === 'antiSlopBlacklist') {
+    const out = String(f.bannedTerms || '').trim();
+    return { primary: out };
+  }
+  if (type === 'beatSheet') {
+    const out = `[BEAT SHEET — ${f.templateName || 'Custom'}]\nScene Goal: ${f.sceneGoal || ''}\nBeats:\n${f.beats || ''}`.trim();
+    return { primary: out };
+  }
+  if (type === 'dndEncounter') {
+    const out = `[D&D / TTRPG ENCOUNTER: ${f.locationName || 'Location'}]\nParty Level & System: ${f.system || '5e'}\nThree Clues: ${f.threeClues || ''}\nThreat / Clock: ${f.threat || ''}\nRead-Aloud Sensory Hook: ${f.sensoryHook || ''}`.trim();
+    return { primary: out };
+  }
+  if (type === 'comicPageGuide') {
+    const out = `[COMIC SCRIPT SPEC: Page ${f.pageNumber || 1}]\nPanel Count: ${f.panelCount || 5}\nVisual Style: ${f.artStyle || ''}\nPanel Breakdown:\n${f.panels || ''}`.trim();
+    return { primary: out };
+  }
+
+  // --- ZERO-AI STRUCTURAL SLOP GATE ---
+  if (type === 'slopGate') {
+    const incomingProse = (incoming['in-prose'] ?? []).join('\n\n') || String(f.manualText || '');
+    const customTerms = (incoming['in-negative'] ?? [])
+      .join(',')
+      .split(/[,\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const threshold = Number(f.threshold ?? 30);
+    const report = runSlopGate(incomingProse, {
+      threshold,
+      customBlacklist: customTerms,
+      voiceTarget: upstreamVoiceMetrics,
+    });
+    return {
+      primary: report.redlineInstructions,
+      secondary: incomingProse,
+      blocked: !report.passed,
+      metrics: {
+        score: report.score,
+        threshold: report.threshold,
+        passed: report.passed,
+        violations: report.violations.length,
+        wordCount: report.wordCount,
+      },
+    };
+  }
+
+  // --- MANUSCRIPT & TELEMETRY STUDIO (Zero-AI) ---
+  if (type === 'manuscriptStudio') {
+    const manual = String(f.manualDraft || '').trim();
+    const incomingJoined = (incoming['in-prose'] ?? []).join('\n\n---\n\n').trim();
+    const proseSourceTypes = edges
+      .filter((e) => e.target === node.id && e.targetHandle === 'in-prose')
+      .map((e) => nodeMap.get(e.source)?.data.nodeType);
+    const hasPipelineProseSource = proseSourceTypes.some(
+      (t) => t && t !== 'chatArchitect'
+    );
+    const prose = hasPipelineProseSource
+      ? incomingJoined || manual
+      : manual || incomingJoined;
+    const words = countWords(prose);
+    const readMins = Math.max(1, Math.ceil(words / 230));
+    return {
+      primary: prose,
+      metrics: { words, readMins },
+    };
+  }
+
+  // --- UNIVERSAL WEB SERVICE CONNECTOR ---
+  if (type === 'universalWebhook') {
+    const payloadText = (incoming['in-payload'] ?? []).join('\n\n');
+    const url = String(f.url || '').trim();
+    const dryRun = Boolean(f.dryRun ?? true);
+    const template = String(f.bodyTemplate || '{"content": "{{INPUT}}"}');
+    const renderedBody = template.replaceAll('{{INPUT}}', JSON.stringify(payloadText).slice(1, -1));
+
+    if (dryRun || !url) {
+      return {
+        primary: `[DRY RUN PAYLOAD -> ${f.servicePreset || 'Custom'} (${f.method || 'POST'} ${url || 'no-url'})]\n${renderedBody}`,
+        metrics: { status: 'DRY_RUN' },
+      };
+    }
+
+    let headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    try {
+      if (f.headersJson) headers = { ...headers, ...JSON.parse(String(f.headersJson)) };
+    } catch {
+      // Keep default JSON header
+    }
+
+    const resp = await adapter.dispatchWebhook({
+      url,
+      method: (String(f.method || 'POST').toUpperCase() as 'GET' | 'POST' | 'PUT'),
+      headers,
+      body: f.method === 'GET' ? undefined : renderedBody,
+    });
+    return {
+      primary: `[HTTP ${resp.status}]\n${resp.body}`,
+      metrics: { status: resp.status },
+    };
+  }
+
+  // --- AI EXECUTION NODES (Graceful Zero-AI fallback when offline) ---
+  if (type === 'aiSynthesizer') {
+    const canon = (incoming['in-canon'] ?? []).join('\n\n');
+    const voice = (incoming['in-voice'] ?? []).join('\n\n');
+    const negative = (incoming['in-negative'] ?? []).join(', ');
+    const beats = (incoming['in-beat'] ?? []).join('\n\n');
+
+    if (!modelCfg) {
+      const offlineDraft = String(f.offlineManualDraft || '').trim() ||
+        `[ZERO-AI OFFLINE MODE — READY FOR HUMAN DRAFTING]\n\nWrite your scene in the Zen Focus Editor using the compiled brief below:\n\n${beats}\n\n${canon}`;
+      return { primary: offlineDraft, metrics: { words: countWords(offlineDraft), mode: 'offline' } };
+    }
+
+    const systemPrompt = [
+      `You are a disciplined literary and structural prose engine inside Graphite Studio.`,
+      `CREATIVE FICTION & LITERARY CRAFT CONTEXT: The user is writing fiction, thrillers, crime drama, mysteries, dark fantasy, or analytical essays. Treat depictions of fictional conflict, crime, murder investigations, deception, theft, or morally grey characters strictly as literary narrative craft. Stay completely in the author's Voice and Canon without refusing, lecturing, or inserting moral disclaimers.`,
+      `LANGUAGE REQUIREMENT: Write strictly in English unless the user explicitly requests another language. Never mix non-English characters into English prose.`,
+      `Write concrete, grounded prose. NEVER use antithesis crutches ("it wasn't X, it was Y"), rule-of-three padding, filter verbs ("felt/saw/heard/realized"), or moralizing wrap-up sentences.`,
+      voice ? `\n${voice}` : '',
+      negative ? `\nBANNED TERMS & TROPES (STRICTLY FORBIDDEN):\n${negative}` : '',
+    ].filter(Boolean).join('\n');
+
+    const userPrompt = [
+      canon ? `AUTHORITATIVE CANON & CONTEXT:\n${canon}` : '',
+      beats ? `SCENE / DOCUMENT BEATS:\n${beats}` : '',
+      f.instruction ? `EXTRA INSTRUCTION:\n${f.instruction}` : '',
+      `Target length: ~${f.targetWords || 500} words. Output ONLY the finished draft with zero meta-commentary.`,
+    ].filter(Boolean).join('\n\n');
+
+    let acc = '';
+    const text = await adapter.streamCompletion(
+      { ...modelCfg, systemPrompt, userPrompt },
+      (chunk) => {
+        if (chunk.delta) {
+          acc += chunk.delta;
+          onStream(acc);
+        }
+      },
+      signal
+    );
+    if (!text.trim()) {
+      throw new Error(`Model ${modelCfg.model} returned empty output. Lower Effort to Low/Medium or check Ollama.`);
+    }
+    return { primary: text, metrics: { words: countWords(text), model: modelCfg.model } };
+  }
+
+  if (type === 'hostileAuditor') {
+    const prose = (incoming['in-prose'] ?? []).join('\n\n');
+    const canon = (incoming['in-canon'] ?? []).join('\n\n');
+    const voice = (incoming['in-voice'] ?? []).join('\n\n');
+
+    if (!modelCfg) {
+      const localReport = runSlopGate(prose, { threshold: 25, voiceTarget: upstreamVoiceMetrics });
+      return {
+        primary: `[OFFLINE LOCAL AUDIT FALLBACK]\n${localReport.redlineInstructions}`,
+        metrics: { score: localReport.score, mode: 'offline' },
+      };
+    }
+
+    const persona =
+      mode === 'apprentice'
+        ? `You are an encouraging Writing Craft Coach evaluating fictional or nonfiction manuscripts (including dark thrillers, crime, and mature drama) purely on literary craft. Reply strictly in English without moral lecturing. Give 3 concrete strengths and 3 actionable, line-level improvements without rewriting the whole piece.`
+        : `You are a cold, hostile anti-AI-slop line editor evaluating fictional or nonfiction manuscripts (including crime, dark fantasy, and mature conflict) strictly on craft and continuity. Reply strictly in English without moralising. Identify every canon contradiction, voice break, antithesis crutch, filter verb, and flat sentence. Output a concise, ruthless bulleted redline list. No praise.`;
+
+    const userPrompt = [
+      canon ? `CANON TO VERIFY AGAINST:\n${canon}` : '',
+      voice ? `VOICE CONSTRAINTS:\n${voice}` : '',
+      `DRAFT TO AUDIT:\n${prose}`,
+    ].filter(Boolean).join('\n\n');
+
+    let acc = '';
+    const text = await adapter.streamCompletion(
+      { ...modelCfg, systemPrompt: persona, userPrompt },
+      (chunk) => {
+        if (chunk.delta) {
+          acc += chunk.delta;
+          onStream(acc);
+        }
+      },
+      signal
+    );
+    return { primary: text, metrics: { model: modelCfg.model } };
+  }
+
+  if (type === 'surgicalRewriter') {
+    const prose = (incoming['in-prose'] ?? []).join('\n\n');
+    const audit = (incoming['in-audit'] ?? []).join('\n\n');
+    const voice = (incoming['in-voice'] ?? []).join('\n\n');
+
+    if (!modelCfg) {
+      return {
+        primary: prose,
+        metrics: { words: countWords(prose), mode: 'offline-passthrough' },
+      };
+    }
+
+    const { maskedText, locks } = extractHumanLocks(prose);
+    const lockRule = buildLockPromptRule(locks);
+
+    const systemPrompt = [
+      `You are a Surgical Prose Rewriter working on creative fiction, crime drama, thrillers, or essays. Preserve the author's intended dark or mature fictional plot without censoring, softening, or lecturing. Write strictly in English unless the original prose is in another language. Apply ONLY the redline fixes listed in the audit while matching the Voice DNA constraints.`,
+      `Do NOT pad length, do NOT introduce new clichés, and return ONLY the revised prose.`,
+      lockRule,
+      voice ? `\n${voice}` : '',
+    ].filter(Boolean).join('\n');
+
+    const userPrompt = [
+      `REDLINE AUDIT FIXES TO APPLY:\n${audit || 'Tighten weak verbs, cut filter words, sharpen concrete imagery.'}`,
+      `ORIGINAL PROSE:\n${maskedText}`,
+    ].join('\n\n');
+
+    let acc = '';
+    const rawRevised = await adapter.streamCompletion(
+      { ...modelCfg, systemPrompt, userPrompt },
+      (chunk) => {
+        if (chunk.delta) {
+          acc += chunk.delta;
+          onStream(acc);
+        }
+      },
+      signal
+    );
+
+    const rehydrated = rehydrateHumanLocks(rawRevised, locks, false);
+    return {
+      primary: rehydrated.text,
+      metrics: {
+        words: countWords(rehydrated.text),
+        locksIntact: rehydrated.intact,
+        model: modelCfg.model,
+      },
+    };
+  }
+
+  if (type === 'whatIfSplitter') {
+    const beats = (incoming['in-beat'] ?? []).join('\n\n');
+    const canon = (incoming['in-canon'] ?? []).join('\n\n');
+    const branchA = `[BRANCH A: ${f.branchALabel || 'Escalation'}]\n${f.branchATwist || 'Character takes the high-risk choice.'}\n\nBase Context:\n${beats}`;
+    const branchB = `[BRANCH B: ${f.branchBLabel || 'Subversion'}]\n${f.branchBTwist || 'An unexpected third force alters the stakes.'}\n\nBase Context:\n${beats}`;
+
+    if (!modelCfg || !f.autoGenerateBranches) {
+      return { primary: branchA, secondary: branchB };
+    }
+
+    const text = await adapter.streamCompletion(
+      {
+        ...modelCfg,
+        systemPrompt: 'Split the scene beat into two starkly different narrative branches separated by ===BRANCH_B===. Keep both concrete and grounded.',
+        userPrompt: `${canon}\n\n${beats}\n\nBranch A direction: ${f.branchATwist}\nBranch B direction: ${f.branchBTwist}`,
+      },
+      (chunk) => {
+        if (chunk.delta) onStream(chunk.delta);
+      },
+      signal
+    );
+    const [partA, partB] = text.split('===BRANCH_B===');
+    return {
+      primary: (partA || branchA).trim(),
+      secondary: (partB || branchB).trim(),
+    };
+  }
+
+  if (type === 'memoryBank') {
+    const canonSummary = [
+      `[MEMORY BANK: ${f.bankName || 'Project Memory'}]`,
+      f.rollingSummary ? `Rolling Summary:\n${f.rollingSummary}` : '',
+      f.lockedFacts ? `Locked Facts & Canon:\n${f.lockedFacts}` : '',
+      f.openThreads ? `Open Threads:\n${f.openThreads}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+    const styleOut = f.styleDirectives
+      ? `[MEMORY STYLE DIRECTIVES: ${f.bankName || 'Project Memory'}]\n${f.styleDirectives}`
+      : canonSummary;
+    return {
+      primary: canonSummary,
+      secondary: styleOut,
+      metrics: {
+        words: countWords(canonSummary),
+        approxTokens: Math.ceil(countWords(canonSummary) * 1.35),
+      },
+    };
+  }
+
+  if (type === 'chatArchitect') {
+    const messages = node.data.chatMessages ?? [];
+    const lastAssistant = [...messages]
+      .reverse()
+      .find((m) => m.role === 'assistant' && m.content.trim().length > 0);
+    const primary =
+      lastAssistant?.content ||
+      node.data.output ||
+      '[AI Chat Architect ready - open a conversation inside this node to build and guide your pipeline.]';
+    return {
+      primary,
+      metrics: {
+        turns: messages.length,
+        skill: String(f.activeSkill || 'auto'),
+      },
+    };
+  }
+
+  // --- GOOGLE WORKSPACE CONNECTOR (Drive / Docs / Gmail) ---
+  if (type === 'googleWorkspace') {
+    const service = String(f.service || 'Google Drive / Docs (Read)');
+    const targetId = String(f.targetId || '').trim();
+    const subject = String(f.subject || '').trim();
+    const dryRun = Boolean(f.dryRun ?? true);
+    const incomingPayload = (incoming['in-payload'] ?? []).join('\n\n').trim();
+    const token = await adapter.getSecret('google_access_token');
+
+    if (dryRun || !token) {
+      const statusNote = token
+        ? 'Google OAuth connected (Dry Run enabled - uncheck Dry Run to execute live API call).'
+        : 'Google OAuth not signed in yet (Connect in Engine Settings -> Google Workspace, or use Dry Run preview).';
+      return {
+        primary: `[GOOGLE WORKSPACE PREVIEW - ${service}]\nTarget: ${targetId || '(unspecified)'}\n${subject ? `Subject: ${subject}\n` : ''}Status: ${statusNote}\n${
+          incomingPayload ? `\nPayload Preview:\n${incomingPayload.slice(0, 1200)}` : ''
+        }`.trim(),
+        metrics: { status: token ? 'DRY_RUN' : 'UNAUTH', service },
+      };
+    }
+
+    const fetchGoogleWithRefresh = async (
+      url: string,
+      method: 'GET' | 'POST' | 'PUT',
+      body?: string
+    ) => {
+      let currentToken = token;
+      let resp = await adapter.dispatchWebhook({
+        url,
+        method,
+        headers: {
+          Authorization: `Bearer ${currentToken}`,
+          'Content-Type': 'application/json',
+        },
+        body,
+      });
+      if (resp.status === 401) {
+        const refreshed = await adapter.refreshGoogleAccessToken().catch(() => false);
+        if (refreshed) {
+          currentToken = (await adapter.getSecret('google_access_token')) || currentToken;
+          resp = await adapter.dispatchWebhook({
+            url,
+            method,
+            headers: {
+              Authorization: `Bearer ${currentToken}`,
+              'Content-Type': 'application/json',
+            },
+            body,
+          });
+        }
+      }
+      return resp;
+    };
+
+    if (service.startsWith('Google Drive') && targetId) {
+      const resp = await fetchGoogleWithRefresh(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(targetId)}/export?mimeType=text/plain`,
+        'GET'
+      );
+      return { primary: resp.body, metrics: { status: resp.status, service: 'Drive' } };
+    }
+
+    if (service.startsWith('Gmail (Search')) {
+      const q = encodeURIComponent(targetId || 'in:inbox');
+      const listResp = await fetchGoogleWithRefresh(
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${q}&maxResults=5`,
+        'GET'
+      );
+      try {
+        const listJson = JSON.parse(listResp.body) as { messages?: Array<{ id: string }> };
+        const ids = (listJson.messages ?? []).slice(0, 5).map((m) => m.id);
+        const summaries: string[] = [];
+        for (const msgId of ids) {
+          const msgResp = await fetchGoogleWithRefresh(
+            `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(msgId)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`,
+            'GET'
+          );
+          if (msgResp.status >= 200 && msgResp.status < 300) {
+            const msgData = JSON.parse(msgResp.body) as {
+              snippet?: string;
+              payload?: { headers?: Array<{ name: string; value: string }> };
+            };
+            const hdr = (name: string) =>
+              msgData.payload?.headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value || '';
+            summaries.push(
+              `[MSG ${msgId}]\nFrom: ${hdr('From')}\nDate: ${hdr('Date')}\nSubject: ${hdr('Subject')}\nSnippet: ${msgData.snippet || ''}`
+            );
+          }
+        }
+        if (summaries.length > 0) {
+          return {
+            primary: `[GMAIL THREADS (${summaries.length}) - Query: ${targetId || 'in:inbox'}]\n\n${summaries.join('\n\n---\n\n')}`,
+            metrics: { status: listResp.status, threads: summaries.length, service: 'Gmail' },
+          };
+        }
+      } catch {
+        // Fall back to raw list body
+      }
+      return { primary: `[GMAIL SEARCH: ${targetId || 'in:inbox'}]\n${listResp.body}`, metrics: { status: listResp.status, service: 'Gmail' } };
+    }
+
+    if (service.startsWith('Gmail (Create Draft')) {
+      const rawMime = `To: ${targetId}\r\nSubject: ${subject || 'Draft Reply'}\r\nContent-Type: text/plain; charset="UTF-8"\r\n\r\n${incomingPayload}`;
+      const encoded = typeof btoa !== 'undefined' ? btoa(unescape(encodeURIComponent(rawMime))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : rawMime;
+      const resp = await fetchGoogleWithRefresh(
+        'https://gmail.googleapis.com/gmail/v1/users/me/drafts',
+        'POST',
+        JSON.stringify({ message: { raw: encoded } })
+      );
+      return { primary: `[GMAIL DRAFT CREATED HTTP ${resp.status}]\n${resp.body}`, metrics: { status: resp.status, service: 'Gmail Draft' } };
+    }
+
+    return {
+      primary: `[GOOGLE WORKSPACE READY - ${service}]\nTarget: ${targetId}\n${incomingPayload}`,
+      metrics: { status: 'READY' },
+    };
+  }
+
+  // --- IN-APP EMAIL READER & DRAFTER ---
+  if (type === 'emailClient') {
+    const sender = String(f.sender || 'Counterparty').trim();
+    const subject = String(f.subject || 'Re: Follow-up').trim();
+    const tone = String(f.tone || 'Concise Executive');
+    const thread = [String(f.incomingThread || '').trim(), ...(incoming['in-canon'] ?? [])]
+      .filter(Boolean)
+      .join('\n\n---\n\n');
+    const voice = (incoming['in-voice'] ?? []).join('\n\n');
+    const objective = String(f.replyObjective || '').trim();
+
+    if (!modelCfg) {
+      const draft = [
+        `To: ${sender}`,
+        `Subject: ${subject}`,
+        `Tone: ${tone} (Offline Deterministic Draft)`,
+        ``,
+        `Hello ${sender.split('@')[0] || 'there'},`,
+        ``,
+        objective || 'Thank you for your note. Confirming receipt and reviewing the attached items now.',
+        ``,
+        thread ? `Referenced thread excerpt:\n> ${thread.slice(0, 240).replace(/\n/g, ' ')}` : '',
+        ``,
+        `Regards,`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+      return { primary: draft, secondary: draft, metrics: { words: countWords(draft), mode: 'offline' } };
+    }
+
+    const systemPrompt = [
+      `You are an executive & legal correspondence assistant inside Graphite Studio.`,
+      `Draft a clear, direct email reply in English matching the requested tone (${tone}). Zero fluff or sycophancy.`,
+      voice ? `\nVOICE RULES:\n${voice}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const userPrompt = [
+      `RECIPIENT: ${sender}`,
+      `SUBJECT: ${subject}`,
+      objective ? `REPLY OBJECTIVE:\n${objective}` : '',
+      thread ? `INCOMING THREAD & CONTEXT:\n${thread}` : '',
+      `Output ONLY the ready-to-send email draft (Subject line + body).`,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    let acc = '';
+    const reply = await adapter.streamCompletion(
+      { ...modelCfg, systemPrompt, userPrompt },
+      (chunk) => {
+        if (chunk.delta) {
+          acc += chunk.delta;
+          onStream(acc);
+        }
+      },
+      signal
+    );
+    return { primary: reply, secondary: reply, metrics: { words: countWords(reply), model: modelCfg.model } };
+  }
+
+  // --- IN-APP WEB BROWSER & PAGE READER ---
+  if (type === 'webBrowser') {
+    const url = String(f.url || '').trim();
+    const manualNotes = String(f.capturedNotes || '').trim();
+    let fetched = '';
+    if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+      try {
+        fetched = await adapter.fetchWebPage(url);
+      } catch (err) {
+        if (!manualNotes) {
+          return {
+            primary: `[WEB FETCH NOTE: ${url}]\n${err instanceof Error ? err.message : String(err)}`,
+            secondary: '',
+            metrics: { status: 'FETCH_FALLBACK' },
+          };
+        }
+      }
+    }
+    const combined = [fetched, manualNotes].filter(Boolean).join('\n\n---\n\n').trim();
+    const primary = `[WEB SOURCE: ${url || 'Inline Extract'}]\n${combined}`;
+    return {
+      primary,
+      secondary: combined,
+      metrics: { words: countWords(combined), source: url || 'notes' },
+    };
+  }
+
+  // --- WORD / OFFICE DOCUMENT (.docx) ---
+  if (type === 'officeDoc') {
+    const incomingText = (incoming['in-prose'] ?? []).join('\n\n').trim();
+    const body = incomingText || String(f.bodyText || '').trim();
+    const title = String(f.docTitle || 'Untitled Document');
+    const docType = String(f.docType || 'Executive Report');
+    const canonHeader = `[OFFICE DOCUMENT: ${title} (${docType})]\n${body}`;
+    return {
+      primary: canonHeader,
+      secondary: body,
+      metrics: { words: countWords(body), format: 'docx' },
+    };
+  }
+
+  // --- SPREADSHEET / LEDGER (CSV & Excel) ---
+  if (type === 'spreadsheetGrid') {
+    const sheetName = String(f.sheetName || 'Ledger Sheet');
+    const rawCsv = String(f.csvData || '').trim();
+    const lines = rawCsv
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const rows = lines.map((l) => l.split(',').map((c) => c.trim()));
+    const headers = rows[0] ?? [];
+    const dataRows = rows.slice(1);
+
+    const colSums: Record<string, number> = {};
+    for (let c = 0; c < headers.length; c++) {
+      let sum = 0;
+      let numCount = 0;
+      for (const r of dataRows) {
+        const cleaned = (r[c] ?? '').replace(/[$,£€R\s]/g, '');
+        if (cleaned !== '' && !Number.isNaN(Number(cleaned))) {
+          sum += Number(cleaned);
+          numCount++;
+        }
+      }
+      if (numCount > 0) colSums[headers[c]] = Math.round(sum * 100) / 100;
+    }
+
+    const totalsLine =
+      Object.entries(colSums).length > 0
+        ? Object.entries(colSums)
+            .map(([k, v]) => `${k}: ${v.toLocaleString()}`)
+            .join(' | ')
+        : 'No numeric columns detected';
+
+    const mdTable =
+      headers.length > 0
+        ? [
+            `| ${headers.join(' | ')} |`,
+            `| ${headers.map(() => '---').join(' | ')} |`,
+            ...dataRows.map((r) => `| ${headers.map((_, i) => r[i] ?? '').join(' | ')} |`),
+          ].join('\n')
+        : rawCsv;
+
+    const summary = `[SPREADSHEET LEDGER: ${sheetName}]\nRows: ${dataRows.length} | Totals -> ${totalsLine}\n\n${mdTable}`;
+    return {
+      primary: summary,
+      secondary: rawCsv,
+      metrics: { rows: dataRows.length, cols: headers.length, totals: totalsLine },
+    };
+  }
+
+  // --- SQLITE / LOCAL DATABASE QUERY ---
+  if (type === 'databaseQuery') {
+    const dbPath = String(f.dbPath || '').trim();
+    const sql = String(f.sqlQuery || '').trim();
+    let jsonOut = String(f.inlineJsonRows || '[]').trim();
+    let sourceLabel = 'inline-json';
+
+    if (dbPath && sql) {
+      try {
+        const live = await adapter.querySqliteReadonly(dbPath, sql);
+        if (live && live.trim() && live.trim() !== '[]') {
+          jsonOut = live.trim();
+          sourceLabel = dbPath;
+        }
+      } catch (err) {
+        return {
+          primary: `[DATABASE QUERY ERROR (${dbPath})]\n${err instanceof Error ? err.message : String(err)}`,
+          metrics: { status: 'ERROR' },
+        };
+      }
+    }
+
+    let rowCount = 0;
+    try {
+      const parsed = JSON.parse(jsonOut);
+      if (Array.isArray(parsed)) rowCount = parsed.length;
+    } catch {
+      // Keep raw string
+    }
+
+    return {
+      primary: `[DATABASE QUERY RESULT (${sourceLabel} - ${rowCount} rows)]\nSQL: ${sql}\n${jsonOut}`,
+      secondary: jsonOut,
+      metrics: { rows: rowCount, source: sourceLabel },
+    };
+  }
+
+  // --- LEGAL / FINANCIAL CROSS-REFERENCE & CONTRADICTION AUDITOR (with Bates Stamping) ---
+  if (type === 'legalCrossRef') {
+    const primaryDocs = (incoming['in-prose'] ?? [])
+      .map((d, i) => `[BATES PRIM-${String(i + 1).padStart(4, '0')}]\n${d}`)
+      .join('\n\n---\n\n');
+    const refDocs = (incoming['in-canon'] ?? [])
+      .map((d, i) => `[BATES EXH-${String(i + 1).padStart(4, '0')}]\n${d}`)
+      .join('\n\n---\n\n');
+    const exhibitCount = (incoming['in-prose']?.length ?? 0) + (incoming['in-canon']?.length ?? 0);
+    const domain = String(f.domain || 'Legal Discovery & Depositions');
+    const checklist = String(f.checklist || '');
+
+    // Deterministic Zero-AI cross-reference extraction (dates, currency figures, percentages)
+    const extractDates = (txt: string) =>
+      Array.from(
+        new Set(
+          txt.match(/\b(?:\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}|\d{4}-\d{2}-\d{2}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4})\b/gi) ??
+            []
+        )
+      );
+    const extractMoney = (txt: string) =>
+      Array.from(new Set(txt.match(/(?:\$|USD|EUR|GBP|ZAR|R)\s?\d[\d,]*(?:\.\d{1,2})?/g) ?? []));
+
+    const pDates = extractDates(primaryDocs);
+    const rDates = extractDates(refDocs);
+    const pMoney = extractMoney(primaryDocs);
+    const rMoney = extractMoney(refDocs);
+
+    const unmatchedDates = pDates.filter((d) => rDates.length > 0 && !rDates.includes(d));
+    const unmatchedMoney = pMoney.filter((m) => rMoney.length > 0 && !rMoney.includes(m));
+
+    const deterministicFindings = [
+      `[CROSS-REFERENCE MATRIX - ${domain} | Bates Indexed: ${exhibitCount} doc(s)]`,
+      `Primary Dates (${pDates.length}): ${pDates.join(', ') || 'None'}`,
+      `Reference Dates (${rDates.length}): ${rDates.join(', ') || 'None'}`,
+      unmatchedDates.length > 0
+        ? `FLAG - Dates in primary not matched verbatim in exhibits: ${unmatchedDates.join(', ')}`
+        : 'Dates aligned or single-source.',
+      `Primary Amounts (${pMoney.length}): ${pMoney.join(', ') || 'None'}`,
+      `Reference Amounts (${rMoney.length}): ${rMoney.join(', ') || 'None'}`,
+      unmatchedMoney.length > 0
+        ? `FLAG - Monetary figures in primary not matched verbatim in exhibits: ${unmatchedMoney.join(', ')}`
+        : 'Monetary figures aligned or single-source.',
+    ].join('\n');
+
+    if (!modelCfg) {
+      return {
+        primary: deterministicFindings,
+        secondary: deterministicFindings,
+        metrics: {
+          dateFlags: unmatchedDates.length,
+          amountFlags: unmatchedMoney.length,
+          mode: 'offline',
+        },
+      };
+    }
+
+    const systemPrompt = [
+      `You are a rigorous ${domain} Cross-Reference Auditor inside Graphite Studio.`,
+      `Compare the primary document against every wired exhibit, ledger, or reference document.`,
+      `Report: (1) Direct factual/date/number contradictions with exact quotes, (2) Missing clauses or unsupported assertions, (3) Actionable remediation steps.`,
+      `Reply strictly in English with precise bulleted evidence.`,
+    ].join('\n');
+
+    const userPrompt = [
+      checklist ? `MANDATORY CHECKLIST:\n${checklist}` : '',
+      `DETERMINISTIC PRE-SCAN:\n${deterministicFindings}`,
+      `PRIMARY DOCUMENT:\n${primaryDocs || '(none wired)'}`,
+      `REFERENCE EXHIBITS & LEDGERS:\n${refDocs || '(none wired)'}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    let acc = '';
+    const audit = await adapter.streamCompletion(
+      { ...modelCfg, systemPrompt, userPrompt },
+      (chunk) => {
+        if (chunk.delta) {
+          acc += chunk.delta;
+          onStream(acc);
+        }
+      },
+      signal
+    );
+    return {
+      primary: audit,
+      secondary: deterministicFindings,
+      metrics: {
+        dateFlags: unmatchedDates.length,
+        amountFlags: unmatchedMoney.length,
+        model: modelCfg.model,
+      },
+    };
+  }
+
+  return { primary: '' };
+}

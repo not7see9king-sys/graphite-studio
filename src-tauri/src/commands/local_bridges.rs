@@ -1,0 +1,773 @@
+use crate::commands::agent_bridge::AgentBridgeState;
+use crate::commands::secrets::{load_secret_internal, set_secret};
+use serde::Serialize;
+use serde_json::{json, Value};
+use std::collections::HashSet;
+use std::fs::{self, OpenOptions};
+use std::io::{Read, Write};
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::Arc;
+use tauri::{AppHandle, State};
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CliAvailability {
+    pub hermes: bool,
+    pub claude: bool,
+    pub codex: bool,
+    pub opencode: bool,
+    pub gh: bool,
+    pub llama_server: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalEnvironmentInfo {
+    pub ollama_models: Vec<String>,
+    pub nous_models: Vec<String>,
+    pub cli_available: CliAvailability,
+    pub github_authenticated: bool,
+    pub nous_authenticated: bool,
+    pub hermes_memory_available: bool,
+    pub agent_bridge_url: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HermesMemoryPayload {
+    pub user_md: String,
+    pub memory_md: String,
+}
+
+pub fn resolve_binary(name: &str) -> Option<PathBuf> {
+    if let Ok(path_var) = std::env::var("PATH") {
+        for dir in std::env::split_paths(&path_var) {
+            let candidate = dir.join(name);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        for extra in [
+            format!("{}/.local/bin/{}", home, name),
+            format!("{}/.opencode/bin/{}", home, name),
+            format!("/home/linuxbrew/.linuxbrew/bin/{}", name),
+            format!("/usr/local/bin/{}", name),
+            format!("/usr/bin/{}", name),
+        ] {
+            let p = PathBuf::from(extra);
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+    None
+}
+
+fn hermes_memories_dir() -> Option<PathBuf> {
+    let home = std::env::var("HOME").ok()?;
+    let dir = PathBuf::from(home).join(".hermes").join("memories");
+    if dir.exists() {
+        Some(dir)
+    } else {
+        None
+    }
+}
+
+fn collect_model_names(val: &Value, out: &mut Vec<String>, seen: &mut HashSet<String>) {
+    match val {
+        Value::Object(map) => {
+            for key in ["modelName", "model_name", "id"] {
+                if let Some(s) = map.get(key).and_then(|v| v.as_str()) {
+                    let trimmed = s.trim();
+                    if !trimmed.is_empty() && !trimmed.contains(' ') && seen.insert(trimmed.to_string()) {
+                        out.push(trimmed.to_string());
+                    }
+                }
+            }
+            for v in map.values() {
+                collect_model_names(v, out, seen);
+            }
+        }
+        Value::Array(arr) => {
+            for item in arr {
+                collect_model_names(item, out, seen);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn sha256_bytes(data: &[u8]) -> [u8; 32] {
+    const K: [u32; 64] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    let mut h: [u32; 8] = [
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    ];
+    let bit_len = (data.len() as u64) * 8;
+    let mut msg = data.to_vec();
+    msg.push(0x80);
+    while (msg.len() % 64) != 56 {
+        msg.push(0);
+    }
+    msg.extend_from_slice(&bit_len.to_be_bytes());
+
+    for chunk in msg.chunks_exact(64) {
+        let mut w = [0u32; 64];
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes([
+                chunk[i * 4],
+                chunk[i * 4 + 1],
+                chunk[i * 4 + 2],
+                chunk[i * 4 + 3],
+            ]);
+        }
+        for i in 16..64 {
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+        }
+        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
+        for i in 0..64 {
+            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+            let ch = (e & f) ^ ((!e) & g);
+            let temp1 = hh.wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
+            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+            let maj = (a & b) ^ (a & c) ^ (b & c);
+            let temp2 = s0.wrapping_add(maj);
+
+            hh = g;
+            g = f;
+            f = e;
+            e = d.wrapping_add(temp1);
+            d = c;
+            c = b;
+            b = a;
+            a = temp1.wrapping_add(temp2);
+        }
+        h[0] = h[0].wrapping_add(a);
+        h[1] = h[1].wrapping_add(b);
+        h[2] = h[2].wrapping_add(c);
+        h[3] = h[3].wrapping_add(d);
+        h[4] = h[4].wrapping_add(e);
+        h[5] = h[5].wrapping_add(f);
+        h[6] = h[6].wrapping_add(g);
+        h[7] = h[7].wrapping_add(hh);
+    }
+
+    let mut out = [0u8; 32];
+    for (i, word) in h.iter().enumerate() {
+        out[i * 4..i * 4 + 4].copy_from_slice(&word.to_be_bytes());
+    }
+    out
+}
+
+fn base64url_encode(input: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let mut out = String::with_capacity((input.len() * 4).div_ceil(3));
+    let mut i = 0;
+    while i < input.len() {
+        let b0 = input[i];
+        let b1 = if i + 1 < input.len() { input[i + 1] } else { 0 };
+        let b2 = if i + 2 < input.len() { input[i + 2] } else { 0 };
+
+        out.push(TABLE[(b0 >> 2) as usize] as char);
+        out.push(TABLE[(((b0 & 0x03) << 4) | (b1 >> 4)) as usize] as char);
+        if i + 1 < input.len() {
+            out.push(TABLE[(((b1 & 0x0f) << 2) | (b2 >> 6)) as usize] as char);
+        }
+        if i + 2 < input.len() {
+            out.push(TABLE[(b2 & 0x3f) as usize] as char);
+        }
+        i += 3;
+    }
+    out
+}
+
+fn generate_pkce_verifier() -> String {
+    let mut seed = [0u8; 32];
+    let filled = fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut seed))
+        .is_ok();
+    if !filled {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let pid = std::process::id();
+        let fallback = format!("graphite-pkce-{}-{}-{:p}", nanos, pid, &seed);
+        seed = sha256_bytes(fallback.as_bytes());
+    }
+    base64url_encode(&seed)
+}
+
+#[tauri::command]
+pub fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+        return Err("Only http:// and https:// URLs can be opened externally.".to_string());
+    }
+
+    #[cfg(target_os = "linux")]
+    let status = Command::new("xdg-open").arg(trimmed).spawn();
+    #[cfg(target_os = "macos")]
+    let status = Command::new("open").arg(trimmed).spawn();
+    #[cfg(target_os = "windows")]
+    let status = Command::new("cmd").args(["/C", "start", "", trimmed]).spawn();
+
+    status
+        .map(|_| ())
+        .map_err(|e| format!("Failed to open browser URL: {}", e))
+}
+
+#[tauri::command]
+pub async fn start_openrouter_oauth(
+    app: AppHandle,
+    state: State<'_, Arc<AgentBridgeState>>,
+) -> Result<bool, String> {
+    let verifier = generate_pkce_verifier();
+    let challenge = base64url_encode(&sha256_bytes(verifier.as_bytes()));
+    let rx = state.register_oauth_waiter();
+
+    let auth_url = format!(
+        "https://openrouter.ai/auth?callback_url=http%3A%2F%2F127.0.0.1%3A1429%2Foauth%2Fopenrouter&code_challenge={}&code_challenge_method=S256",
+        challenge
+    );
+    open_external_url(auth_url)?;
+
+    let code = tokio::time::timeout(std::time::Duration::from_secs(120), rx)
+        .await
+        .map_err(|_| "Timed out waiting for OpenRouter browser sign-in (120s).".to_string())?
+        .map_err(|_| "OpenRouter sign-in callback was cancelled.".to_string())?;
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let resp = client
+        .post("https://openrouter.ai/api/v1/auth/keys")
+        .json(&json!({
+            "code": code,
+            "code_verifier": verifier,
+            "code_challenge_method": "S256"
+        }))
+        .send()
+        .await
+        .map_err(|e| format!("Failed to exchange OpenRouter OAuth code: {}", e))?;
+
+    if !resp.status().is_success() {
+        let err_body = resp.text().await.unwrap_or_default();
+        return Err(format!("OpenRouter key exchange failed: {}", err_body));
+    }
+
+    let val: Value = resp.json().await.map_err(|e| e.to_string())?;
+    let key = val["key"]
+        .as_str()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "OpenRouter OAuth response did not include an API key.".to_string())?;
+
+    set_secret(app, "openrouter_api_key".to_string(), key)?;
+    Ok(true)
+}
+
+#[tauri::command]
+pub async fn start_google_oauth(
+    app: AppHandle,
+    state: State<'_, Arc<AgentBridgeState>>,
+    client_id: String,
+    client_secret: Option<String>,
+) -> Result<bool, String> {
+    let cid = client_id.trim();
+    if cid.is_empty() {
+        return Err("Enter your Google Cloud Desktop OAuth Client ID first.".to_string());
+    }
+    let verifier = generate_pkce_verifier();
+    let challenge = base64url_encode(&sha256_bytes(verifier.as_bytes()));
+    let rx = state.register_oauth_waiter();
+
+    let scope = "https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive.readonly%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdocuments%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fgmail.readonly%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fgmail.compose";
+    let auth_url = format!(
+        "https://accounts.google.com/o/oauth2/v2/auth?client_id={}&redirect_uri=http%3A%2F%2F127.0.0.1%3A1429%2Foauth%2Fgoogle&response_type=code&scope={}&access_type=offline&prompt=consent&code_challenge={}&code_challenge_method=S256",
+        cid, scope, challenge
+    );
+    open_external_url(auth_url)?;
+
+    let code = tokio::time::timeout(std::time::Duration::from_secs(180), rx)
+        .await
+        .map_err(|_| "Timed out waiting for Google Workspace browser sign-in (180s).".to_string())?
+        .map_err(|_| "Google sign-in callback was cancelled.".to_string())?;
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let mut params = vec![
+        ("client_id", cid.to_string()),
+        ("code", code),
+        ("code_verifier", verifier),
+        ("grant_type", "authorization_code".to_string()),
+        ("redirect_uri", "http://127.0.0.1:1429/oauth/google".to_string()),
+    ];
+    if let Some(sec) = client_secret.as_ref().filter(|s| !s.trim().is_empty()) {
+        params.push(("client_secret", sec.trim().to_string()));
+    }
+
+    let resp = client
+        .post("https://oauth2.googleapis.com/token")
+        .form(&params)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to exchange Google OAuth code: {}", e))?;
+
+    if !resp.status().is_success() {
+        let err_body = resp.text().await.unwrap_or_default();
+        return Err(format!("Google token exchange failed: {}", err_body));
+    }
+
+    let val: Value = resp.json().await.map_err(|e| e.to_string())?;
+    let access_token = val["access_token"]
+        .as_str()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "Google OAuth response did not include an access_token.".to_string())?;
+
+    set_secret(app.clone(), "google_access_token".to_string(), access_token)?;
+    set_secret(app.clone(), "google_client_id".to_string(), cid.to_string())?;
+    if let Some(sec) = client_secret.filter(|s| !s.trim().is_empty()) {
+        let _ = set_secret(app.clone(), "google_client_secret".to_string(), sec.trim().to_string());
+    }
+    if let Some(refresh) = val["refresh_token"].as_str().filter(|s| !s.trim().is_empty()) {
+        let _ = set_secret(app, "google_refresh_token".to_string(), refresh.to_string());
+    }
+    Ok(true)
+}
+
+#[tauri::command]
+pub async fn refresh_google_access_token(app: AppHandle) -> Result<bool, String> {
+    let refresh_token = load_secret_internal(&app, "google_refresh_token")?
+        .filter(|s| !s.trim().is_empty())
+        .ok_or_else(|| "No Google refresh_token stored. Sign in with Google again.".to_string())?;
+    let client_id = load_secret_internal(&app, "google_client_id")?
+        .filter(|s| !s.trim().is_empty())
+        .ok_or_else(|| "No Google client_id stored.".to_string())?;
+    let client_secret = load_secret_internal(&app, "google_client_secret")?;
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let mut params = vec![
+        ("client_id", client_id),
+        ("refresh_token", refresh_token),
+        ("grant_type", "refresh_token".to_string()),
+    ];
+    if let Some(sec) = client_secret.filter(|s| !s.trim().is_empty()) {
+        params.push(("client_secret", sec));
+    }
+
+    let resp = client
+        .post("https://oauth2.googleapis.com/token")
+        .form(&params)
+        .send()
+        .await
+        .map_err(|e| format!("Google token refresh failed: {}", e))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("Google refresh HTTP {}", resp.status()));
+    }
+    let val: Value = resp.json().await.map_err(|e| e.to_string())?;
+    let new_token = val["access_token"]
+        .as_str()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "Refresh response missing access_token.".to_string())?;
+    set_secret(app, "google_access_token".to_string(), new_token)?;
+    Ok(true)
+}
+
+fn strip_html_to_text(html: &str) -> String {
+    let mut out = String::with_capacity(html.len() / 2);
+    let mut in_tag = false;
+    let mut skip_block = false;
+    let lower = html.to_lowercase();
+    let bytes = html.as_bytes();
+    let lbytes = lower.as_bytes();
+    let mut i = 0;
+
+    while i < bytes.len() {
+        if !in_tag && i + 7 < lbytes.len() && (&lbytes[i..i + 7] == b"<script" || &lbytes[i..i + 6] == b"<style") {
+            skip_block = true;
+            in_tag = true;
+            i += 1;
+            continue;
+        }
+        if skip_block {
+            if i + 9 <= lbytes.len() && (&lbytes[i..i + 9] == b"</script>" || &lbytes[i..i + 8] == b"</style>") {
+                skip_block = false;
+                in_tag = false;
+                i += 8;
+                continue;
+            }
+            i += 1;
+            continue;
+        }
+        if bytes[i] == b'<' {
+            in_tag = true;
+            out.push(' ');
+            i += 1;
+            continue;
+        }
+        if bytes[i] == b'>' {
+            in_tag = false;
+            i += 1;
+            continue;
+        }
+        if !in_tag {
+            out.push(bytes[i] as char);
+        }
+        i += 1;
+    }
+
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[tauri::command]
+pub async fn fetch_web_page(url: String) -> Result<String, String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+        return Err("Web Browser node requires an http:// or https:// URL.".to_string());
+    }
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(12))
+        .user_agent("GraphiteStudio/1.0")
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let resp = client
+        .get(trimmed)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch {}: {}", trimmed, e))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("HTTP {} fetching {}", resp.status(), trimmed));
+    }
+    let body = resp.text().await.map_err(|e| e.to_string())?;
+    let clean = strip_html_to_text(&body);
+    Ok(clean.chars().take(18000).collect())
+}
+
+#[tauri::command]
+pub fn open_browser_window(app: AppHandle, url: String, title: Option<String>) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+        return Err("Only http:// and https:// URLs can be opened.".to_string());
+    }
+    let parsed: tauri::Url = trimmed
+        .parse()
+        .map_err(|e| format!("Invalid URL: {}", e))?;
+    let label = format!(
+        "graphite_web_{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0)
+    );
+    tauri::WebviewWindowBuilder::new(&app, label, tauri::WebviewUrl::External(parsed))
+        .title(title.unwrap_or_else(|| "Graphite Browser".to_string()))
+        .inner_size(1100.0, 760.0)
+        .resizable(true)
+        .build()
+        .map_err(|e| format!("Failed to open native browser window: {}", e))?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn query_sqlite_readonly(db_path: String, sql: String) -> Result<String, String> {
+    let trimmed_db = db_path.trim();
+    let trimmed_sql = sql.trim();
+    if trimmed_db.is_empty() || trimmed_sql.is_empty() {
+        return Ok("[]".to_string());
+    }
+    let upper = trimmed_sql.to_uppercase();
+    if !upper.starts_with("SELECT") && !upper.starts_with("WITH") && !upper.starts_with("PRAGMA") {
+        return Err("Only read-only SELECT / WITH / PRAGMA queries are allowed.".to_string());
+    }
+    let sqlite = resolve_binary("sqlite3")
+        .ok_or_else(|| "sqlite3 CLI not found on PATH; use Inline JSON Records or install sqlite3.".to_string())?;
+    let out = Command::new(sqlite)
+        .args(["-readonly", "-json", trimmed_db, trimmed_sql])
+        .output()
+        .map_err(|e| format!("Failed to execute sqlite3: {}", e))?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+#[tauri::command]
+pub async fn list_provider_models(
+    app: AppHandle,
+    provider: String,
+    base_url: String,
+) -> Result<Vec<String>, String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    if provider == "ollama" {
+        let base = if base_url.trim().is_empty() {
+            "http://127.0.0.1:11434"
+        } else {
+            base_url.trim_end_matches('/')
+        };
+        let url = format!("{}/api/tags", base);
+        let resp = client.get(&url).send().await.map_err(|e| e.to_string())?;
+        if !resp.status().is_success() {
+            return Ok(vec![]);
+        }
+        let val: Value = resp.json().await.map_err(|e| e.to_string())?;
+        let models = val["models"]
+            .as_array()
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|m| m["name"].as_str().map(|s| s.to_string()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        return Ok(models);
+    }
+
+    if provider == "nous-portal" {
+        let mut out: Vec<String> = Vec::new();
+        let mut seen: HashSet<String> = HashSet::new();
+
+        if let Ok(resp) = client
+            .get("https://portal.nousresearch.com/api/nous/recommended-models")
+            .send()
+            .await
+        {
+            if resp.status().is_success() {
+                if let Ok(val) = resp.json::<Value>().await {
+                    collect_model_names(&val, &mut out, &mut seen);
+                }
+            }
+        }
+
+        let api_base = if base_url.trim().is_empty() {
+            "https://inference-api.nousresearch.com/v1"
+        } else {
+            base_url.trim_end_matches('/')
+        };
+        let mut req = client.get(format!("{}/models", api_base));
+        if let Ok(Some(key)) = load_secret_internal(&app, "nous_api_key") {
+            if !key.trim().is_empty() {
+                req = req.header("Authorization", format!("Bearer {}", key.trim()));
+            }
+        }
+        if let Ok(resp) = req.send().await {
+            if resp.status().is_success() {
+                if let Ok(val) = resp.json::<Value>().await {
+                    if let Some(arr) = val["data"].as_array() {
+                        for m in arr {
+                            if let Some(id) = m["id"].as_str() {
+                                if seen.insert(id.to_string()) {
+                                    out.push(id.to_string());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return Ok(out.into_iter().take(60).collect());
+    }
+
+    if matches!(
+        provider.as_str(),
+        "openai-compatible" | "openai" | "openrouter" | "huggingface"
+    ) {
+        let url = format!("{}/models", base_url.trim_end_matches('/'));
+        let mut req = client.get(&url);
+        let key_ref = match provider.as_str() {
+            "openai" => Some("openai_api_key"),
+            "openrouter" => Some("openrouter_api_key"),
+            "huggingface" => Some("huggingface_token"),
+            _ => None,
+        };
+        if let Some(kref) = key_ref {
+            if let Ok(Some(key)) = load_secret_internal(&app, kref) {
+                if !key.trim().is_empty() {
+                    req = req.header("Authorization", format!("Bearer {}", key.trim()));
+                }
+            }
+        }
+        let resp = req.send().await.map_err(|e| e.to_string())?;
+        if !resp.status().is_success() {
+            return Ok(vec![]);
+        }
+        let val: Value = resp.json().await.map_err(|e| e.to_string())?;
+        let models = val["data"]
+            .as_array()
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|m| m["id"].as_str().map(|s| s.to_string()))
+                    .take(60)
+                    .collect()
+            })
+            .unwrap_or_default();
+        return Ok(models);
+    }
+
+    Ok(vec![])
+}
+
+#[tauri::command]
+pub async fn detect_local_environment(app: AppHandle) -> Result<LocalEnvironmentInfo, String> {
+    let ollama_models = list_provider_models(
+        app.clone(),
+        "ollama".into(),
+        "http://127.0.0.1:11434".into(),
+    )
+    .await
+    .unwrap_or_default();
+
+    let nous_models = list_provider_models(
+        app.clone(),
+        "nous-portal".into(),
+        "https://inference-api.nousresearch.com/v1".into(),
+    )
+    .await
+    .unwrap_or_default();
+
+    let hermes_bin = resolve_binary("hermes");
+    let gh_bin = resolve_binary("gh");
+    let github_authenticated = if let Some(ref gh) = gh_bin {
+        Command::new(gh)
+            .args(["auth", "status"])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    } else {
+        load_secret_internal(&app, "github_token")
+            .ok()
+            .flatten()
+            .map(|s| !s.trim().is_empty())
+            .unwrap_or(false)
+    };
+
+    let has_nous_key = load_secret_internal(&app, "nous_api_key")
+        .ok()
+        .flatten()
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
+    let nous_cli_authed = if let Some(ref hermes) = hermes_bin {
+        Command::new(hermes)
+            .args(["auth", "list"])
+            .output()
+            .map(|o| {
+                if !o.status.success() {
+                    return false;
+                }
+                let out = String::from_utf8_lossy(&o.stdout).to_lowercase();
+                out.lines().any(|line| {
+                    line.contains("nous")
+                        && !line.contains("not authenticated")
+                        && !line.contains("not logged in")
+                        && !line.contains("expired")
+                        && !line.contains("none")
+                })
+            })
+            .unwrap_or(false)
+    } else {
+        false
+    };
+
+    Ok(LocalEnvironmentInfo {
+        ollama_models,
+        nous_models,
+        cli_available: CliAvailability {
+            hermes: hermes_bin.is_some(),
+            claude: resolve_binary("claude").is_some(),
+            codex: resolve_binary("codex").is_some(),
+            opencode: resolve_binary("opencode").is_some(),
+            gh: gh_bin.is_some(),
+            llama_server: resolve_binary("llama-server").is_some(),
+        },
+        github_authenticated,
+        nous_authenticated: has_nous_key || nous_cli_authed,
+        hermes_memory_available: hermes_memories_dir().is_some(),
+        agent_bridge_url: Some("http://127.0.0.1:1429".to_string()),
+    })
+}
+
+#[tauri::command]
+pub fn import_github_cli_token(app: AppHandle) -> Result<bool, String> {
+    let gh = resolve_binary("gh").ok_or("GitHub CLI (gh) not found on PATH.")?;
+    let out = Command::new(gh)
+        .args(["auth", "token"])
+        .output()
+        .map_err(|e| format!("Failed to invoke gh auth token: {}", e))?;
+    if !out.status.success() {
+        return Ok(false);
+    }
+    let token = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if token.is_empty() {
+        return Ok(false);
+    }
+    set_secret(app, "github_token".to_string(), token)?;
+    Ok(true)
+}
+
+#[tauri::command]
+pub fn read_hermes_memory() -> Result<Option<HermesMemoryPayload>, String> {
+    let Some(dir) = hermes_memories_dir() else {
+        return Ok(None);
+    };
+    let user_md = fs::read_to_string(dir.join("USER.md")).unwrap_or_default();
+    let memory_md = fs::read_to_string(dir.join("MEMORY.md")).unwrap_or_default();
+    Ok(Some(HermesMemoryPayload { user_md, memory_md }))
+}
+
+#[tauri::command]
+pub fn append_hermes_memory(target: String, entry: String) -> Result<bool, String> {
+    let cleaned = entry.trim();
+    if cleaned.is_empty() {
+        return Ok(false);
+    }
+    let Some(dir) = hermes_memories_dir() else {
+        return Ok(false);
+    };
+    let file_path = if target == "user" {
+        dir.join("USER.md")
+    } else {
+        dir.join("MEMORY.md")
+    };
+    let existing = fs::read_to_string(&file_path).unwrap_or_default();
+    if existing.contains(cleaned) {
+        return Ok(true);
+    }
+    let mut file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&file_path)
+        .map_err(|e| e.to_string())?;
+    writeln!(file, "\n§ [ProseGraph] {}", cleaned).map_err(|e| e.to_string())?;
+    Ok(true)
+}

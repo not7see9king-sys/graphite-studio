@@ -1,0 +1,73 @@
+{
+  "id": "30-world-continuity-audit",
+  "name": "Canon & Continuity Consistency Audit",
+  "category": "Draft Audit & Editorial Review",
+  "difficulty": "Pro",
+  "tagline": "Cross-check an existing chapter against your World Bible, Timeline State Delta, and Memory Bank to catch continuity breaks before finalising.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "draft",
+      "nodeType": "importedDraft",
+      "title": "Imported Manuscript Draft",
+      "position": { "x": 40, "y": 40 },
+      "fields": {
+        "title": "Chapter 9: The Ash Reliquary",
+        "sourceFile": "chapter_09.md",
+        "workType": "Novel / Chapter",
+        "draftText": "Mara gripped the iron railing with her left hand and swung herself onto the dry aqueduct span. She pulled the bronze key from her boot and set it into the lock plate. Below the arch, the Synod courier was already climbing the service ladder."
+      }
+    },
+    {
+      "id": "timeline",
+      "nodeType": "timelineState",
+      "title": "Locked Continuity State",
+      "position": { "x": 40, "y": 340 },
+      "fields": {
+        "sceneClock": "Day 4, Midnight - Upper Sluice",
+        "conditions": "Mara: fractured left wrist (in leather splint since Chapter 7).",
+        "inventory": "Bronze key lost in Chapter 8; currently carrying bent iron prybar.",
+        "secretsState": "Synod courier believes Mara died at Gate Four."
+      }
+    },
+    {
+      "id": "canon",
+      "nodeType": "researchFileLock",
+      "title": "World Bible / Canon Lock",
+      "position": { "x": 40, "y": 640 },
+      "fields": {
+        "label": "Series Bible Rules",
+        "content": "Upper Sluice requires two simultaneous keys to disengage. Synod couriers travel strictly in pairs after curfew."
+      }
+    },
+    {
+      "id": "audit",
+      "nodeType": "hostileAuditor",
+      "title": "Continuity & Lore Auditor",
+      "position": { "x": 460, "y": 260 },
+      "fields": { "focus": "List every injury, inventory, timeline, and world-rule contradiction with exact quotes" }
+    },
+    {
+      "id": "rewrite",
+      "nodeType": "surgicalRewriter",
+      "title": "Continuity Repair Rewriter",
+      "position": { "x": 860, "y": 260 },
+      "fields": { "strictness": "Surgical (Minimal)" }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Canon-Verified Chapter",
+      "position": { "x": 1240, "y": 260 },
+      "fields": { "title": "Chapter 9 (Canon Verified)", "author": "" }
+    }
+  ],
+  "edges": [
+    { "id": "e_draft_audit", "source": "draft", "sourceHandle": "out-prose", "target": "audit", "targetHandle": "in-prose", "portType": "PROSE" },
+    { "id": "e_time_audit", "source": "timeline", "sourceHandle": "out-canon", "target": "audit", "targetHandle": "in-canon", "portType": "CANON" },
+    { "id": "e_canon_audit", "source": "canon", "sourceHandle": "out-canon", "target": "audit", "targetHandle": "in-canon", "portType": "CANON" },
+    { "id": "e_draft_rewrite", "source": "draft", "sourceHandle": "out-prose", "target": "rewrite", "targetHandle": "in-prose", "portType": "PROSE" },
+    { "id": "e_audit_rewrite", "source": "audit", "sourceHandle": "out-audit", "target": "rewrite", "targetHandle": "in-audit", "portType": "AUDIT" },
+    { "id": "e_rewrite_ms", "source": "rewrite", "sourceHandle": "out-prose", "target": "ms", "targetHandle": "in-prose", "portType": "PROSE" }
+  ]
+}

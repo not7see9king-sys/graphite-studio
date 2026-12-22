@@ -1,0 +1,309 @@
+import type {
+  AIProviderId,
+  AIRequestPayload,
+  LocalEnvironmentInfo,
+  PlatformAdapter,
+  StreamChunk,
+  WebhookDispatchRequest,
+  WebhookDispatchResponse,
+} from './types';
+
+const FILE_PREFIX = 'prosegraph_fs::';
+const SECRET_PREFIX = 'prosegraph_sec::';
+
+export class WebAdapter implements PlatformAdapter {
+  readonly target = 'web' as const;
+
+  async openProjectFolder(): Promise<string | null> {
+    return 'browser-local-workspace';
+  }
+
+  async readTextFile(projectRoot: string, relativePath: string): Promise<string> {
+    const key = `${FILE_PREFIX}${projectRoot}/${relativePath}`;
+    const value = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    if (value === null) throw new Error(`File not found in browser storage: ${relativePath}`);
+    return value;
+  }
+
+  async writeTextFile(projectRoot: string, relativePath: string, content: string): Promise<void> {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(`${FILE_PREFIX}${projectRoot}/${relativePath}`, content);
+  }
+
+  async listProjectFiles(projectRoot: string, subDir?: string): Promise<string[]> {
+    if (typeof localStorage === 'undefined') return [];
+    const prefix = `${FILE_PREFIX}${projectRoot}/${subDir ? `${subDir}/` : ''}`;
+    const files: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix)) {
+        files.push(k.slice(`${FILE_PREFIX}${projectRoot}/`.length));
+      }
+    }
+    return files.sort();
+  }
+
+  async listProviderModels(provider: Exclude<AIProviderId, 'offline'>, baseUrl: string): Promise<string[]> {
+    try {
+      if (provider === 'ollama') {
+        const res = await fetch(`${baseUrl.replace(/\/$/, '')}/api/tags`);
+        if (!res.ok) return [];
+        const data = (await res.json()) as { models?: Array<{ name?: string }> };
+        return (data.models ?? []).map((m) => m.name).filter((n): n is string => Boolean(n));
+      }
+      if (provider === 'openai-compatible' || provider === 'nous-portal' || provider === 'openrouter') {
+        const res = await fetch(`${baseUrl.replace(/\/$/, '')}/models`);
+        if (!res.ok) return [];
+        const data = (await res.json()) as { data?: Array<{ id?: string }> };
+        return (data.data ?? []).map((m) => m.id).filter((n): n is string => Boolean(n));
+      }
+    } catch {
+      return [];
+    }
+    return [];
+  }
+
+  async detectLocalEnvironment(): Promise<LocalEnvironmentInfo> {
+    const ollamaModels = await this.listProviderModels('ollama', 'http://127.0.0.1:11434');
+    return {
+      ollamaModels,
+      nousModels: [],
+      cliAvailable: {
+        hermes: false,
+        claude: false,
+        codex: false,
+        opencode: false,
+        gh: false,
+        llamaServer: false,
+      },
+      nousAuthenticated: false,
+      githubAuthenticated: false,
+      hermesMemoryAvailable: false,
+      agentBridgeUrl: null,
+    };
+  }
+
+  async importGithubCliToken(): Promise<boolean> {
+    return false;
+  }
+
+  async startOpenRouterOAuth(): Promise<boolean> {
+    return false;
+  }
+
+  async startGoogleOAuth(): Promise<boolean> {
+    return false;
+  }
+
+  async refreshGoogleAccessToken(): Promise<boolean> {
+    return false;
+  }
+
+  async fetchWebPage(url: string): Promise<string> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+    const html = await res.text();
+    return html
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 18000);
+  }
+
+  async querySqliteReadonly(): Promise<string> {
+    return '[]';
+  }
+
+  async openBrowserWindow(url: string): Promise<void> {
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer,width=1024,height=720');
+    }
+  }
+
+  async openExternalUrl(url: string): Promise<void> {
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  async readHermesMemory(): Promise<{ userMd: string; memoryMd: string } | null> {
+    return null;
+  }
+
+  async appendHermesMemory(): Promise<boolean> {
+    return false;
+  }
+
+  async streamCompletion(
+    payload: AIRequestPayload,
+    onChunk: (chunk: StreamChunk) => void,
+    signal?: AbortSignal
+  ): Promise<string> {
+    if (
+      payload.provider === 'hermes-cli' ||
+      payload.provider === 'claude-cli' ||
+      payload.provider === 'codex-cli' ||
+      payload.provider === 'opencode-cli'
+    ) {
+      throw new Error(
+        `${payload.provider} requires the Desktop Tauri runtime (launch with "npm run tauri dev") to execute local CLI subscriptions.`
+      );
+    }
+
+    const apiKey = payload.apiKeyRef ? await this.getSecret(payload.apiKeyRef) : null;
+
+    if (payload.provider === 'ollama') {
+      const url = `${payload.baseUrl.replace(/\/$/, '')}/api/chat`;
+      const enableThinking = payload.effort === 'high' || payload.effort === 'xhigh';
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal,
+        body: JSON.stringify({
+          model: payload.model,
+          stream: false,
+          think: enableThinking,
+          options: {
+            temperature: payload.temperature,
+            num_ctx: payload.effort === 'xhigh' ? 16384 : payload.effort === 'high' ? 8192 : 4096,
+            num_predict: payload.maxTokens ?? 4096,
+          },
+          messages: [
+            { role: 'system', content: payload.systemPrompt },
+            { role: 'user', content: payload.userPrompt },
+          ],
+        }),
+      });
+      if (!res.ok) throw new Error(`Ollama HTTP ${res.status}: ${await res.text()}`);
+      const data = await res.json();
+      const text = data?.message?.content ?? '';
+      const thinking = data?.message?.thinking ?? '';
+      if (!text.trim() && thinking) {
+        throw new Error(
+          'Ollama model spent its token budget inside internal thinking with empty final content. Switch Effort to Low/Medium.'
+        );
+      }
+      onChunk({ delta: text, done: true, thinkingDelta: thinking || undefined });
+      return text;
+    }
+
+    if (payload.provider === 'gemini') {
+      if (!apiKey) throw new Error('Missing Gemini API key in Engine Settings.');
+      const base = (payload.baseUrl || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '');
+      const url = `${base}/models/${payload.model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal,
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: payload.systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: payload.userPrompt }] }],
+          generationConfig: {
+            temperature: payload.temperature,
+            maxOutputTokens: payload.maxTokens ?? 4096,
+          },
+        }),
+      });
+      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${await res.text()}`);
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+      onChunk({ delta: text, done: true });
+      return text;
+    }
+
+    if (payload.provider === 'anthropic') {
+      if (!apiKey) throw new Error('Missing Anthropic API key in Engine Settings.');
+      const url = `${payload.baseUrl.replace(/\/$/, '')}/messages`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+        signal,
+        body: JSON.stringify({
+          model: payload.model,
+          max_tokens: payload.maxTokens ?? 4096,
+          temperature: payload.temperature,
+          system: payload.systemPrompt,
+          messages: [{ role: 'user', content: payload.userPrompt }],
+        }),
+      });
+      if (!res.ok) throw new Error(`Anthropic HTTP ${res.status}: ${await res.text()}`);
+      const data = await res.json();
+      const text = data?.content?.[0]?.text ?? '';
+      onChunk({ delta: text, done: true });
+      return text;
+    }
+
+    // OpenAI, GitHub Models, OpenRouter, or OpenAI-compatible
+    const url = `${payload.baseUrl.replace(/\/$/, '')}/chat/completions`;
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+    if (payload.provider === 'openrouter') {
+      headers['HTTP-Referer'] = 'https://prosegraph.studio';
+      headers['X-Title'] = 'ProseGraph Studio';
+    }
+    const bodyObj: Record<string, unknown> = {
+      model: payload.model,
+      temperature: payload.temperature,
+      max_tokens: payload.maxTokens ?? 4096,
+      messages: [
+        { role: 'system', content: payload.systemPrompt },
+        { role: 'user', content: payload.userPrompt },
+      ],
+    };
+    if (payload.effort && (payload.provider === 'openai' || payload.provider === 'openrouter')) {
+      bodyObj.reasoning_effort = payload.effort === 'xhigh' ? 'high' : payload.effort;
+    }
+    const res = await fetch(url, {
+      method: 'POST',
+      headers,
+      signal,
+      body: JSON.stringify(bodyObj),
+    });
+    if (!res.ok) throw new Error(`Provider HTTP ${res.status}: ${await res.text()}`);
+    const data = await res.json();
+    const text = data?.choices?.[0]?.message?.content ?? '';
+    const reasoning =
+      data?.choices?.[0]?.message?.reasoning_content ??
+      data?.choices?.[0]?.message?.reasoning ??
+      '';
+    onChunk({ delta: text, done: true, thinkingDelta: reasoning || undefined });
+    return text;
+  }
+
+  async dispatchWebhook(request: WebhookDispatchRequest): Promise<WebhookDispatchResponse> {
+    const res = await fetch(request.url, {
+      method: request.method,
+      headers: request.headers,
+      body: request.body,
+    });
+    return { status: res.status, body: await res.text() };
+  }
+
+  async getSecret(keyName: string): Promise<string | null> {
+    if (typeof localStorage === 'undefined') return null;
+    return localStorage.getItem(`${SECRET_PREFIX}${keyName}`);
+  }
+
+  async setSecret(keyName: string, value: string): Promise<void> {
+    if (typeof localStorage === 'undefined') return;
+    if (!value.trim()) {
+      localStorage.removeItem(`${SECRET_PREFIX}${keyName}`);
+    } else {
+      localStorage.setItem(`${SECRET_PREFIX}${keyName}`, value);
+    }
+  }
+}

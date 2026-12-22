@@ -1,0 +1,204 @@
+{
+  "id": "01-anti-slop-showcase",
+  "name": "Anti-Slop Showcase Pipeline",
+  "category": "Core & Anti-Slop",
+  "difficulty": "Beginner",
+  "tagline": "Flagship workflow: Voice DNA + World + Beats -> Drafter -> Zero-AI Slop Gate -> Surgical Rewriter -> Manuscript.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "voice",
+      "nodeType": "voiceDna",
+      "title": "Voice DNA Anchor",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "sample": "Dusk emptied the canal bed. Mara put both hands on the lock wheel and leaned her hip into the iron. Rust flaked off under her palms. The gear did not turn. Up on the stone arch, a boot scraped gravel and stopped."
+      }
+    },
+    {
+      "id": "world",
+      "nodeType": "worldSetting",
+      "title": "World: The Salt Aqueducts",
+      "position": {
+        "x": 40,
+        "y": 320
+      },
+      "fields": {
+        "worldName": "The Salt Aqueducts",
+        "genre": "Grounded low fantasy",
+        "coreLaws": "Fresh water flows only when bronze sluice keys are turned at dusk. No magic; only corroded engineering.",
+        "sensoryDetails": "Dry lime dust, iron rust flaking on palms, echoing stone culverts."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Scene Beats: The Dry Lock",
+      "position": {
+        "x": 40,
+        "y": 620
+      },
+      "fields": {
+        "templateName": "Three-Act Scene Arc",
+        "sceneGoal": "Mara tries to open the dry lock before the patrol closes the bridge.",
+        "beats": "1. Mara reaches the rusted wheel at dusk.\n2. She forces her weight into the iron; the gear jams.\n3. A boot scrapes gravel on the stone bridge above.\n4. She drops the iron wrench into the silt and steps into the culvert shadow."
+      }
+    },
+    {
+      "id": "neg",
+      "nodeType": "antiSlopBlacklist",
+      "title": "Anti-Slop Blacklist",
+      "position": {
+        "x": 40,
+        "y": 920
+      },
+      "fields": {
+        "bannedTerms": "delve, tapestry, testament, weight of silence, shiver down, haunting shadows, palpable, suddenly"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Scene Synthesizer",
+      "position": {
+        "x": 440,
+        "y": 300
+      },
+      "fields": {
+        "targetWords": 320,
+        "instruction": "Write grounded, physical prose. Start on action. Zero summary endings.",
+        "offlineManualDraft": "Dusk emptied the canal bed. Mara put both hands on the lock wheel and leaned her hip into the iron. Rust flaked off under her palms. The gear did not turn. Up on the stone arch, a boot scraped gravel and stopped."
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Zero-AI Slop Gate",
+      "position": {
+        "x": 820,
+        "y": 300
+      },
+      "fields": {
+        "threshold": 25
+      }
+    },
+    {
+      "id": "rewrite",
+      "nodeType": "surgicalRewriter",
+      "title": "Surgical Rewriter",
+      "position": {
+        "x": 1200,
+        "y": 300
+      },
+      "fields": {
+        "strictness": "Surgical (Minimal)"
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Manuscript Studio",
+      "position": {
+        "x": 1580,
+        "y": 300
+      },
+      "fields": {
+        "title": "Chapter 1: The Dry Lock",
+        "author": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_voice_out-voice_synth_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "synth",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_world_out-canon_synth_in-canon",
+      "source": "world",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_neg_out-negative_synth_in-negative",
+      "source": "neg",
+      "sourceHandle": "out-negative",
+      "target": "synth",
+      "targetHandle": "in-negative",
+      "portType": "NEGATIVE"
+    },
+    {
+      "id": "e_synth_out-prose_gate_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "gate",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_neg_out-negative_gate_in-negative",
+      "source": "neg",
+      "sourceHandle": "out-negative",
+      "target": "gate",
+      "targetHandle": "in-negative",
+      "portType": "NEGATIVE"
+    },
+    {
+      "id": "e_voice_out-voice_gate_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "gate",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_gate_out-audit_rewrite_in-audit",
+      "source": "gate",
+      "sourceHandle": "out-audit",
+      "target": "rewrite",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e_synth_out-prose_rewrite_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "rewrite",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_voice_out-voice_rewrite_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "rewrite",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_rewrite_out-prose_ms_in-prose",
+      "source": "rewrite",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

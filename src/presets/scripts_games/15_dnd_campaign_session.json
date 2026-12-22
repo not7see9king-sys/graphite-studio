@@ -1,0 +1,134 @@
+{
+  "id": "15-dnd-campaign-session",
+  "name": "D&D / TTRPG Campaign Session Prep",
+  "category": "Scripts, Comics & TTRPG",
+  "difficulty": "Beginner",
+  "tagline": "Build a complete table-ready RPG session with factions, NPCs, Three-Clue encounters, and Discord/VTT webhook export.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "world",
+      "nodeType": "worldSetting",
+      "title": "Region & Town",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "worldName": "Oakhaven Crossing",
+        "sensoryDetails": "Peat smoke, creaking millwheel, mud-caked toll bridge."
+      }
+    },
+    {
+      "id": "fac",
+      "nodeType": "faction",
+      "title": "Villain Faction",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "factionName": "The Pale Lanterns",
+        "goal": "Smuggle relics out of the flooded crypt.",
+        "resources": "Bribed ferrymen and oil bombs.",
+        "weakness": "Leader refuses to abandon his ledger."
+      }
+    },
+    {
+      "id": "dnd",
+      "nodeType": "dndEncounter",
+      "title": "Three-Clue Dungeon Room",
+      "position": {
+        "x": 40,
+        "y": 660
+      },
+      "fields": {
+        "locationName": "Flooded Cistern Vault",
+        "system": "D&D 5e — Level 4 Party",
+        "threeClues": "1. Obvious: Fresh chalk arrows on dry archstones.\n2. Social: Captured scout slips up about the midnight bell.\n3. Hidden: Submerged wax seal bearing the tollmaster's crest.",
+        "threat": "Water rises 3ft every 2 rounds once the lever is pulled.",
+        "sensoryHook": "Cold water laps over stone steps; chains clink rhythmically in the dark."
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "GM Session Module Builder",
+      "position": {
+        "x": 480,
+        "y": 320
+      },
+      "fields": {
+        "targetWords": 650,
+        "instruction": "Format cleanly for a live Dungeon Master: Read-Aloud Box, Tactical Map Notes, NPC Motivations, Clues, and Loot."
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Table-Ready GM Sheet",
+      "position": {
+        "x": 880,
+        "y": 320
+      },
+      "fields": {
+        "title": "Session 01: The Flooded Cistern"
+      }
+    },
+    {
+      "id": "hook",
+      "nodeType": "universalWebhook",
+      "title": "Discord / VTT Session Hook",
+      "position": {
+        "x": 1260,
+        "y": 320
+      },
+      "fields": {
+        "servicePreset": "Discord / Slack Webhook",
+        "dryRun": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_world_out-canon_synth_in-canon",
+      "source": "world",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_fac_out-canon_synth_in-canon",
+      "source": "fac",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_dnd_out-beat_synth_in-beat",
+      "source": "dnd",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_ms_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_ms_out-payload_hook_in-payload",
+      "source": "ms",
+      "sourceHandle": "out-payload",
+      "target": "hook",
+      "targetHandle": "in-payload",
+      "portType": "PAYLOAD"
+    }
+  ]
+}

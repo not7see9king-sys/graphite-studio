@@ -1,0 +1,58 @@
+{
+  "id": "31-legal-contradiction-audit",
+  "name": "Legal Discovery & Contradiction Audit",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Intermediate",
+  "tagline": "Cross-reference witness statements, contracts, and exhibits to detect conflicting dates, mismatched monetary figures, and draft counsel replies.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "primary",
+      "nodeType": "officeDoc",
+      "title": "Primary Witness Affidavit (.docx)",
+      "position": { "x": 40, "y": 40 },
+      "fields": {
+        "docTitle": "Affidavit of M. Reyes",
+        "docType": "Legal Brief / Memo",
+        "bodyText": "On 14 March 2025, I authorised transfer #4409 in the amount of $42,500 to Harbor Logistics LLC under Clause 4.2 of the Master Services Agreement. No prior written notice of defect was received before 22 March 2025."
+      }
+    },
+    {
+      "id": "exhibit",
+      "nodeType": "researchFileLock",
+      "title": "Exhibit A: Bank Wire & Notice Log",
+      "position": { "x": 40, "y": 360 },
+      "fields": {
+        "label": "Exhibit A - Wire Ledger & Email Timestamp",
+        "content": "Bank Wire Confirmation #4409: Executed 16 March 2025 for $48,000 to Harbor Logistics LLC. Counterparty Defect Notice logged 19 March 2025 at 09:14 UTC."
+      }
+    },
+    {
+      "id": "xref",
+      "nodeType": "legalCrossRef",
+      "title": "Legal Contradiction Auditor",
+      "position": { "x": 460, "y": 180 },
+      "fields": {
+        "domain": "Legal Discovery & Depositions",
+        "checklist": "Flag all date discrepancies, wire amount mismatches, and notice-period conflicts between affidavit and Exhibit A."
+      }
+    },
+    {
+      "id": "email",
+      "nodeType": "emailClient",
+      "title": "Draft Counsel Memo / Reply",
+      "position": { "x": 880, "y": 180 },
+      "fields": {
+        "sender": "opposing.counsel@firm.example",
+        "subject": "Re: Evidentiary Discrepancies - Transfer #4409",
+        "tone": "Formal Legal",
+        "replyObjective": "Cite the exact date and dollar discrepancies between the affidavit and Exhibit A and request corrected production within 5 business days."
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e_prim_xref", "source": "primary", "sourceHandle": "out-prose", "target": "xref", "targetHandle": "in-prose", "portType": "PROSE" },
+    { "id": "e_exh_xref", "source": "exhibit", "sourceHandle": "out-canon", "target": "xref", "targetHandle": "in-canon", "portType": "CANON" },
+    { "id": "e_xref_email", "source": "xref", "sourceHandle": "out-canon", "target": "email", "targetHandle": "in-canon", "portType": "CANON" }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "id": "07-legendary-artifact",
+  "name": "Legendary Item & Provenance Builder",
+  "category": "World & Entity Building",
+  "difficulty": "Beginner",
+  "tagline": "Create an unforgettable item, weapon, or relic complete with maker history, flaw, and rumor.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "item",
+      "nodeType": "itemArtifact",
+      "title": "Artifact Specs",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "itemName": "The Salt Compass",
+        "appearance": "Tarnished pewter ring with a bone needle.",
+        "function": "Points toward underground freshwater veins.",
+        "cost": "Needle cracks if submerged in sea water."
+      }
+    },
+    {
+      "id": "lore",
+      "nodeType": "loreHistory",
+      "title": "Provenance & Owners",
+      "position": {
+        "x": 40,
+        "y": 360
+      },
+      "fields": {
+        "eraTitle": "Three Previous Owners",
+        "officialRecord": "Lost with a royal survey crew.",
+        "hiddenTruth": "Stolen by the crew's cartographer to save her village."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Item Entry Beats",
+      "position": {
+        "x": 40,
+        "y": 680
+      },
+      "fields": {
+        "templateName": "Item Card",
+        "sceneGoal": "Write a concise codex + game-ready description.",
+        "beats": "1. Physical Inspection\n2. Known Mechanics\n3. Hidden Flaw\n4. Rumor Hook"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Item Chronicler",
+      "position": {
+        "x": 460,
+        "y": 300
+      },
+      "fields": {
+        "targetWords": 300
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Artifact Entry",
+      "position": {
+        "x": 860,
+        "y": 300
+      },
+      "fields": {
+        "title": "Artifact: The Salt Compass"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_item_out-canon_synth_in-canon",
+      "source": "item",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_lore_out-canon_synth_in-canon",
+      "source": "lore",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_ms_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

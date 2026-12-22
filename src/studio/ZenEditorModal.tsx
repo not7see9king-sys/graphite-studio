@@ -1,0 +1,687 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Check,
+  Clock,
+  Download,
+  Eye,
+  Loader2,
+  Lock,
+  Pause,
+  Play,
+  Printer,
+  RotateCcw,
+  Save,
+  Sparkles,
+  Timer,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { getPlatformAdapter } from '@/adapters';
+import { computeWordDiff } from '@/engine/diffEngine';
+import { buildDocxBytes, buildPrintableHtml } from '@/engine/docxExporter';
+import { exportFountain, exportMarkdown, exportPlainText } from '@/engine/exporters';
+import { runInlinePolish, type InlinePolishAction, type InlinePolishResult } from '@/engine/inlinePolish';
+import { stripLockMarkers } from '@/engine/lockGuard';
+import { resolveModelConfig } from '@/engine/modelRouter';
+import { runSlopGate } from '@/engine/slopGate';
+import { countWords, splitSentences } from '@/engine/voiceDnaAnalyzer';
+import { useStudioStore } from '@/store/useStudioStore';
+
+const SPRINT_SECONDS = 15 * 60;
+
+const XRAY_PATTERNS: Array<{ regex: RegExp; className: string; label: string }> = [
+  { regex: /\[\[LOCK\]\][\s\S]*?\[\[\/LOCK\]\]/g, className: 'lock-span', label: 'Human Lock' },
+  {
+    regex: /\b(?:delve(?:s|d|ing)?|tapestry|testament to|kaleidoscope|symphony of|weight of (?:the )?silence|(?:chill|shiver) (?:ran|went|crept) down (?:his|her|their|my) spine|let out a breath (?:he|she|they|I) didn'?t know|couldn'?t help but|haunting shadows?|eyes widened|unspoken (?:truth|promise|understanding)|danced (?:across|in the|on the)|palpable|resonated)\b/gi,
+    className: 'xray-cliche',
+    label: 'Cliché',
+  },
+  {
+    regex: /\bit wasn'?t (?:just )?[^.;!?\n]{2,55}[;—–,-]\s*it was\b|\bnot (?:just|merely|only) [^.;!?\n]{2,45},\s*but (?:also )?(?:a |an |the )?|\bless like [^.;!?\n]{2,40},\s*more like\b|\bthe [a-z]+,\s*the [a-z]+,\s*and the [a-z]+\b/gi,
+    className: 'xray-crutch',
+    label: 'Structural Crutch',
+  },
+  {
+    regex: /\b(?:felt|saw|heard|noticed|realized|seemed|appeared|wondered|knew that|watched as|suddenly|just|somewhat|almost|slightly|quietly|softly|gently|merely|nearly)\b/gi,
+    className: 'xray-filter',
+    label: 'Filter / Hedge',
+  },
+  {
+    regex: /\b(?!only\b|early\b|family\b|belly\b|daily\b|rally\b|reply\b|supply\b|apply\b|holy\b|ugly\b|jelly\b|folly\b|ally\b|rely\b|silly\b|bully\b)[a-z]{4,}ly\b/gi,
+    className: 'xray-adverb',
+    label: '-ly Adverb',
+  },
+];
+
+function renderXRayParagraph(paragraph: string, paraIdx: number): ReactNode {
+  if (!paragraph.trim()) return <br key={`br-${paraIdx}`} />;
+
+  interface Span {
+    start: number;
+    end: number;
+    className: string;
+    label: string;
+  }
+
+  const spans: Span[] = [];
+  for (const rule of XRAY_PATTERNS) {
+    rule.regex.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = rule.regex.exec(paragraph)) !== null) {
+      if (m[0].length === 0) break;
+      spans.push({ start: m.index, end: m.index + m[0].length, className: rule.className, label: rule.label });
+    }
+  }
+
+  let cursorOffset = 0;
+  for (const sent of splitSentences(paragraph)) {
+    const pos = paragraph.indexOf(sent, cursorOffset);
+    if (pos !== -1) {
+      if (countWords(sent) > 26) {
+        spans.push({ start: pos, end: pos + sent.length, className: 'xray-long', label: 'Long sentence (>26w)' });
+      }
+      cursorOffset = pos + sent.length;
+    }
+  }
+
+  spans.sort((a, b) => a.start - b.start || (a.className === 'xray-long' ? 1 : -1));
+
+  const nonOverlapping: Span[] = [];
+  let lastEnd = 0;
+  for (const s of spans) {
+    if (s.start >= lastEnd) {
+      nonOverlapping.push(s);
+      lastEnd = s.end;
+    }
+  }
+
+  const out: ReactNode[] = [];
+  let idx = 0;
+  nonOverlapping.forEach((s, i) => {
+    if (s.start > idx) {
+      out.push(<span key={`t-${paraIdx}-${i}`}>{paragraph.slice(idx, s.start)}</span>);
+    }
+    out.push(
+      <span key={`h-${paraIdx}-${i}`} className={s.className} title={s.label}>
+        {paragraph.slice(s.start, s.end)}
+      </span>
+    );
+    idx = s.end;
+  });
+  if (idx < paragraph.length) {
+    out.push(<span key={`tail-${paraIdx}`}>{paragraph.slice(idx)}</span>);
+  }
+  return (
+    <p key={`p-${paraIdx}`} className="mb-4 leading-8 text-slate-200">
+      {out}
+    </p>
+  );
+}
+
+function triggerDownload(filename: string, content: string | Uint8Array, mime = 'text/plain;charset=utf-8') {
+  const blobPart: BlobPart = content instanceof Uint8Array ? (content.slice().buffer as ArrayBuffer) : content;
+  const blob = new Blob([blobPart], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function triggerPrintPdf(html: string) {
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+  const doc = iframe.contentWindow?.document;
+  if (!doc) {
+    document.body.removeChild(iframe);
+    return;
+  }
+  doc.open();
+  doc.write(html);
+  doc.close();
+  iframe.contentWindow?.focus();
+  iframe.contentWindow?.print();
+  window.setTimeout(() => {
+    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+  }, 1500);
+}
+
+export function ZenEditorModal() {
+  const nodes = useStudioStore((s) => s.nodes);
+  const zenTargetNodeId = useStudioStore((s) => s.zenTargetNodeId);
+  const projectTitle = useStudioStore((s) => s.projectTitle);
+  const projectRoot = useStudioStore((s) => s.projectRoot);
+  const activeDocumentPath = useStudioStore((s) => s.activeDocumentPath);
+  const engineConfig = useStudioStore((s) => s.engineConfig);
+  const getCodexEntries = useStudioStore((s) => s.getCodexEntries);
+  const updateNodeData = useStudioStore((s) => s.updateNodeData);
+  const updateNodeField = useStudioStore((s) => s.updateNodeField);
+  const extractStateDelta = useStudioStore((s) => s.extractStateDelta);
+  const setActiveModal = useStudioStore((s) => s.setActiveModal);
+  const showToast = useStudioStore((s) => s.showToast);
+
+  const targetNode = useMemo(() => {
+    if (zenTargetNodeId) {
+      const exact = nodes.find((n) => n.id === zenTargetNodeId);
+      if (exact) return exact;
+    }
+    return (
+      nodes.find((n) => n.data.nodeType === 'manuscriptStudio') ??
+      nodes.find((n) => n.data.nodeType === 'importedDraft') ??
+      nodes.find((n) => n.data.nodeType === 'surgicalRewriter') ??
+      nodes.find((n) => n.data.nodeType === 'aiSynthesizer') ??
+      nodes[0]
+    );
+  }, [nodes, zenTargetNodeId]);
+
+  const initialText = useMemo(() => {
+    if (!targetNode) return '';
+    if (targetNode.data.output) return targetNode.data.output;
+    const f = targetNode.data.fields;
+    return String(f.draftText || f.manualDraft || f.offlineManualDraft || f.manualText || '');
+  }, [targetNode]);
+
+  const [text, setText] = useState(initialText);
+  const [xrayEnabled, setXrayEnabled] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  // Inline selection polish state
+  const [polishBusy, setPolishBusy] = useState(false);
+  const [polishProposal, setPolishProposal] = useState<{
+    rangeStart: number;
+    rangeEnd: number;
+    result: InlinePolishResult;
+  } | null>(null);
+
+  // 15-minute Word Sprint Timer
+  const [sprintRemaining, setSprintRemaining] = useState(SPRINT_SECONDS);
+  const [sprintRunning, setSprintRunning] = useState(false);
+  const [sprintStartWords, setSprintStartWords] = useState(() => countWords(initialText));
+
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    setText(initialText);
+  }, [initialText]);
+
+  useEffect(() => {
+    if (!sprintRunning) return;
+    const id = window.setInterval(() => {
+      setSprintRemaining((prev) => {
+        if (prev <= 1) {
+          setSprintRunning(false);
+          showToast('15-minute Word Sprint complete!');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sprintRunning, showToast]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const report = useMemo(() => runSlopGate(text, { threshold: 25 }), [text]);
+  const words = useMemo(() => countWords(text), [text]);
+  const sprintDelta = Math.max(0, words - sprintStartWords);
+
+  const docTitle = String(targetNode?.data.fields.title || projectTitle || 'Untitled');
+  const docAuthor = String(targetNode?.data.fields.author || 'Author');
+  const safeSlug = docTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'manuscript';
+
+  const persistText = (nextVal: string) => {
+    setText(nextVal);
+    if (!targetNode) return;
+    updateNodeData(targetNode.id, {
+      output: nextVal,
+      metrics:
+        targetNode.data.nodeType === 'manuscriptStudio'
+          ? { words: countWords(nextVal), readMins: Math.max(1, Math.ceil(countWords(nextVal) / 230)) }
+          : targetNode.data.metrics,
+    });
+    if (targetNode.data.nodeType === 'manuscriptStudio') {
+      updateNodeField(targetNode.id, 'manualDraft', nextVal);
+    } else if (targetNode.data.nodeType === 'importedDraft') {
+      updateNodeField(targetNode.id, 'draftText', nextVal);
+    } else if (targetNode.data.nodeType === 'aiSynthesizer') {
+      updateNodeField(targetNode.id, 'offlineManualDraft', nextVal);
+    } else if (targetNode.data.nodeType === 'slopGate') {
+      updateNodeField(targetNode.id, 'manualText', nextVal);
+    }
+  };
+
+  const handleLockSelected = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    if (start === end) {
+      showToast('Select a sentence or phrase in the editor first to lock it.');
+      return;
+    }
+    const selected = text.slice(start, end);
+    const wrapped = `[[LOCK]]${selected}[[/LOCK]]`;
+    const next = text.slice(0, start) + wrapped + text.slice(end);
+    persistText(next);
+    showToast('Wrapped selection in [[LOCK]]...[[/LOCK]] guard.');
+  };
+
+  const handleInlinePolish = async (action: InlinePolishAction) => {
+    const el = textareaRef.current;
+    if (!el || polishBusy) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    if (start === end) {
+      showToast('Highlight a sentence or paragraph first to run inline polish.');
+      return;
+    }
+    const selection = text.slice(start, end);
+    setPolishBusy(true);
+    try {
+      const result = await runInlinePolish({
+        action,
+        selection,
+        codex: getCodexEntries(),
+        modelCfg: resolveModelConfig(engineConfig),
+        adapter: getPlatformAdapter(),
+      });
+      setPolishProposal({ rangeStart: start, rangeEnd: end, result });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Inline polish failed.');
+    } finally {
+      setPolishBusy(false);
+    }
+  };
+
+  const handleAcceptPolish = () => {
+    if (!polishProposal) return;
+    const { rangeStart, rangeEnd, result } = polishProposal;
+    const next = text.slice(0, rangeStart) + result.proposed + text.slice(rangeEnd);
+    persistText(next);
+    setPolishProposal(null);
+    showToast('Applied inline polish edit.');
+  };
+
+  const handleToggleSpeech = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      showToast('Read Aloud is not supported in this browser environment.');
+      return;
+    }
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    const clean = stripLockMarkers(text).trim();
+    if (!clean) {
+      showToast('Nothing to read aloud yet.');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.rate = 1.0;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handleSaveToProject = async () => {
+    if (!projectRoot) {
+      showToast('Open a project folder first to save directly to disk.');
+      return;
+    }
+    try {
+      const targetPath = activeDocumentPath || `${safeSlug}.md`;
+      const content = targetPath.endsWith('.md') ? exportMarkdown(docTitle, text) : text;
+      await getPlatformAdapter().writeTextFile(projectRoot, targetPath, content);
+      showToast(`Saved ${targetPath} to project folder.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to save file');
+    }
+  };
+
+  const mins = String(Math.floor(sprintRemaining / 60)).padStart(2, '0');
+  const secs = String(sprintRemaining % 60).padStart(2, '0');
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-slate-950 text-slate-100">
+      {/* Top Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-4 py-2.5">
+        <div className="flex items-center gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-100">
+              Zen Focus Editor - {targetNode?.data.title ?? 'Manuscript'}
+            </h2>
+            <div className="flex items-center gap-3 text-[11px] text-slate-400">
+              <span>{words} words</span>
+              <span className={`font-semibold ${report.passed ? 'text-emerald-400' : 'text-orange-400'}`}>
+                Craft X-Ray Slop Score: {report.score}/100 ({report.violations.length} flags)
+              </span>
+              {activeDocumentPath && <span className="text-emerald-300">Binder: {activeDocumentPath}</span>}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setXrayEnabled((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+              xrayEnabled
+                ? 'border-orange-500/40 bg-orange-500/20 text-orange-200'
+                : 'border-slate-700 bg-slate-800 text-slate-300'
+            }`}
+          >
+            <Eye className="h-3.5 w-3.5" />
+            Craft X-Ray {xrayEnabled ? 'ON' : 'OFF'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLockSelected}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-500/25"
+            title="Wrap selected text with [[LOCK]]...[[/LOCK]]"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            Lock Selected
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void extractStateDelta(targetNode?.id)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-200 hover:bg-indigo-500/25"
+            title="Extract continuity delta (injuries, inventory, secrets) into Timeline node"
+          >
+            <Clock className="h-3.5 w-3.5" />
+            State Delta
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleSpeech}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+              isSpeaking
+                ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+            }`}
+          >
+            {isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+            {isSpeaking ? 'Stop Audio' : 'Read Aloud'}
+          </button>
+
+          {/* 15-min Word Sprint Timer */}
+          <div className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs">
+            <Timer className="h-3.5 w-3.5 text-emerald-400" />
+            <span className="font-mono text-slate-200">
+              {mins}:{secs}
+            </span>
+            <span className="text-[10px] text-emerald-400">(+{sprintDelta}w)</span>
+            <button
+              type="button"
+              onClick={() => {
+                if (!sprintRunning && sprintRemaining === SPRINT_SECONDS) setSprintStartWords(words);
+                setSprintRunning((r) => !r);
+              }}
+              className="rounded p-1 text-slate-300 hover:bg-slate-800"
+              title={sprintRunning ? 'Pause sprint' : 'Start 15-min sprint'}
+            >
+              {sprintRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSprintRunning(false);
+                setSprintRemaining(SPRINT_SECONDS);
+                setSprintStartWords(words);
+              }}
+              className="rounded p-1 text-slate-400 hover:bg-slate-800"
+              title="Reset sprint"
+            >
+              <RotateCcw className="h-3 w-3" />
+            </button>
+          </div>
+
+          {/* Exports (.md, .txt, .fountain, .docx, Print/PDF) */}
+          <button
+            type="button"
+            onClick={() => triggerDownload(`${safeSlug}.md`, exportMarkdown(docTitle, text), 'text/markdown;charset=utf-8')}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+          >
+            <Download className="h-3 w-3" />
+            .md
+          </button>
+          <button
+            type="button"
+            onClick={() => triggerDownload(`${safeSlug}.txt`, exportPlainText(docTitle, text))}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+          >
+            <Download className="h-3 w-3" />
+            .txt
+          </button>
+          <button
+            type="button"
+            onClick={() => triggerDownload(`${safeSlug}.fountain`, exportFountain(docTitle, docAuthor, text))}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+          >
+            <Download className="h-3 w-3" />
+            .fountain
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              triggerDownload(
+                `${safeSlug}.docx`,
+                buildDocxBytes(docTitle, docAuthor, text),
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+              )
+            }
+            className="inline-flex items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
+            title="Export standard Word / LibreOffice .docx"
+          >
+            <Download className="h-3 w-3" />
+            .docx
+          </button>
+          <button
+            type="button"
+            onClick={() => triggerPrintPdf(buildPrintableHtml(docTitle, docAuthor, text))}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+            title="Print or Save as PDF"
+          >
+            <Printer className="h-3 w-3" />
+            PDF
+          </button>
+
+          {projectRoot && (
+            <button
+              type="button"
+              onClick={() => void handleSaveToProject()}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1.5 text-xs font-medium text-emerald-200 border border-emerald-500/40 hover:bg-emerald-500/30"
+            >
+              <Save className="h-3.5 w-3.5" />
+              Save Disk
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setActiveModal(null)}
+            className="rounded-lg border border-slate-700 bg-slate-800 p-1.5 text-slate-300 hover:bg-slate-700"
+            aria-label="Close Zen Editor"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Inline Selection Polish Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/90 px-4 py-1.5 text-[11px]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 font-semibold text-slate-400">
+            <Sparkles className="h-3 w-3 text-sky-400" />
+            Selection Polish:
+          </span>
+          {(
+            [
+              { id: 'tighten', label: 'Tighten (-25%)' },
+              { id: 'strip-filters', label: 'Strip Filter Verbs' },
+              { id: 'show-dont-tell', label: "Show, Don't Tell" },
+              { id: 'check-canon', label: 'Check vs Canon' },
+            ] as Array<{ id: InlinePolishAction; label: string }>
+          ).map((btn) => (
+            <button
+              key={btn.id}
+              type="button"
+              disabled={polishBusy}
+              onClick={() => void handleInlinePolish(btn.id)}
+              className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-200 hover:border-sky-500/50 hover:text-sky-200 disabled:opacity-40"
+            >
+              {btn.label}
+            </button>
+          ))}
+          {polishBusy && <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />}
+        </div>
+        <span className="text-[10px] text-slate-500">
+          Highlight text in the editor, then choose a surgical pass (never alters the rest of the page)
+        </span>
+      </div>
+
+      {/* Inline Polish Diff Review Banner */}
+      {polishProposal && (
+        <div className="border-b border-sky-500/40 bg-slate-900 px-5 py-3 text-xs">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="font-semibold text-sky-300">Proposed Inline Edit</span>
+              <span className="ml-2 text-slate-400">{polishProposal.result.notes}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleAcceptPolish}
+                className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+              >
+                <Check className="h-3.5 w-3.5" />
+                Accept
+              </button>
+              <button
+                type="button"
+                onClick={() => setPolishProposal(null)}
+                className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-700"
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+          <div className="rounded-lg border border-slate-800 bg-slate-950 p-3 font-serif text-sm leading-relaxed">
+            {computeWordDiff(polishProposal.result.original, polishProposal.result.proposed).map((seg, i) => {
+              if (seg.type === 'added') {
+                return (
+                  <span key={i} className="rounded bg-emerald-500/20 px-0.5 text-emerald-200">
+                    {seg.text}
+                  </span>
+                );
+              }
+              if (seg.type === 'removed') {
+                return (
+                  <span key={i} className="rounded bg-rose-500/20 px-0.5 text-rose-300 line-through">
+                    {seg.text}
+                  </span>
+                );
+              }
+              return <span key={i}>{seg.text}</span>;
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Editor + X-Ray Split */}
+      <div className="flex flex-1 overflow-hidden">
+        <div className={`flex flex-1 flex-col ${xrayEnabled ? 'border-r border-slate-800' : ''}`}>
+          <textarea
+            ref={textareaRef}
+            value={text}
+            onChange={(e) => persistText(e.target.value)}
+            placeholder="Write with concrete sensory grounding. Highlight any line for Lock Selected or Selection Polish..."
+            className="h-full w-full flex-1 resize-none bg-slate-950 p-6 font-serif text-base leading-8 text-slate-100 placeholder:text-slate-600 focus:outline-none md:p-10"
+          />
+        </div>
+
+        {xrayEnabled && (
+          <div className="flex w-full max-w-lg flex-col overflow-hidden bg-slate-900/60">
+            <div className="border-b border-slate-800 px-4 py-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+                  Live Craft X-Ray (Zero-AI)
+                </span>
+                <span
+                  className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${
+                    report.passed
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                      : 'border-orange-500/40 bg-orange-500/20 text-orange-300'
+                  }`}
+                >
+                  Score {report.score}/100
+                </span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2 text-[10px]">
+                <span className="xray-cliche">Cliché</span>
+                <span className="xray-crutch">Crutch</span>
+                <span className="xray-filter">Filter/Hedge</span>
+                <span className="xray-adverb">-ly Adverb</span>
+                <span className="xray-long">Long (&gt;26w)</span>
+                <span className="lock-span">[[LOCK]]</span>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 font-serif text-sm">
+              {text.trim() ? (
+                text.split(/\n+/).map((para, idx) => renderXRayParagraph(para, idx))
+              ) : (
+                <p className="text-xs text-slate-500">Start typing to see real-time structural Craft X-Ray annotations.</p>
+              )}
+            </div>
+
+            <div className="max-h-56 overflow-y-auto border-t border-slate-800 bg-slate-950/90 p-4">
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Slop Gate Diagnostics ({report.violations.length})
+              </div>
+              {report.violations.length === 0 ? (
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
+                  Clean prose - zero structural or lexical AI slop detected.
+                </div>
+              ) : (
+                <ul className="space-y-2">
+                  {report.violations.map((v, i) => (
+                    <li key={i} className="rounded-lg border border-slate-800 bg-slate-900 p-2.5 text-xs">
+                      <div className="font-semibold text-orange-300">
+                        [{v.tier.toUpperCase()}] {v.rule} (+{v.weight})
+                      </div>
+                      <div className="mt-0.5 font-mono text-[11px] text-slate-400">"{v.excerpt}"</div>
+                      <div className="mt-1 text-[11px] text-slate-300">{v.suggestion}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

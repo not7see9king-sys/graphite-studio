@@ -1,0 +1,131 @@
+{
+  "id": "09-first-story-beginner",
+  "name": "My Very First Story (Absolute Beginner)",
+  "category": "Fiction & Creative",
+  "difficulty": "Beginner",
+  "tagline": "Never written fiction before? Fill in 3 simple boxes and learn story structure step-by-step.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "char",
+      "nodeType": "deepCharacter",
+      "title": "1. Who Is Your Hero?",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "name": "Sam",
+        "role": "Everyday protagonist",
+        "want": "Find the missing brass key before sunrise",
+        "physicalTell": "Chews thumb knuckle when nervous"
+      }
+    },
+    {
+      "id": "world",
+      "nodeType": "worldSetting",
+      "title": "2. Where Are They?",
+      "position": {
+        "x": 40,
+        "y": 380
+      },
+      "fields": {
+        "worldName": "Grandfather's Closed Clock Shop",
+        "sensoryDetails": "Ticking wall clocks, dust motes, smell of machine oil."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "3. What Happens Next?",
+      "position": {
+        "x": 40,
+        "y": 680
+      },
+      "fields": {
+        "templateName": "Three-Act Scene Arc",
+        "sceneGoal": "Sam discovers the clock shop hides a locked basement door.",
+        "beats": "1. Sam searches the counter drawer.\n2. The grandfather clock chimes thirteen times.\n3. A loose floorboard clicks under Sam's shoe.\n4. Sam lifts the board and finds a warm iron handle."
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "4. Draft Your Scene",
+      "position": {
+        "x": 460,
+        "y": 300
+      },
+      "fields": {
+        "targetWords": 350,
+        "instruction": "Clear, vivid, accessible prose. Show action instead of explaining emotions."
+      }
+    },
+    {
+      "id": "audit",
+      "nodeType": "hostileAuditor",
+      "title": "5. Friendly Craft Coach",
+      "position": {
+        "x": 840,
+        "y": 300
+      },
+      "fields": {
+        "focus": "Show-don't-tell, clear pacing, encouraging feedback"
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "6. Read & Edit Your Story",
+      "position": {
+        "x": 1220,
+        "y": 300
+      },
+      "fields": {
+        "title": "My First Scene"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_char_out-canon_synth_in-canon",
+      "source": "char",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_world_out-canon_synth_in-canon",
+      "source": "world",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_audit_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "audit",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_synth_out-prose_ms_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

@@ -1,0 +1,522 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react';
+import {
+  applyNodeChanges,
+  Background,
+  BackgroundVariant,
+  Controls,
+  MiniMap,
+  ReactFlow,
+  useNodesInitialized,
+  useReactFlow,
+  useStore,
+  type Connection,
+  type Edge,
+  type EdgeChange,
+  type IsValidConnection,
+  type NodeChange,
+} from '@xyflow/react';
+import { Bot, FolderKanban, Plus, Sparkles } from 'lucide-react';
+import { extractDocumentFromFile } from '@/engine/documentImporter';
+import { routeAllEdges, type EdgeEndpointSpec, type NodeRect } from '@/engine/edgeRouter';
+import { estimateNodeSize, layoutNodesNoOverlap } from '@/engine/layoutGraph';
+import { isPortCompatible, PORT_COLORS } from '@/engine/portRules';
+import type { NodeTypeId, StudioEdge, StudioNode } from '@/engine/types';
+import { NODE_REGISTRY } from '@/nodes/registry';
+import { useStudioStore } from '@/store/useStudioStore';
+import { resolveEffectiveStyle } from '@/theme/styleEngine';
+import { resolveEffectiveTheme } from '@/theme/themeEngine';
+import { CanvasContextMenu, type ContextMenuState } from './CanvasContextMenu';
+import { ObstacleAvoidingEdge } from './ObstacleAvoidingEdge';
+import { ProseNodeCard, type ProseFlowNode } from './ProseNodeCard';
+
+const NODE_TYPES = { proseNode: ProseNodeCard };
+const EDGE_TYPES = { smartEdge: ObstacleAvoidingEdge };
+
+const ACCENT_HEX: Record<string, string> = {
+  emerald: '#10b981',
+  purple: '#a855f7',
+  rose: '#f43f5e',
+  amber: '#f59e0b',
+  sky: '#38bdf8',
+  orange: '#fb923c',
+  slate: '#94a3b8',
+};
+
+export function GraphWorkspace() {
+  const nodes = useStudioStore((s) => s.nodes);
+  const edges = useStudioStore((s) => s.edges);
+  const activePresetId = useStudioStore((s) => s.activePresetId);
+  const isRunning = useStudioStore((s) => s.isRunning);
+  const chatBusyNodeIds = useStudioStore((s) => s.chatBusyNodeIds);
+  const historyPast = useStudioStore((s) => s.historyPast);
+  const historyFuture = useStudioStore((s) => s.historyFuture);
+  const themeState = useStudioStore((s) => s.themeState);
+  const styleState = useStudioStore((s) => s.styleState);
+  const effectiveTheme = useMemo(() => resolveEffectiveTheme(themeState), [themeState]);
+  const effectiveStyle = useMemo(() => resolveEffectiveStyle(styleState), [styleState]);
+  const setNodes = useStudioStore((s) => s.setNodes);
+  const connectEdge = useStudioStore((s) => s.connectEdge);
+  const removeEdge = useStudioStore((s) => s.removeEdge);
+  const addNode = useStudioStore((s) => s.addNode);
+  const duplicateNode = useStudioStore((s) => s.duplicateNode);
+  const disconnectNodeWires = useStudioStore((s) => s.disconnectNodeWires);
+  const removeNode = useStudioStore((s) => s.removeNode);
+  const togglePinNode = useStudioStore((s) => s.togglePinNode);
+  const tidyLayout = useStudioStore((s) => s.tidyLayout);
+  const undo = useStudioStore((s) => s.undo);
+  const redo = useStudioStore((s) => s.redo);
+  const runPipeline = useStudioStore((s) => s.runPipeline);
+  const setEdges = useStudioStore((s) => s.setEdges);
+  const setActiveModal = useStudioStore((s) => s.setActiveModal);
+  const setActiveDrawer = useStudioStore((s) => s.setActiveDrawer);
+  const startDocumentImport = useStudioStore((s) => s.startDocumentImport);
+  const showToast = useStudioStore((s) => s.showToast);
+
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  const { screenToFlowPosition, fitView } = useReactFlow();
+  const nodesInitialized = useNodesInitialized();
+  const nodeLookup = useStore((s) => s.nodeLookup);
+  const lastFittedRef = useRef<string | null>(null);
+
+  // Fit viewport cleanly once nodes are measured after initial mount or preset load
+  const graphSignature = `${activePresetId ?? 'custom'}:${nodes[0]?.id ?? 'empty'}`;
+  useEffect(() => {
+    if (!nodesInitialized || nodes.length === 0) return;
+    if (lastFittedRef.current === graphSignature) return;
+    lastFittedRef.current = graphSignature;
+    const raf = window.requestAnimationFrame(() => {
+      void fitView({ padding: 0.16, duration: 220, maxZoom: 0.95 });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [nodesInitialized, nodes.length, graphSignature, fitView]);
+
+  const flowNodes = useMemo(
+    () => nodes as unknown as ProseFlowNode[],
+    [nodes]
+  );
+
+  const flowEdges = useMemo<Edge[]>(() => {
+    const rects: NodeRect[] = nodes.map((n) => {
+      const internal = nodeLookup.get(n.id);
+      const fallback = estimateNodeSize(n);
+      return {
+        id: n.id,
+        x: internal?.internals.positionAbsolute.x ?? n.position.x,
+        y: internal?.internals.positionAbsolute.y ?? n.position.y,
+        width: internal?.measured.width ?? fallback.width,
+        height: internal?.measured.height ?? fallback.height,
+      };
+    });
+    const rectMap = new Map(rects.map((r) => [r.id, r]));
+    const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+
+    const specs: EdgeEndpointSpec[] = [];
+    for (const e of edges) {
+      const srcRect = rectMap.get(e.source);
+      const tgtRect = rectMap.get(e.target);
+      if (!srcRect || !tgtRect) continue;
+
+      const srcInternal = nodeLookup.get(e.source);
+      const tgtInternal = nodeLookup.get(e.target);
+      const srcH = srcInternal?.internals.handleBounds?.source?.find((h) => h.id === e.sourceHandle);
+      const tgtH = tgtInternal?.internals.handleBounds?.target?.find((h) => h.id === e.targetHandle);
+
+      const srcNode = nodeMap.get(e.source);
+      const tgtNode = nodeMap.get(e.target);
+      const srcIdx = srcNode
+        ? Math.max(0, NODE_REGISTRY[srcNode.data.nodeType].outputs.findIndex((p) => p.id === e.sourceHandle))
+        : 0;
+      const tgtIdx = tgtNode
+        ? Math.max(0, NODE_REGISTRY[tgtNode.data.nodeType].inputs.findIndex((p) => p.id === e.targetHandle))
+        : 0;
+
+      const sourceX = srcH ? srcRect.x + srcH.x + srcH.width : srcRect.x + srcRect.width;
+      const sourceY = srcH ? srcRect.y + srcH.y + srcH.height / 2 : srcRect.y + 104 + srcIdx * 26;
+      const targetX = tgtH ? tgtRect.x + tgtH.x : tgtRect.x;
+      const targetY = tgtH ? tgtRect.y + tgtH.y + tgtH.height / 2 : tgtRect.y + 104 + tgtIdx * 26;
+
+      specs.push({
+        id: e.id,
+        source: e.source,
+        sourceHandle: e.sourceHandle,
+        target: e.target,
+        targetHandle: e.targetHandle,
+        sourceX,
+        sourceY,
+        targetX,
+        targetY,
+      });
+    }
+
+    const routedMap = routeAllEdges(rects, specs);
+    const wireStyle = effectiveStyle.tokens;
+
+    return edges.map((e) => {
+      const color = e.data?.portType ? PORT_COLORS[e.data.portType].hex : '#94a3b8';
+      const routed = routedMap.get(e.id);
+      const srcNode = nodeMap.get(e.source);
+      const tgtNode = nodeMap.get(e.target);
+      const isActive =
+        isRunning ||
+        srcNode?.data.status === 'running' ||
+        tgtNode?.data.status === 'running' ||
+        chatBusyNodeIds.includes(e.source) ||
+        chatBusyNodeIds.includes(e.target);
+      return {
+        id: e.id,
+        source: e.source,
+        sourceHandle: e.sourceHandle,
+        target: e.target,
+        targetHandle: e.targetHandle,
+        type: 'smartEdge',
+        animated: false,
+        style: { stroke: color, strokeWidth: wireStyle.wireWidthPx },
+        data: {
+          ...e.data,
+          routedPoints: routed?.points,
+          routedPath: routed?.svgPath,
+          isActive,
+          wireStyle: {
+            wireWidthPx: wireStyle.wireWidthPx,
+            wireIdlePattern: wireStyle.wireIdlePattern,
+            wireActivePattern: wireStyle.wireActivePattern,
+            wireIdleGlow: wireStyle.wireIdleGlow,
+            wireActiveGlow: wireStyle.wireActiveGlow,
+            packetSpeed: wireStyle.packetSpeed,
+          },
+        },
+      };
+    });
+  }, [edges, nodes, nodeLookup, isRunning, chatBusyNodeIds, effectiveStyle]);
+
+  const handleNodesChange = useCallback(
+    (changes: NodeChange<ProseFlowNode>[]) => {
+      const current = useStudioStore.getState().nodes as unknown as ProseFlowNode[];
+      const next = applyNodeChanges(changes, current);
+      // Preserve React Flow v12 internal fields (measured, selected, dragging, width, height)
+      setNodes(next as unknown as StudioNode[]);
+
+      // Clean up any edges attached to removed nodes
+      const removedIds = new Set(
+        changes.filter((c): c is Extract<NodeChange<ProseFlowNode>, { type: 'remove' }> => c.type === 'remove').map((c) => c.id)
+      );
+      if (removedIds.size > 0) {
+        const currentEdges = useStudioStore.getState().edges;
+        for (const e of currentEdges) {
+          if (removedIds.has(e.source) || removedIds.has(e.target)) {
+            removeEdge(e.id);
+          }
+        }
+      }
+    },
+    [setNodes, removeEdge]
+  );
+
+  const handleEdgesChange = useCallback(
+    (changes: EdgeChange[]) => {
+      for (const ch of changes) {
+        if (ch.type === 'remove') {
+          removeEdge(ch.id);
+        }
+      }
+    },
+    [removeEdge]
+  );
+
+  const checkCompatibility = useCallback((conn: Connection | Edge): { ok: boolean; portType?: keyof typeof PORT_COLORS; reason?: string } => {
+    if (!conn.source || !conn.target || !conn.sourceHandle || !conn.targetHandle) {
+      return { ok: false, reason: 'Incomplete wire handles.' };
+    }
+    if (conn.source === conn.target) {
+      return { ok: false, reason: 'Cannot wire a node to itself.' };
+    }
+    const currentNodes = useStudioStore.getState().nodes;
+    const srcNode = currentNodes.find((n) => n.id === conn.source);
+    const tgtNode = currentNodes.find((n) => n.id === conn.target);
+    if (!srcNode || !tgtNode) return { ok: false, reason: 'Missing source or target node.' };
+
+    const srcPort = NODE_REGISTRY[srcNode.data.nodeType].outputs.find((p) => p.id === conn.sourceHandle);
+    const tgtPort = NODE_REGISTRY[tgtNode.data.nodeType].inputs.find((p) => p.id === conn.targetHandle);
+    if (!srcPort || !tgtPort) {
+      return { ok: false, reason: 'Invalid port handle.' };
+    }
+    if (!isPortCompatible(srcPort.type, tgtPort.type)) {
+      return {
+        ok: false,
+        reason: `Incompatible ports: ${srcPort.type} cannot connect to ${tgtPort.type}.`,
+      };
+    }
+    return { ok: true, portType: srcPort.type };
+  }, []);
+
+  const isValidConnection = useCallback<IsValidConnection>(
+    (conn) => checkCompatibility(conn).ok,
+    [checkCompatibility]
+  );
+
+  const handleConnect = useCallback(
+    (conn: Connection) => {
+      const verdict = checkCompatibility(conn);
+      if (!verdict.ok || !verdict.portType || !conn.source || !conn.target || !conn.sourceHandle || !conn.targetHandle) {
+        if (verdict.reason) showToast(verdict.reason);
+        return;
+      }
+      connectEdge({
+        source: conn.source,
+        sourceHandle: conn.sourceHandle,
+        target: conn.target,
+        targetHandle: conn.targetHandle,
+        portType: verdict.portType,
+      });
+    },
+    [checkCompatibility, connectEdge, showToast]
+  );
+
+  const handleEdgeClick = useCallback(
+    (_event: React.MouseEvent, edge: Edge) => {
+      removeEdge(edge.id);
+      showToast('Disconnected wire (click any wire to delete).');
+    },
+    [removeEdge, showToast]
+  );
+
+  const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+  }, []);
+
+  const handleDrop = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      event.preventDefault();
+
+      // 1) OS file drop (.md, .docx, .txt, .pdf, .fountain, .graphite.json)
+      if (event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+        const droppedFiles = Array.from(event.dataTransfer.files);
+        void (async () => {
+          for (const file of droppedFiles) {
+            if (/\.json$/i.test(file.name)) {
+              try {
+                const text = await file.text();
+                const parsed = JSON.parse(text) as { name?: string; nodes?: StudioNode[]; edges?: StudioEdge[] };
+                if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+                  setNodes(layoutNodesNoOverlap(parsed.nodes, parsed.edges));
+                  setEdges(parsed.edges);
+                  useStudioStore.setState({ projectTitle: parsed.name || file.name, activePresetId: null });
+                  showToast(`Imported graph bundle "${parsed.name || file.name}".`);
+                  continue;
+                }
+              } catch {
+                // Fall through to document importer
+              }
+            }
+            try {
+              const doc = await extractDocumentFromFile(file);
+              startDocumentImport(doc);
+              break;
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : `Failed to import ${file.name}`);
+            }
+          }
+        })();
+        return;
+      }
+
+      // 2) Palette node drag-and-drop
+      const rawType = event.dataTransfer.getData('application/prosegraph-node') as NodeTypeId | '';
+      if (!rawType || !(rawType in NODE_REGISTRY)) return;
+      const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+      addNode(rawType, position);
+      showToast(`Added ${NODE_REGISTRY[rawType].label}`);
+    },
+    [addNode, screenToFlowPosition, setEdges, setNodes, showToast, startDocumentImport]
+  );
+
+  const handlePaneContextMenu = useCallback(
+    (event: MouseEvent | ReactMouseEvent) => {
+      event.preventDefault();
+      const flowPos = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+      setContextMenu({
+        kind: 'pane',
+        screenX: event.clientX,
+        screenY: event.clientY,
+        flowPos,
+      });
+    },
+    [screenToFlowPosition]
+  );
+
+  const handleNodeContextMenu = useCallback(
+    (event: ReactMouseEvent, node: ProseFlowNode) => {
+      event.preventDefault();
+      const flowPos = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+      setContextMenu({
+        kind: 'node',
+        screenX: event.clientX,
+        screenY: event.clientY,
+        flowPos,
+        nodeId: node.id,
+      });
+    },
+    [screenToFlowPosition]
+  );
+
+  const contextNode = contextMenu?.nodeId ? nodes.find((n) => n.id === contextMenu.nodeId) : undefined;
+
+  const renderContextMenu = () => (
+    <>
+      <input
+        ref={importInputRef}
+        type="file"
+        accept=".md,.markdown,.txt,.fountain,.docx,.pdf"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) {
+            void extractDocumentFromFile(f)
+              .then((doc) => startDocumentImport(doc))
+              .catch((err) => showToast(err instanceof Error ? err.message : 'Unable to import document.'));
+          }
+          e.target.value = '';
+        }}
+      />
+      {contextMenu && (
+        <CanvasContextMenu
+          menu={contextMenu}
+          canUndo={historyPast.length > 0}
+          canRedo={historyFuture.length > 0}
+          nodeType={contextNode?.data.nodeType}
+          nodePinned={contextNode?.data.pinned}
+          onClose={() => setContextMenu(null)}
+          onAddNodeAt={(nodeType, pos) => {
+            addNode(nodeType, pos);
+            showToast(`Added ${NODE_REGISTRY[nodeType].label}`);
+          }}
+          onImportDocument={() => importInputRef.current?.click()}
+          onTidy={() => {
+            tidyLayout();
+            showToast('Arranged nodes cleanly with zero overlaps.');
+          }}
+          onFitView={() => {
+            void fitView({ padding: 0.16, duration: 220, maxZoom: 0.95 });
+          }}
+          onUndo={undo}
+          onRedo={redo}
+          onRunPipeline={(startId) => void runPipeline(startId, Boolean(startId))}
+          onOpenCommandPalette={() => setActiveModal('commandPalette')}
+          onOpenThemeStudio={() => setActiveModal('theme')}
+          onOpenMarketplace={() => setActiveModal('marketplace')}
+          onDuplicateNode={(nid) => duplicateNode(nid)}
+          onTogglePin={(nid) => togglePinNode(nid)}
+          onOpenZen={(nid) => setActiveModal('zen', nid)}
+          onDisconnectNode={(nid) => disconnectNodeWires(nid)}
+          onDeleteNode={(nid) => removeNode(nid)}
+        />
+      )}
+    </>
+  );
+
+  if (nodes.length === 0) {
+    return (
+      <div
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+        onContextMenu={handlePaneContextMenu}
+        className="flex h-full w-full flex-col items-center justify-center p-8 text-center"
+        style={{ backgroundColor: 'var(--gr-canvas-bg)' }}
+      >
+        <div className="max-w-md rounded-2xl border border-slate-800 bg-slate-900/80 p-8 shadow-2xl">
+          <h2 className="text-lg font-semibold text-slate-100">Canvas is Empty</h2>
+          <p className="mt-2 text-sm text-slate-400">
+            Right-click anywhere to add nodes, drop a `.md/.docx/.txt/.pdf` file, or pick a pre-wired workflow.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                addNode('chatArchitect');
+                showToast('Added AI Chat Architect node - tell it what you want to build!');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+            >
+              <Bot className="h-4 w-4" />
+              Start with AI Chat Node
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveModal('presets')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/25"
+            >
+              <FolderKanban className="h-4 w-4" />
+              Browse Presets
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveModal('customWizard')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25"
+            >
+              <Sparkles className="h-4 w-4" />
+              Custom Graph Wizard
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveDrawer('nodes')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+            >
+              <Plus className="h-4 w-4" />
+              Open Node Palette
+            </button>
+          </div>
+        </div>
+        {renderContextMenu()}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative h-full w-full" onDragOver={handleDragOver} onDrop={handleDrop}>
+      <ReactFlow
+        nodes={flowNodes}
+        edges={flowEdges}
+        nodeTypes={NODE_TYPES}
+        edgeTypes={EDGE_TYPES}
+        onNodesChange={handleNodesChange}
+        onEdgesChange={handleEdgesChange}
+        onConnect={handleConnect}
+        isValidConnection={isValidConnection}
+        onEdgeClick={handleEdgeClick}
+        onPaneContextMenu={handlePaneContextMenu}
+        onNodeContextMenu={handleNodeContextMenu}
+        onPaneClick={() => setContextMenu(null)}
+        fitView
+        fitViewOptions={{ padding: 0.16, maxZoom: 0.95 }}
+        minZoom={0.2}
+        maxZoom={1.75}
+        deleteKeyCode={['Delete', 'Backspace']}
+        proOptions={{ hideAttribution: true }}
+      >
+        <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color={effectiveTheme.tokens.canvasDot} />
+        <Controls showInteractive={false} />
+        <MiniMap
+          pannable
+          zoomable
+          nodeColor={(node) => {
+            const data = node.data as ProseFlowNode['data'] | undefined;
+            if (!data?.nodeType) return '#475569';
+            const accent = NODE_REGISTRY[data.nodeType]?.accent ?? 'slate';
+            return ACCENT_HEX[accent] ?? '#94a3b8';
+          }}
+          maskColor={effectiveTheme.mode === 'light' ? 'rgba(241, 245, 249, 0.72)' : 'rgba(9, 13, 22, 0.75)'}
+        />
+      </ReactFlow>
+
+      {/* Subtle Canvas Hint */}
+      <div className="pointer-events-none absolute bottom-3 left-14 hidden rounded-lg border border-slate-800/80 bg-slate-900/85 px-2.5 py-1 text-[11px] text-slate-400 backdrop-blur sm:block">
+        Right-click canvas to add nodes - Drop .md/.docx/.txt/.pdf to audit or edit - Ctrl+K Command Palette
+      </div>
+
+      {renderContextMenu()}
+    </div>
+  );
+}

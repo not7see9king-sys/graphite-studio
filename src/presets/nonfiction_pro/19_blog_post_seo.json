@@ -1,0 +1,135 @@
+{
+  "id": "19-blog-post-seo",
+  "name": "High-Signal Blog Post (Zero Fluff)",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Beginner",
+  "tagline": "Write a crisp, readable blog article without generic AI intro fluff, plus optional WordPress export.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "src",
+      "nodeType": "researchFileLock",
+      "title": "Key Facts & Sources",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "label": "Primary Notes",
+        "content": "Include 3 concrete facts, benchmarks, or lived lessons here."
+      }
+    },
+    {
+      "id": "neg",
+      "nodeType": "antiSlopBlacklist",
+      "title": "Kill Blog Clichés",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "bannedTerms": "in today's fast-paced world, game-changer, delve, unlock the power, dive in, leverage, tapestry"
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Blog Structure",
+      "position": {
+        "x": 40,
+        "y": 640
+      },
+      "fields": {
+        "templateName": "Non-Fiction Thesis & Proof",
+        "sceneGoal": "Teach one actionable skill in under 5 minutes.",
+        "beats": "1. Sharp Hook (skip throat clearing)\n2. Common Mistake\n3. Concrete Step-by-Step Fix\n4. Real Example"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Blog Drafter",
+      "position": {
+        "x": 460,
+        "y": 280
+      },
+      "fields": {
+        "targetWords": 750
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Zero-AI Slop Gate",
+      "position": {
+        "x": 840,
+        "y": 280
+      },
+      "fields": {
+        "threshold": 20
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Publish-Ready Post",
+      "position": {
+        "x": 1220,
+        "y": 280
+      },
+      "fields": {
+        "title": "Blog Post Draft"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_src_out-canon_synth_in-canon",
+      "source": "src",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_neg_out-negative_synth_in-negative",
+      "source": "neg",
+      "sourceHandle": "out-negative",
+      "target": "synth",
+      "targetHandle": "in-negative",
+      "portType": "NEGATIVE"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_gate_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "gate",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_neg_out-negative_gate_in-negative",
+      "source": "neg",
+      "sourceHandle": "out-negative",
+      "target": "gate",
+      "targetHandle": "in-negative",
+      "portType": "NEGATIVE"
+    },
+    {
+      "id": "e_gate_out-prose_ms_in-prose",
+      "source": "gate",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "id": "08-deep-history-lore",
+  "name": "Myth vs. Reality Lore Builder",
+  "category": "World & Entity Building",
+  "difficulty": "Intermediate",
+  "tagline": "Write layered world history contrasting propaganda, folk myth, and forensic truth.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "lore",
+      "nodeType": "loreHistory",
+      "title": "Historical Event",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "eraTitle": "The Quiet Winter",
+        "officialRecord": "A blessed truce ended the border war.",
+        "hiddenTruth": "Both armies ran out of salt and horses starved.",
+        "consequence": "Border towns still hoard salt beneath cellar floors."
+      }
+    },
+    {
+      "id": "voice",
+      "nodeType": "voiceRules",
+      "title": "Archive Voice",
+      "position": {
+        "x": 40,
+        "y": 360
+      },
+      "fields": {
+        "pov": "Cold declarative archivist",
+        "syntaxRules": "Surface Definition = neutral/official. Hidden Function = cold, declarative, final. 3-4 sentences max."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Dual-Layer Entry",
+      "position": {
+        "x": 40,
+        "y": 660
+      },
+      "fields": {
+        "templateName": "Lexicon Entry",
+        "sceneGoal": "Produce Official Entry followed by Forensic Truth.",
+        "beats": "1. Official Public Entry\n2. Forensic Hidden Record\n3. Surviving Physical Evidence"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Lore Archivist",
+      "position": {
+        "x": 460,
+        "y": 300
+      },
+      "fields": {
+        "targetWords": 250
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Zero-AI Slop Gate",
+      "position": {
+        "x": 840,
+        "y": 300
+      },
+      "fields": {
+        "threshold": 20
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Lore Archive",
+      "position": {
+        "x": 1220,
+        "y": 300
+      },
+      "fields": {
+        "title": "Archive: The Quiet Winter"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_lore_out-canon_synth_in-canon",
+      "source": "lore",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_voice_out-voice_synth_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "synth",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_gate_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "gate",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_gate_out-prose_ms_in-prose",
+      "source": "gate",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+# Maintainer: Graphite Studio <support@sudobot.work>
+pkgname=graphite-studio
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Visual node-based writing, research, legal, finance, and AI craft studio (Tauri v2)"
+arch=('x86_64' 'aarch64')
+url="https://sudobot.work"
+license=('MIT')
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'openssl' 'librsvg')
+makedepends=('nodejs' 'npm' 'rust' 'cargo' 'git')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/not7see9king-sys/graphite-studio/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+  npm ci
+  npm run tauri build -- --bundles none
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+  install -Dm755 "src-tauri/target/release/prosegraph-studio" "$pkgdir/usr/bin/graphite-studio"
+  install -Dm644 "public/graphite-icon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/graphite-studio.svg"
+  install -Dm644 "src-tauri/icons/128x128.png" "$pkgdir/usr/share/icons/hicolor/128x128/apps/graphite-studio.png"
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/graphite-studio.desktop" << 'EOF'
+[Desktop Entry]
+Name=Graphite Studio
+Comment=Visual Node-Based Writing, Research & AI Studio
+Exec=graphite-studio
+Icon=graphite-studio
+Type=Application
+Categories=Office;Development;Utility;
+StartupWMClass=prosegraph-studio
+EOF
+}

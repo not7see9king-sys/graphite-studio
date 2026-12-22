@@ -1,0 +1,154 @@
+{
+  "id": "18-branching-interactive-fiction",
+  "name": "Branching Interactive Fiction / Game Quest",
+  "category": "Scripts, Comics & TTRPG",
+  "difficulty": "Intermediate",
+  "tagline": "Split one critical decision into two radically different narrative outcomes side-by-side.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "world",
+      "nodeType": "worldSetting",
+      "title": "Quest Setting",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "worldName": "Checkpoint Nine",
+        "coreLaws": "Every traveler surrenders one true secret or pays double toll."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Decision Hub",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "templateName": "Choice Node",
+        "sceneGoal": "Player reaches the checkpoint with a contraband ledger.",
+        "beats": "Guard holds out his palm. Two exits: bribe or bluff."
+      }
+    },
+    {
+      "id": "split",
+      "nodeType": "whatIfSplitter",
+      "title": "What-If Choice Splitter",
+      "position": {
+        "x": 420,
+        "y": 200
+      },
+      "fields": {
+        "branchALabel": "Branch A: Bribe the Guard",
+        "branchATwist": "Player slips a silver coin under the manifest; guard demands the watch too.",
+        "branchBLabel": "Branch B: Pull the Fire Bell",
+        "branchBTwist": "Player causes a distraction and slips through the baggage gate."
+      }
+    },
+    {
+      "id": "synthA",
+      "nodeType": "aiSynthesizer",
+      "title": "Branch A Writer",
+      "position": {
+        "x": 820,
+        "y": 60
+      },
+      "fields": {
+        "targetWords": 250
+      }
+    },
+    {
+      "id": "synthB",
+      "nodeType": "aiSynthesizer",
+      "title": "Branch B Writer",
+      "position": {
+        "x": 820,
+        "y": 400
+      },
+      "fields": {
+        "targetWords": 250
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Combined Quest Branches",
+      "position": {
+        "x": 1220,
+        "y": 220
+      },
+      "fields": {
+        "title": "Quest Node: Checkpoint Nine"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_world_out-canon_split_in-canon",
+      "source": "world",
+      "sourceHandle": "out-canon",
+      "target": "split",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_beats_out-beat_split_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "split",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_split_out-branch-a_synthA_in-beat",
+      "source": "split",
+      "sourceHandle": "out-branch-a",
+      "target": "synthA",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_split_out-branch-b_synthB_in-beat",
+      "source": "split",
+      "sourceHandle": "out-branch-b",
+      "target": "synthB",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_world_out-canon_synthA_in-canon",
+      "source": "world",
+      "sourceHandle": "out-canon",
+      "target": "synthA",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_world_out-canon_synthB_in-canon",
+      "source": "world",
+      "sourceHandle": "out-canon",
+      "target": "synthB",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_synthA_out-prose_ms_in-prose",
+      "source": "synthA",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_synthB_out-prose_ms_in-prose",
+      "source": "synthB",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

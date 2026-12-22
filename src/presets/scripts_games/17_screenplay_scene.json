@@ -1,0 +1,110 @@
+{
+  "id": "17-screenplay-scene",
+  "name": "Screenplay Scene (Fountain Format)",
+  "category": "Scripts, Comics & TTRPG",
+  "difficulty": "Intermediate",
+  "tagline": "Write shootable film/TV scenes strictly in visual action + subtext dialogue, ready for .fountain export.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "char",
+      "nodeType": "deepCharacter",
+      "title": "Lead Character",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "name": "COLE",
+        "role": "Sound Engineer",
+        "want": "Verify the tape splice before the broadcast."
+      }
+    },
+    {
+      "id": "voice",
+      "nodeType": "voiceRules",
+      "title": "Screenplay Rules",
+      "position": {
+        "x": 40,
+        "y": 360
+      },
+      "fields": {
+        "pov": "Camera-only present tense",
+        "syntaxRules": "Only write what can be seen or heard on screen. Action lines max 3 lines."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Scene Beats",
+      "position": {
+        "x": 40,
+        "y": 660
+      },
+      "fields": {
+        "templateName": "Screenplay Scene",
+        "sceneGoal": "INT. RADIO BOOTH - NIGHT. Cole discovers 4 seconds missing from the governor's tape.",
+        "beats": "1. Reel spins; VU meter drops flat.\n2. Producer knocks on booth glass.\n3. Cole pockets the razor blade and plays the backup tape."
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Screenplay Writer",
+      "position": {
+        "x": 460,
+        "y": 300
+      },
+      "fields": {
+        "targetWords": 400,
+        "instruction": "Output valid Fountain screenplay format (INT./EXT. sluglines, uppercase character cues, terse action)."
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Fountain Script Output",
+      "position": {
+        "x": 860,
+        "y": 300
+      },
+      "fields": {
+        "title": "DEAD AIR — Scene 14"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_char_out-canon_synth_in-canon",
+      "source": "char",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_voice_out-voice_synth_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "synth",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_ms_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "id": "12-mystery-three-clue",
+  "name": "Mystery & Crime Investigation",
+  "category": "Fiction & Creative",
+  "difficulty": "Intermediate",
+  "tagline": "Plant fair-play forensic clues, witness lies, and red herrings without plot holes.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "char",
+      "nodeType": "deepCharacter",
+      "title": "Detective",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "name": "Inspector Hale",
+        "role": "Investigator",
+        "speechPattern": "Polite, clinical, waits three seconds after suspects stop talking."
+      }
+    },
+    {
+      "id": "time",
+      "nodeType": "timelineState",
+      "title": "Clue & Alibi Ledger",
+      "position": {
+        "x": 40,
+        "y": 360
+      },
+      "fields": {
+        "sceneClock": "11:15 PM — Conservatory",
+        "secretsState": "Butler claims door was bolted from inside, but wet clay sits on the inner latch."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Three-Clue Investigation",
+      "position": {
+        "x": 40,
+        "y": 680
+      },
+      "fields": {
+        "templateName": "Mystery Three-Clue Scene",
+        "sceneGoal": "Expose the impossibility in the locked room.",
+        "beats": "1. Inspect the broken glass—shards fell outward.\n2. Question the steward; note his clean cuffs.\n3. Find the matching brass key wax on the coal scuttle."
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Mystery Scene Writer",
+      "position": {
+        "x": 460,
+        "y": 300
+      },
+      "fields": {
+        "targetWords": 600
+      }
+    },
+    {
+      "id": "audit",
+      "nodeType": "hostileAuditor",
+      "title": "Fair-Play Clue Checker",
+      "position": {
+        "x": 840,
+        "y": 300
+      },
+      "fields": {
+        "focus": "Ensure every clue is visible to the reader before the deduction."
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Investigation Scene",
+      "position": {
+        "x": 1220,
+        "y": 300
+      },
+      "fields": {
+        "title": "Case File: Conservatory Latch"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_char_out-canon_synth_in-canon",
+      "source": "char",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_time_out-canon_synth_in-canon",
+      "source": "time",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_audit_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "audit",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_time_out-canon_audit_in-canon",
+      "source": "time",
+      "sourceHandle": "out-canon",
+      "target": "audit",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_synth_out-prose_ms_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

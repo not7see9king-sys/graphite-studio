@@ -1,0 +1,112 @@
+{
+  "id": "06-faction-politics",
+  "name": "Faction Politics & Power Triangle",
+  "category": "World & Entity Building",
+  "difficulty": "Intermediate",
+  "tagline": "Pit two rival factions against a shared scarcity to generate instant political plots.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "facA",
+      "nodeType": "faction",
+      "title": "Faction A: Dock Masters",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "factionName": "Dock Masters",
+        "goal": "Tax every barge entering the canal.",
+        "resources": "Iron chains and harbor watch.",
+        "weakness": "Dependent on grain from upriver."
+      }
+    },
+    {
+      "id": "facB",
+      "nodeType": "faction",
+      "title": "Faction B: River Carters",
+      "position": {
+        "x": 40,
+        "y": 360
+      },
+      "fields": {
+        "factionName": "River Carters",
+        "goal": "Break the chain monopoly.",
+        "resources": "Barge crews and night pilots.",
+        "weakness": "Split between three rival families."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Flashpoint Scenario",
+      "position": {
+        "x": 40,
+        "y": 680
+      },
+      "fields": {
+        "templateName": "Political Flashpoint",
+        "sceneGoal": "Map 3 concrete escalation triggers between both factions.",
+        "beats": "1. Shared Scarcity\n2. Leverage Comparison\n3. Inciting Sabotage\n4. Three Story Hooks"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Conflict Synthesizer",
+      "position": {
+        "x": 460,
+        "y": 300
+      },
+      "fields": {
+        "targetWords": 450
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Faction Dossier",
+      "position": {
+        "x": 860,
+        "y": 300
+      },
+      "fields": {
+        "title": "Faction Conflict: Harbor vs. River"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_facA_out-canon_synth_in-canon",
+      "source": "facA",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_facB_out-canon_synth_in-canon",
+      "source": "facB",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_ms_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

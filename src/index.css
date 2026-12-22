@@ -1,0 +1,274 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  color-scheme: dark;
+  --gr-canvas-bg: #090d16;
+  --gr-canvas-dot: #1e293b;
+  --gr-accent: #38bdf8;
+  --gr-font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --gr-card-radius: 12px;
+  --gr-btn-radius: 8px;
+  --gr-card-border-width: 1px;
+  --gr-font-scale: 1;
+}
+
+html {
+  font-size: calc(16px * var(--gr-font-scale, 1));
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--gr-font-family);
+}
+
+/* Studio Style Customisation Hooks */
+[data-node-id] {
+  border-radius: var(--gr-card-radius) !important;
+  border-width: var(--gr-card-border-width) !important;
+}
+
+[data-node-id] > div:first-child {
+  border-top-left-radius: calc(var(--gr-card-radius) - 1px) !important;
+  border-top-right-radius: calc(var(--gr-card-radius) - 1px) !important;
+}
+
+[data-node-id] > div:last-child {
+  border-bottom-left-radius: calc(var(--gr-card-radius) - 1px) !important;
+  border-bottom-right-radius: calc(var(--gr-card-radius) - 1px) !important;
+}
+
+html[data-button-shape="pill"] button {
+  border-radius: 9999px;
+}
+
+html[data-button-shape="sharp"] button {
+  border-radius: 3px;
+}
+
+html[data-card-shadow="none"] [data-node-id] {
+  box-shadow: none !important;
+}
+
+html[data-card-shadow="subtle"] [data-node-id] {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16) !important;
+}
+
+html[data-card-shadow="neon"] [data-node-id] {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--gr-accent) 32%, transparent),
+    0 12px var(--gr-node-glow-spread, 22px) color-mix(in srgb, var(--gr-accent) var(--gr-node-glow-alpha, 25%), transparent),
+    0 10px 26px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Customisable Node Under-Glow (works in any style when nodeUnderGlow > 0) */
+[data-node-id] {
+  box-shadow:
+    0 10px var(--gr-node-glow-spread, 0px) color-mix(in srgb, var(--gr-accent) var(--gr-node-glow-alpha, 0%), transparent),
+    0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+/* Active Node Border Pulse when Running or Chat Busy */
+@keyframes gr-border-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--gr-accent) 55%, transparent),
+      0 0 18px color-mix(in srgb, var(--gr-accent) 35%, transparent);
+    border-color: color-mix(in srgb, var(--gr-accent) 75%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px var(--gr-accent),
+      0 0 32px color-mix(in srgb, var(--gr-accent) 75%, transparent);
+    border-color: var(--gr-accent);
+  }
+}
+
+html[data-active-border-pulse="on"] [data-node-active="true"] {
+  animation: gr-border-pulse 1.25s ease-in-out infinite !important;
+}
+
+/* Studio Surface Finishes (Metallic Sheen, Pastel Soft, Neon Cyber Glass, Archival Paper) */
+html[data-surface-finish="metallic"] [data-node-id] {
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--color-slate-100) 7%, var(--color-slate-900)) 0%,
+    var(--color-slate-900) 48%,
+    color-mix(in srgb, var(--gr-accent) 9%, var(--color-slate-900)) 100%
+  ) !important;
+}
+
+html[data-surface-finish="pastel-soft"] [data-node-id] {
+  border-color: color-mix(in srgb, var(--gr-accent) 32%, var(--color-slate-800)) !important;
+}
+
+html[data-surface-finish="neon-glass"] [data-node-id] {
+  border-color: color-mix(in srgb, var(--gr-accent) 55%, var(--color-slate-700)) !important;
+}
+
+html[data-surface-finish="paper-grain"] [data-node-id] {
+  background-image: linear-gradient(
+    180deg,
+    var(--color-slate-900) 0%,
+    color-mix(in srgb, var(--color-slate-950) 30%, var(--color-slate-900)) 100%
+  ) !important;
+}
+
+/* Animated Connector / Wire Keyframes */
+@keyframes gr-dash-flow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes gr-wire-pulse {
+  0%, 100% {
+    opacity: 0.38;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+.gr-edge-dash-slow {
+  animation: gr-dash-flow 2.4s linear infinite;
+}
+
+.gr-edge-dash-normal {
+  animation: gr-dash-flow 1.3s linear infinite;
+}
+
+.gr-edge-dash-fast {
+  animation: gr-dash-flow 0.65s linear infinite;
+}
+
+.gr-edge-pulse-idle {
+  animation: gr-wire-pulse 2.8s ease-in-out infinite;
+}
+
+.gr-edge-pulse-active {
+  animation: gr-wire-pulse 0.85s ease-in-out infinite;
+}
+
+/* React Flow Theme-Aware Overrides & Crisp High-DPI Zoom */
+.react-flow__background {
+  background-color: var(--gr-canvas-bg);
+}
+
+.react-flow__viewport {
+  will-change: auto !important;
+  transform-style: flat !important;
+}
+
+.react-flow__node {
+  will-change: auto !important;
+  transform-style: flat !important;
+  -webkit-font-smoothing: subpixel-antialiased;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: optimizeLegibility;
+}
+
+.react-flow__controls {
+  background: var(--color-slate-900);
+  border: 1px solid var(--color-slate-800);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: var(--color-slate-900);
+  border-bottom: 1px solid var(--color-slate-800);
+  fill: var(--color-slate-400);
+}
+
+.react-flow__controls-button:hover {
+  background: var(--color-slate-800);
+  fill: var(--color-slate-100);
+}
+
+.react-flow__minimap {
+  background: var(--color-slate-900);
+  border: 1px solid var(--color-slate-800);
+  border-radius: 0.75rem;
+}
+
+/* Light Theme Semantic Contrast Refinements */
+html[data-theme="light"] {
+  --color-emerald-950: #e7f6ee;
+  --color-purple-950: #f3ecfc;
+  --color-rose-950: #fcecef;
+  --color-amber-950: #fdf4e3;
+  --color-indigo-950: #edf0fc;
+  --color-orange-950: #fdf1e6;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-purple-200: #6b21a8;
+  --color-purple-300: #7e22ce;
+  --color-rose-200: #9f1239;
+  --color-rose-300: #be123c;
+  --color-amber-100: #78350f;
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
+  --color-indigo-200: #3730a3;
+  --color-indigo-300: #4338ca;
+  --color-orange-200: #9a3412;
+  --color-orange-300: #c2410c;
+  --color-sky-100: #0c4a6e;
+  --color-sky-200: #075985;
+  --color-sky-300: #0369a1;
+}
+
+/* Craft X-Ray Highlights (Zen Focus Editor) */
+.xray-cliche {
+  border-bottom: 2px solid #ef4444;
+  background: rgba(239, 68, 68, 0.22);
+  color: #fecaca;
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+.xray-crutch {
+  border-bottom: 2px solid #f97316;
+  background: rgba(249, 115, 22, 0.2);
+  color: #fed7aa;
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+.xray-filter {
+  border-bottom: 2px solid #f43f5e;
+  background: rgba(244, 63, 94, 0.16);
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+.xray-adverb {
+  border-bottom: 2px solid #a855f7;
+  background: rgba(168, 85, 247, 0.16);
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+.xray-long {
+  border-bottom: 2px dashed #38bdf8;
+  background: rgba(56, 189, 248, 0.1);
+  border-radius: 2px;
+}
+
+.lock-span {
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+html[data-theme="light"] .xray-cliche { color: #991b1b; }
+html[data-theme="light"] .xray-crutch { color: #9a3412; }
+html[data-theme="light"] .lock-span { color: #78350f; }

@@ -1,0 +1,135 @@
+{
+  "id": "14-horror-dread-escalation",
+  "name": "Horror & Quiet Dread Escalation",
+  "category": "Fiction & Creative",
+  "difficulty": "Intermediate",
+  "tagline": "Craft atmospheric dread using mundane anomalies and sensory restraint—never cheap jump-scare clichés.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "world",
+      "nodeType": "worldSetting",
+      "title": "Isolated Setting",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "worldName": "Borehole Station 4",
+        "sensoryDetails": "Fluorescent hum, damp concrete, steady drip from ceiling conduit."
+      }
+    },
+    {
+      "id": "neg",
+      "nodeType": "antiSlopBlacklist",
+      "title": "Kill Cheap Horror Clichés",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "bannedTerms": "shiver down, spine, blood ran cold, unspeakable horror, chilling, nightmare, suddenly"
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Dread Escalation",
+      "position": {
+        "x": 40,
+        "y": 620
+      },
+      "fields": {
+        "templateName": "Three-Act Scene Arc",
+        "sceneGoal": "Establish that something below is mimicking the radio log.",
+        "beats": "1. Technician logs normal pressure gauge.\n2. Intercom plays back her own cough from ten minutes earlier.\n3. Gauge drops to zero while air rushes upward out of the pipe.\n4. Something knocks from inside the sealed casing—exact same rhythm as her wrench."
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Horror Drafter",
+      "position": {
+        "x": 460,
+        "y": 300
+      },
+      "fields": {
+        "targetWords": 500
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Zero-AI Slop Gate",
+      "position": {
+        "x": 840,
+        "y": 300
+      },
+      "fields": {
+        "threshold": 20
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Horror Scene",
+      "position": {
+        "x": 1220,
+        "y": 300
+      },
+      "fields": {
+        "title": "Borehole Station 4"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_world_out-canon_synth_in-canon",
+      "source": "world",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_neg_out-negative_synth_in-negative",
+      "source": "neg",
+      "sourceHandle": "out-negative",
+      "target": "synth",
+      "targetHandle": "in-negative",
+      "portType": "NEGATIVE"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_gate_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "gate",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_neg_out-negative_gate_in-negative",
+      "source": "neg",
+      "sourceHandle": "out-negative",
+      "target": "gate",
+      "targetHandle": "in-negative",
+      "portType": "NEGATIVE"
+    },
+    {
+      "id": "e_gate_out-prose_ms_in-prose",
+      "source": "gate",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

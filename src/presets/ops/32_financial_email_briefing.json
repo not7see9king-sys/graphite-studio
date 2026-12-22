@@ -1,0 +1,57 @@
+{
+  "id": "32-financial-email-briefing",
+  "name": "Payroll, Ledger Reconciliation & Email Briefing",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Beginner",
+  "tagline": "Compute spreadsheet payroll/ledger totals, cross-check against database records, and draft an executive or bank correspondence briefing.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "sheet",
+      "nodeType": "spreadsheetGrid",
+      "title": "Monthly Payroll & Ops Ledger",
+      "position": { "x": 40, "y": 40 },
+      "fields": {
+        "sheetName": "October Payroll & Operating Ledger",
+        "csvData": "Department,Headcount,GrossPay,TaxWithheld,NetDisbursement\nEngineering,6,48000,12480,35520\nOperations,4,22000,5280,16720\nCompliance,2,16500,4125,12375"
+      }
+    },
+    {
+      "id": "db",
+      "nodeType": "databaseQuery",
+      "title": "Treasury Reserve Records (SQLite / JSON)",
+      "position": { "x": 40, "y": 380 },
+      "fields": {
+        "sqlQuery": "SELECT account, balance, status FROM treasury;",
+        "inlineJsonRows": "[{\"account\": \"Payroll Escrow\", \"balance\": 90000, \"status\": \"funded\"}, {\"account\": \"Tax Remittance\", \"balance\": 25000, \"status\": \"funded\"}]"
+      }
+    },
+    {
+      "id": "xref",
+      "nodeType": "legalCrossRef",
+      "title": "Reconciliation Check",
+      "position": { "x": 460, "y": 200 },
+      "fields": {
+        "domain": "Payroll & Financial Reconciliation",
+        "checklist": "Confirm total gross payroll and tax withholding fit within escrow balances; flag any variance."
+      }
+    },
+    {
+      "id": "mail",
+      "nodeType": "emailClient",
+      "title": "Draft Finance Sign-Off Email",
+      "position": { "x": 880, "y": 200 },
+      "fields": {
+        "sender": "treasury@company.example",
+        "subject": "Payroll Sign-Off & Escrow Reconciliation",
+        "tone": "Concise Executive",
+        "replyObjective": "Summarise exact gross payroll, net disbursement, tax withholding, and confirm escrow coverage."
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e_sheet_xref", "source": "sheet", "sourceHandle": "out-canon", "target": "xref", "targetHandle": "in-canon", "portType": "CANON" },
+    { "id": "e_db_xref", "source": "db", "sourceHandle": "out-canon", "target": "xref", "targetHandle": "in-canon", "portType": "CANON" },
+    { "id": "e_xref_mail", "source": "xref", "sourceHandle": "out-canon", "target": "mail", "targetHandle": "in-canon", "portType": "CANON" }
+  ]
+}

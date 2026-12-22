@@ -1,0 +1,112 @@
+{
+  "id": "16-comic-book-issue",
+  "name": "Comic Book Issue Script + ComfyUI Bridge",
+  "category": "Scripts, Comics & TTRPG",
+  "difficulty": "Beginner",
+  "tagline": "Write artist-ready panel-by-panel comic scripts with concise balloons and a ComfyUI local art prompt bridge.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "char",
+      "nodeType": "deepCharacter",
+      "title": "Comic Lead",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "name": "Kira",
+        "role": "Courier",
+        "physicalTell": "Red canvas satchel, chipped goggles pushed onto forehead."
+      }
+    },
+    {
+      "id": "comic",
+      "nodeType": "comicPageGuide",
+      "title": "Page 1 Panel Layout",
+      "position": {
+        "x": 40,
+        "y": 380
+      },
+      "fields": {
+        "pageNumber": 1,
+        "panelCount": 5,
+        "artStyle": "Sharp ink linework, rain-slick alleys, amber lantern accents",
+        "panels": "PANEL 1 (Wide splash): Rain hammers terraced rooftops.\nPANEL 2 (Medium): Kira vaults an iron chimney.\nPANEL 3 (Close-up): Satchel strap snaps.\nPANEL 4 (Low angle): Searchlight sweeps the wall.\nPANEL 5 (Page-turn reveal): She catches the strap mid-air and grins."
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Comic Script Formatter",
+      "position": {
+        "x": 460,
+        "y": 240
+      },
+      "fields": {
+        "targetWords": 400,
+        "instruction": "Format in standard comic script format (PAGE / PANEL / VISUAL / CAPTION / DIALOGUE / SFX). Keep balloons <= 22 words."
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Issue #1 Script",
+      "position": {
+        "x": 860,
+        "y": 240
+      },
+      "fields": {
+        "title": "Issue #1 — Page 1"
+      }
+    },
+    {
+      "id": "comfy",
+      "nodeType": "universalWebhook",
+      "title": "ComfyUI Local Art Bridge",
+      "position": {
+        "x": 1240,
+        "y": 240
+      },
+      "fields": {
+        "servicePreset": "ComfyUI Local (127.0.0.1:8188)",
+        "url": "http://127.0.0.1:8188/prompt",
+        "dryRun": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_char_out-canon_synth_in-canon",
+      "source": "char",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_comic_out-beat_synth_in-beat",
+      "source": "comic",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_ms_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_ms_out-payload_comfy_in-payload",
+      "source": "ms",
+      "sourceHandle": "out-payload",
+      "target": "comfy",
+      "targetHandle": "in-payload",
+      "portType": "PAYLOAD"
+    }
+  ]
+}

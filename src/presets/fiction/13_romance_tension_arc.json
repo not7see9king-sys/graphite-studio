@@ -1,0 +1,132 @@
+{
+  "id": "13-romance-tension-arc",
+  "name": "Romance Tension & Subtext Scene",
+  "category": "Fiction & Creative",
+  "difficulty": "Beginner",
+  "tagline": "Build genuine chemistry through competence, physical proximity, and unspoken restraint instead of clichés.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "charA",
+      "nodeType": "deepCharacter",
+      "title": "Lead A",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "name": "Elena",
+        "role": "Archivist",
+        "coreWound": "Never asks for help.",
+        "physicalTell": "Straightens stacked papers when flustered."
+      }
+    },
+    {
+      "id": "charB",
+      "nodeType": "deepCharacter",
+      "title": "Lead B",
+      "position": {
+        "x": 40,
+        "y": 380
+      },
+      "fields": {
+        "name": "Devon",
+        "role": "Restorer",
+        "coreWound": "Keeps conversations light to avoid staying.",
+        "physicalTell": "Hands tools over without looking up."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Push-Pull Tension Beats",
+      "position": {
+        "x": 40,
+        "y": 720
+      },
+      "fields": {
+        "templateName": "Romance Push-Pull Beat",
+        "sceneGoal": "Shift from guarded professionalism to undeniable awareness.",
+        "beats": "1. Storm forces them to salvage manuscripts together.\n2. Devon quietly fixes a torn spine Elena thought ruined.\n3. Elena deflects with dry sarcasm.\n4. He leaves his dry coat draped over her chair before stepping out."
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Romance Drafter",
+      "position": {
+        "x": 460,
+        "y": 320
+      },
+      "fields": {
+        "targetWords": 550
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Anti-Melodrama Slop Gate",
+      "position": {
+        "x": 840,
+        "y": 320
+      },
+      "fields": {
+        "threshold": 22
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Scene Manuscript",
+      "position": {
+        "x": 1220,
+        "y": 320
+      },
+      "fields": {
+        "title": "Rain in the Reading Room"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_charA_out-canon_synth_in-canon",
+      "source": "charA",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_charB_out-canon_synth_in-canon",
+      "source": "charB",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_gate_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "gate",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_gate_out-prose_ms_in-prose",
+      "source": "gate",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

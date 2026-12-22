@@ -1,0 +1,136 @@
+{
+  "id": "21-investigative-article",
+  "name": "Investigative Journalism Article",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Pro",
+  "tagline": "Strict source-locked reporting: every claim checked against attached evidence with zero speculation.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "src",
+      "nodeType": "researchFileLock",
+      "title": "Verified Source Packet",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "label": "Documents & Interviews",
+        "content": "Only facts in this node may appear as verified claims."
+      }
+    },
+    {
+      "id": "voice",
+      "nodeType": "voiceRules",
+      "title": "Newsroom Style Lock",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "pov": "Objective investigative reporting",
+        "syntaxRules": "Short declarative paragraphs. Attribute every contested claim. Zero editorializing."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Nut Graf & Findings",
+      "position": {
+        "x": 40,
+        "y": 640
+      },
+      "fields": {
+        "templateName": "Inverted Pyramid / Feature",
+        "sceneGoal": "Lead with the human/systemic impact, then prove the paper trail.",
+        "beats": "1. Concrete Scene Lead\n2. Nut Graf (what failed and why it matters)\n3. Document Trail\n4. Official Response & Gap"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Article Drafter",
+      "position": {
+        "x": 460,
+        "y": 280
+      },
+      "fields": {
+        "targetWords": 850
+      }
+    },
+    {
+      "id": "audit",
+      "nodeType": "hostileAuditor",
+      "title": "Fact-Lock Auditor",
+      "position": {
+        "x": 840,
+        "y": 280
+      },
+      "fields": {
+        "focus": "Flag any claim not explicitly grounded in the Verified Source Packet."
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Article Desk",
+      "position": {
+        "x": 1220,
+        "y": 280
+      },
+      "fields": {
+        "title": "Investigative Report"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_src_out-canon_synth_in-canon",
+      "source": "src",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_voice_out-voice_synth_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "synth",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_audit_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "audit",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_src_out-canon_audit_in-canon",
+      "source": "src",
+      "sourceHandle": "out-canon",
+      "target": "audit",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_synth_out-prose_ms_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

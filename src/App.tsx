@@ -1,0 +1,658 @@
+import { useEffect, useRef, useState } from 'react';
+import { ReactFlowProvider } from '@xyflow/react';
+import {
+  BookMarked,
+  Bot,
+  ChevronDown,
+  Cpu,
+  CreditCard,
+  Download,
+  FolderKanban,
+  FolderOpen,
+  GraduationCap,
+  History,
+  LayoutGrid,
+  List,
+  Loader2,
+  Menu,
+  Palette,
+  Play,
+  Plus,
+  Sparkles,
+  Store,
+  Trash2,
+  Upload,
+  Wand2,
+  X,
+} from 'lucide-react';
+import { getPlatformAdapter } from '@/adapters';
+import { initAgentBridgeClient } from '@/adapters/agentBridgeClient';
+import { GraphWorkspace } from '@/canvas/GraphWorkspace';
+import { MobileStackView } from '@/canvas/MobileStackView';
+import { layoutNodesNoOverlap } from '@/engine/layoutGraph';
+import { PROVIDER_DEFAULTS } from '@/engine/modelRouter';
+import {
+  buildProjectBundle,
+  loadAutosaveBundle,
+  parseProjectBundle,
+  recordRecentProject,
+  writeAutosaveBundle,
+} from '@/engine/projectFile';
+import { NODE_LIST } from '@/nodes/registry';
+import { ALL_PRESETS, getDefaultPreset } from '@/presets';
+import { useStudioStore } from '@/store/useStudioStore';
+import { AcademyDrawer } from '@/studio/AcademyDrawer';
+import { AccountBillingModal } from '@/studio/AccountBillingModal';
+import { ClearConfirmModal } from '@/studio/ClearConfirmModal';
+import { CodexDrawer } from '@/studio/CodexDrawer';
+import { CommandPaletteModal } from '@/studio/CommandPaletteModal';
+import { CustomGraphWizardModal } from '@/studio/CustomGraphWizardModal';
+import { DiffViewerModal } from '@/studio/DiffViewerModal';
+import { DocumentImportModal } from '@/studio/DocumentImportModal';
+import { EngineSettingsModal } from '@/studio/EngineSettingsModal';
+import { MarketplaceModal } from '@/studio/MarketplaceModal';
+import { NodePaletteDrawer } from '@/studio/NodePaletteDrawer';
+import { PresetGalleryModal } from '@/studio/PresetGalleryModal';
+import { SnapshotsModal } from '@/studio/SnapshotsModal';
+import { ThemeStudioModal } from '@/studio/ThemeStudioModal';
+import { ZenEditorModal } from '@/studio/ZenEditorModal';
+import { applyStyleToDocument, resolveEffectiveStyle } from '@/theme/styleEngine';
+import { applyThemeToDocument, resolveEffectiveTheme } from '@/theme/themeEngine';
+
+export function App() {
+  const projectTitle = useStudioStore((s) => s.projectTitle);
+  const projectRoot = useStudioStore((s) => s.projectRoot);
+  const nodes = useStudioStore((s) => s.nodes);
+  const mode = useStudioStore((s) => s.mode);
+  const viewLayout = useStudioStore((s) => s.viewLayout);
+  const isRunning = useStudioStore((s) => s.isRunning);
+  const activeModal = useStudioStore((s) => s.activeModal);
+  const leftDrawerOpen = useStudioStore((s) => s.leftDrawerOpen);
+  const rightDrawer = useStudioStore((s) => s.rightDrawer);
+  const engineConfig = useStudioStore((s) => s.engineConfig);
+  const themeState = useStudioStore((s) => s.themeState);
+  const styleState = useStudioStore((s) => s.styleState);
+  const accountSession = useStudioStore((s) => s.accountSession);
+  const toastMessage = useStudioStore((s) => s.toastMessage);
+
+  const loadPreset = useStudioStore((s) => s.loadPreset);
+  const addNode = useStudioStore((s) => s.addNode);
+  const tidyLayout = useStudioStore((s) => s.tidyLayout);
+  const undo = useStudioStore((s) => s.undo);
+  const redo = useStudioStore((s) => s.redo);
+  const setMode = useStudioStore((s) => s.setMode);
+  const setViewLayout = useStudioStore((s) => s.setViewLayout);
+  const setActiveModal = useStudioStore((s) => s.setActiveModal);
+  const setActiveDrawer = useStudioStore((s) => s.setActiveDrawer);
+  const setProjectRoot = useStudioStore((s) => s.setProjectRoot);
+  const scanProjectFolder = useStudioStore((s) => s.scanProjectFolder);
+  const refreshLocalEnvironment = useStudioStore((s) => s.refreshLocalEnvironment);
+  const showToast = useStudioStore((s) => s.showToast);
+  const runPipeline = useStudioStore((s) => s.runPipeline);
+
+  const initializedRef = useRef(false);
+  const wasMobileRef = useRef<boolean>(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
+  const [studioMenuOpen, setStudioMenuOpen] = useState(false);
+  const projectOpenInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Apply persisted Graphite theme & studio style on startup and whenever updated
+  useEffect(() => {
+    applyThemeToDocument(resolveEffectiveTheme(themeState));
+  }, [themeState]);
+
+  useEffect(() => {
+    applyStyleToDocument(resolveEffectiveStyle(styleState));
+  }, [styleState]);
+
+  // Auto-load default preset on startup, detect local Ollama/CLIs, and start Agent Bridge client
+  useEffect(() => {
+    const disposeBridge = initAgentBridgeClient();
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      if (nodes.length === 0) {
+        const autosaved = loadAutosaveBundle();
+        if (autosaved && autosaved.nodes.length > 0) {
+          useStudioStore.setState({
+            projectTitle: autosaved.projectTitle,
+            activePresetId: autosaved.activePresetId,
+            nodes: autosaved.nodes,
+            edges: autosaved.edges,
+          });
+        } else {
+          loadPreset(getDefaultPreset());
+        }
+      }
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setViewLayout('stack');
+        setActiveDrawer(null);
+      }
+      void refreshLocalEnvironment();
+    }
+    return () => disposeBridge();
+  }, [loadPreset, nodes.length, refreshLocalEnvironment, setActiveDrawer, setViewLayout]);
+
+  // 30-second crash-safe autosave (localStorage + Desktop project folder backup when linked)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const timer = window.setInterval(() => {
+      const st = useStudioStore.getState();
+      if (st.nodes.length === 0) return;
+      const bundle = buildProjectBundle({
+        projectTitle: st.projectTitle,
+        activePresetId: st.activePresetId,
+        nodes: st.nodes,
+        edges: st.edges,
+        savedMemoryBanks: st.savedMemoryBanks,
+      });
+      writeAutosaveBundle(bundle);
+      if (st.projectRoot) {
+        void getPlatformAdapter()
+          .writeTextFile(st.projectRoot, '.graphite-autosave.json', JSON.stringify(bundle, null, 2))
+          .catch(() => {});
+      }
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const handleSaveProjectFile = () => {
+    const st = useStudioStore.getState();
+    const bundle = buildProjectBundle({
+      projectTitle: st.projectTitle,
+      activePresetId: st.activePresetId,
+      nodes: st.nodes,
+      edges: st.edges,
+      savedMemoryBanks: st.savedMemoryBanks,
+    });
+    const slug = (st.projectTitle || 'graphite-project').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const fileName = `${slug}.graphite.json`;
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    URL.revokeObjectURL(url);
+    writeAutosaveBundle(bundle);
+    recordRecentProject({
+      title: st.projectTitle,
+      savedAt: bundle.savedAt,
+      nodeCount: st.nodes.length,
+      fileName,
+    });
+    showToast(`Saved project "${fileName}" (secrets excluded).`);
+  };
+
+  const handleOpenProjectFile = (file: File | undefined) => {
+    if (!file) return;
+    void file.text().then((raw) => {
+      try {
+        const bundle = parseProjectBundle(raw);
+        useStudioStore.setState({
+          projectTitle: bundle.projectTitle,
+          activePresetId: bundle.activePresetId,
+          nodes: layoutNodesNoOverlap(bundle.nodes, bundle.edges),
+          edges: bundle.edges,
+        });
+        writeAutosaveBundle(bundle);
+        showToast(`Opened project "${bundle.projectTitle}" (${bundle.nodes.length} nodes).`);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Invalid .graphite.json file.');
+      }
+    });
+  };
+
+  // Switch automatically when crossing the 768px breakpoint while preserving manual toggle
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => {
+      const isMobile = window.innerWidth < 768;
+      if (isMobile !== wasMobileRef.current) {
+        wasMobileRef.current = isMobile;
+        setViewLayout(isMobile ? 'stack' : 'graph');
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [setViewLayout]);
+
+  // Auto-dismiss toast after 4.5s
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = window.setTimeout(() => showToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage, showToast]);
+
+  // Global keyboard shortcuts: Ctrl+K (Command Palette), Ctrl+Z (Undo), Ctrl+Shift+Z / Ctrl+Y (Redo)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+
+      if (key === 'k') {
+        e.preventDefault();
+        setActiveModal(useStudioStore.getState().activeModal === 'commandPalette' ? null : 'commandPalette');
+        return;
+      }
+
+      // Skip graph undo/redo while actively typing inside an input/textarea
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [redo, setActiveModal, undo]);
+
+  const handleOpenFolder = async () => {
+    try {
+      const folder = await getPlatformAdapter().openProjectFolder();
+      if (folder) {
+        setProjectRoot(folder);
+        showToast(`Workspace folder linked: ${folder} - scanning locally (Zero-AI)...`);
+        void scanProjectFolder(folder);
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to open folder.');
+    }
+  };
+
+  const engineLabel =
+    engineConfig.provider === 'offline'
+      ? 'Offline Zero-AI'
+      : `${PROVIDER_DEFAULTS[engineConfig.provider].shortLabel} (${engineConfig.model})`;
+  const engineDot = engineConfig.provider === 'offline' ? 'bg-emerald-400' : 'bg-sky-400';
+
+  return (
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
+      {/* Compact Single-Row Top Navigation Bar */}
+      <header className="z-40 flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-3 py-1.5 shadow-sm">
+        {/* Left: Brand + Core Creation */}
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveModal('commandPalette')}
+            title="Graphite Studio - Press Ctrl+K for Command Palette"
+            className="mr-1 flex shrink-0 items-center gap-2 rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 hover:border-sky-500/40"
+          >
+            <span className="h-2.5 w-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+            <span className="text-xs font-bold tracking-tight text-slate-100">Graphite</span>
+            <span className="hidden max-w-[140px] truncate border-l border-slate-800 pl-2 text-[11px] text-slate-400 xl:inline" title={projectTitle}>
+              {projectTitle}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveModal('presets')}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-sky-500/35 bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
+          >
+            <FolderKanban className="h-3.5 w-3.5" />
+            Presets ({ALL_PRESETS.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveDrawer('nodes')}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium ${
+              leftDrawerOpen
+                ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+            }`}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Nodes ({NODE_LIST.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              addNode('chatArchitect');
+              showToast('Added AI Chat Architect + fresh Memory Bank.');
+            }}
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky-400/45 bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
+            title="Add an interactive AI Chat Architect node"
+          >
+            <Bot className="h-3.5 w-3.5" />
+            + Chat
+          </button>
+
+          {/* Compact Segmented View & Mode Pill */}
+          <div className="ml-1 hidden items-center overflow-hidden rounded-lg border border-slate-800 bg-slate-950 sm:inline-flex">
+            <button
+              type="button"
+              onClick={() => {
+                const next = mode === 'apprentice' ? 'architect' : 'apprentice';
+                setMode(next);
+                showToast(
+                  next === 'architect'
+                    ? 'Architect Mode: per-node model overrides enabled.'
+                    : 'Apprentice Mode: plain-English Craft Tips visible.'
+                );
+              }}
+              className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium ${
+                mode === 'architect' ? 'bg-purple-500/20 text-purple-200' : 'bg-amber-500/15 text-amber-200'
+              }`}
+              title="Toggle Apprentice Craft Tips vs Architect Model Overrides"
+            >
+              <Sparkles className="h-3 w-3" />
+              {mode === 'apprentice' ? 'Apprentice' : 'Architect'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewLayout(viewLayout === 'graph' ? 'stack' : 'graph')}
+              className="inline-flex items-center gap-1 border-l border-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-800"
+              title="Switch Graph Canvas vs Stack View"
+            >
+              {viewLayout === 'graph' ? (
+                <>
+                  <LayoutGrid className="h-3 w-3 text-sky-400" />
+                  Graph
+                </>
+              ) : (
+                <>
+                  <List className="h-3 w-3 text-emerald-400" />
+                  Stack
+                </>
+              )}
+            </button>
+            {viewLayout === 'graph' && nodes.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  tidyLayout();
+                  showToast('Arranged nodes cleanly with zero overlaps.');
+                }}
+                className="border-l border-slate-800 px-2 py-1 text-[11px] font-medium text-slate-300 hover:bg-slate-800"
+                title="Re-layout all nodes without overlap"
+              >
+                Tidy
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Engine + Codex + Compact Studio Menu + Queue Graph */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveModal('engine')}
+            className="inline-flex max-w-[200px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-sky-500/50"
+            title={`Engine: ${engineLabel} - Click to configure Local LLMs, Nous Portal, OAuth & Google Workspace`}
+          >
+            <span className={`h-2 w-2 shrink-0 rounded-full ${engineDot}`} />
+            <Cpu className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <span className="truncate">{engineLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveDrawer('codex')}
+            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium ${
+              rightDrawer === 'codex'
+                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+                : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+            }`}
+          >
+            <BookMarked className="h-3.5 w-3.5" />
+            Codex
+          </button>
+
+          {/* Compact Studio Dropdown Menu */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setStudioMenuOpen((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium ${
+                studioMenuOpen
+                  ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                  : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+              }`}
+              title="Open Folder, Custom Wizard, Academy, Styles, Marketplace, Snapshots & Clear"
+            >
+              <Menu className="h-3.5 w-3.5" />
+              Studio
+              <ChevronDown className="h-3 w-3 opacity-70" />
+            </button>
+
+            {studioMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setStudioMenuOpen(false)} />
+                <div className="absolute right-0 top-9 z-50 w-56 rounded-xl border border-slate-700 bg-slate-900 p-1.5 text-xs text-slate-100 shadow-2xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
+                      handleSaveProjectFile();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <Download className="h-3.5 w-3.5 text-sky-400" />
+                    Save Project (.graphite.json)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
+                      projectOpenInputRef.current?.click();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-emerald-400" />
+                    Open Project (.graphite.json)
+                  </button>
+
+                  <div className="my-1 border-t border-slate-800" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
+                      void handleOpenFolder();
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <FolderOpen className="h-3.5 w-3.5 text-emerald-400" />
+                      Open Folder (Zero-AI Scan)
+                    </span>
+                    {projectRoot && <span className="h-2 w-2 rounded-full bg-emerald-400" />}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
+                      setActiveModal('customWizard');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <Wand2 className="h-3.5 w-3.5 text-indigo-400" />
+                    + Custom Graph Wizard
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
+                      setActiveDrawer('academy');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <GraduationCap className="h-3.5 w-3.5 text-amber-400" />
+                    Writing Craft Academy
+                  </button>
+
+                  <div className="my-1 border-t border-slate-800" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
+                      setActiveModal('theme');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <Palette className="h-3.5 w-3.5 text-sky-400" />
+                    Themes &amp; Studio Styles
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
+                      setActiveModal('account');
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <CreditCard className="h-3.5 w-3.5 text-sky-400" />
+                      {accountSession ? `Account (${accountSession.plan})` : 'Sign In / Upgrade (Stripe)'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
+                      setActiveModal('marketplace');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <Store className="h-3.5 w-3.5 text-amber-400" />
+                    Marketplace &amp; Plugins
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
+                      setActiveModal('snapshots');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <History className="h-3.5 w-3.5 text-slate-400" />
+                    Snapshots &amp; History
+                  </button>
+
+                  <div className="my-1 border-t border-slate-800" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
+                      setActiveModal('clearConfirm');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-rose-300 hover:bg-rose-500/20"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Clear Workspace
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={isRunning || nodes.length === 0}
+            onClick={() => void runPipeline(undefined, false)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1 text-xs font-semibold text-slate-950 shadow-sm hover:bg-sky-400 disabled:opacity-50"
+          >
+            {isRunning ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Play className="h-3.5 w-3.5 fill-current" />
+            )}
+            {isRunning ? 'Running...' : 'Queue Graph'}
+          </button>
+        </div>
+      </header>
+
+      {/* Workspace Body (Full-bleed canvas with independent floating drawers above) */}
+      <main className="relative flex-1 overflow-hidden">
+        <div className="relative h-full w-full overflow-hidden">
+          {viewLayout === 'graph' ? (
+            <ReactFlowProvider>
+              <GraphWorkspace />
+            </ReactFlowProvider>
+          ) : (
+            <MobileStackView />
+          )}
+        </div>
+
+        {leftDrawerOpen && (
+          <div className="pointer-events-auto absolute inset-y-0 left-0 z-30 shadow-2xl">
+            <NodePaletteDrawer />
+          </div>
+        )}
+
+        {rightDrawer === 'codex' && (
+          <div className="pointer-events-auto absolute inset-y-0 right-0 z-30 shadow-2xl">
+            <CodexDrawer />
+          </div>
+        )}
+
+        {rightDrawer === 'academy' && (
+          <div className="pointer-events-auto absolute inset-y-0 right-0 z-30 shadow-2xl">
+            <AcademyDrawer />
+          </div>
+        )}
+
+        {/* Toast Notification Banner */}
+        {toastMessage && (
+          <div
+            role="status"
+            className="fixed bottom-4 right-4 z-40 flex max-w-md items-center gap-3 rounded-xl border border-sky-500/40 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur"
+          >
+            <span className="h-2 w-2 shrink-0 rounded-full bg-sky-400" />
+            <span className="flex-1">{toastMessage}</span>
+            <button
+              type="button"
+              onClick={() => showToast(null)}
+              className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+              aria-label="Dismiss notification"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+      </main>
+
+      {/* In-App Dark-Mode Modals */}
+      {activeModal === 'presets' && <PresetGalleryModal />}
+      {activeModal === 'customWizard' && <CustomGraphWizardModal />}
+      {activeModal === 'engine' && <EngineSettingsModal />}
+      {activeModal === 'zen' && <ZenEditorModal />}
+      {activeModal === 'diff' && <DiffViewerModal />}
+      {activeModal === 'snapshots' && <SnapshotsModal />}
+      {activeModal === 'clearConfirm' && <ClearConfirmModal />}
+      {activeModal === 'commandPalette' && <CommandPaletteModal />}
+      {activeModal === 'theme' && <ThemeStudioModal />}
+      {activeModal === 'documentImport' && <DocumentImportModal />}
+      {activeModal === 'marketplace' && <MarketplaceModal />}
+      {activeModal === 'account' && <AccountBillingModal />}
+      <input
+        ref={projectOpenInputRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={(e) => {
+          handleOpenProjectFile(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+    </div>
+  );
+}
+
+export default App;

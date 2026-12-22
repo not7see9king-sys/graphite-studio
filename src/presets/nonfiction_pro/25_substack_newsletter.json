@@ -1,0 +1,135 @@
+{
+  "id": "25-substack-newsletter",
+  "name": "Substack / Independent Newsletter Issue",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Beginner",
+  "tagline": "Craft a sharp, distinct authorial newsletter issue locked to your Voice DNA and ready for webhook publishing.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "voice",
+      "nodeType": "voiceDna",
+      "title": "Your Newsletter Voice",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "sample": "Most systems fail quietly long before the headline breaks. Watch the maintenance logs, not the press releases."
+      }
+    },
+    {
+      "id": "src",
+      "nodeType": "researchFileLock",
+      "title": "This Week's Links & Notes",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "label": "Issue Notes",
+        "content": "Core observation, 2 supporting links, and one reader question."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Newsletter Flow",
+      "position": {
+        "x": 40,
+        "y": 640
+      },
+      "fields": {
+        "templateName": "Weekly Dispatch",
+        "sceneGoal": "Deliver one sharp idea readers actually forward.",
+        "beats": "1. Opening Observation\n2. Deep Dive\n3. Three Short Signals\n4. Closing Question"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Dispatch Writer",
+      "position": {
+        "x": 460,
+        "y": 280
+      },
+      "fields": {
+        "targetWords": 650
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Zero-AI Slop Gate",
+      "position": {
+        "x": 840,
+        "y": 280
+      },
+      "fields": {
+        "threshold": 22
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Newsletter Issue",
+      "position": {
+        "x": 1220,
+        "y": 280
+      },
+      "fields": {
+        "title": "Issue #01 — Dispatch"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_voice_out-voice_synth_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "synth",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_src_out-canon_synth_in-canon",
+      "source": "src",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_gate_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "gate",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_voice_out-voice_gate_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "gate",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_gate_out-prose_ms_in-prose",
+      "source": "gate",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

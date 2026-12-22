@@ -1,0 +1,11 @@
+node_modules/
+dist/
+src-tauri/target/
+.env
+.env.local
+.dev.vars
+*.log
+.DS_Store
+.directory
+*.code-workspace
+backend/sudobot-api/.wrangler/

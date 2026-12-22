@@ -1,0 +1,136 @@
+{
+  "id": "22-academic-paper-imrad",
+  "name": "Academic Paper (IMRaD Structure)",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Pro",
+  "tagline": "Draft rigorous Introduction, Methods, Results, and Discussion sections anchored strictly to your dataset notes.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "src",
+      "nodeType": "researchFileLock",
+      "title": "Data, Methods & Citations",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "label": "Study Protocol",
+        "content": "Sample size, methodology, variables, measured outcomes, and exact citations."
+      }
+    },
+    {
+      "id": "voice",
+      "nodeType": "voiceRules",
+      "title": "Academic Precision Lock",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "pov": "Formal scholarly register",
+        "syntaxRules": "Clear active voice where appropriate. Distinguish correlation from causation. Never fabricate citations."
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "IMRaD Section Plan",
+      "position": {
+        "x": 40,
+        "y": 640
+      },
+      "fields": {
+        "templateName": "Academic IMRaD Section",
+        "sceneGoal": "Draft Methods & Results with explicit limitations.",
+        "beats": "1. Research Gap & Hypothesis\n2. Methodology & Controls\n3. Empirical Findings\n4. Limitations & Future Work"
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Academic Drafter",
+      "position": {
+        "x": 460,
+        "y": 280
+      },
+      "fields": {
+        "targetWords": 900
+      }
+    },
+    {
+      "id": "audit",
+      "nodeType": "hostileAuditor",
+      "title": "Peer Reviewer #2",
+      "position": {
+        "x": 840,
+        "y": 280
+      },
+      "fields": {
+        "focus": "Check overclaiming, missing controls, unsupported citations, and clarity."
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Paper Draft",
+      "position": {
+        "x": 1220,
+        "y": 280
+      },
+      "fields": {
+        "title": "Manuscript Draft (IMRaD)"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_src_out-canon_synth_in-canon",
+      "source": "src",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_voice_out-voice_synth_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "synth",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_audit_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "audit",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_src_out-canon_audit_in-canon",
+      "source": "src",
+      "sourceHandle": "out-canon",
+      "target": "audit",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_synth_out-prose_ms_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "id": "10-novel-chapter-pro",
+  "name": "Pro Novel Chapter Pipeline",
+  "category": "Fiction & Creative",
+  "difficulty": "Pro",
+  "tagline": "Full long-form novel chapter workflow: File Lock + Timeline State + Voice DNA + Slop Gate + Hostile Auditor + Surgical Rewriter.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "file",
+      "nodeType": "researchFileLock",
+      "title": "Book Canon Lock (.md)",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "label": "Series Bible",
+        "filePath": "canon/bible.md",
+        "content": "Attach or link your series canon file here."
+      }
+    },
+    {
+      "id": "time",
+      "nodeType": "timelineState",
+      "title": "Chapter Continuity State",
+      "position": {
+        "x": 40,
+        "y": 320
+      },
+      "fields": {
+        "sceneClock": "Chapter 4 — Dawn",
+        "conditions": "Protagonist short on sleep, left shoulder bruised.",
+        "inventory": "Sealed dispatch, dull knife."
+      }
+    },
+    {
+      "id": "voice",
+      "nodeType": "voiceDna",
+      "title": "Author Voice DNA",
+      "position": {
+        "x": 40,
+        "y": 620
+      },
+      "fields": {
+        "sample": "Dusk emptied the canal bed. Mara put both hands on the lock wheel and leaned her hip into the iron. Rust flaked off under her palms. The gear did not turn. Up on the stone arch, a boot scraped gravel and stopped."
+      }
+    },
+    {
+      "id": "neg",
+      "nodeType": "antiSlopBlacklist",
+      "title": "Anti-Slop Blacklist",
+      "position": {
+        "x": 40,
+        "y": 900
+      },
+      "fields": {
+        "bannedTerms": "delve, tapestry, shimmer, weight of silence, shiver down, suddenly, palpable"
+      }
+    },
+    {
+      "id": "beats",
+      "nodeType": "beatSheet",
+      "title": "Chapter Beat Sheet",
+      "position": {
+        "x": 420,
+        "y": 40
+      },
+      "fields": {
+        "templateName": "Three-Act Scene Arc",
+        "sceneGoal": "Deliver the dispatch without alerting the watch.",
+        "beats": "1. Enter lower gate behind grain carts.\n2. Watchman stops the cart ahead.\n3. Protagonist pivots to the river stairs.\n4. Drops dispatch through the iron slot; hears boots behind."
+      }
+    },
+    {
+      "id": "synth",
+      "nodeType": "aiSynthesizer",
+      "title": "Chapter Drafter",
+      "position": {
+        "x": 420,
+        "y": 420
+      },
+      "fields": {
+        "targetWords": 900
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Zero-AI Slop Gate",
+      "position": {
+        "x": 800,
+        "y": 260
+      },
+      "fields": {
+        "threshold": 22
+      }
+    },
+    {
+      "id": "audit",
+      "nodeType": "hostileAuditor",
+      "title": "Hostile Canon & Voice Auditor",
+      "position": {
+        "x": 800,
+        "y": 560
+      },
+      "fields": {
+        "focus": "Zero canon drift, zero antithesis crutches, verify injury continuity"
+      }
+    },
+    {
+      "id": "rewrite",
+      "nodeType": "surgicalRewriter",
+      "title": "Surgical Rewriter (Lock-Safe)",
+      "position": {
+        "x": 1180,
+        "y": 400
+      },
+      "fields": {
+        "strictness": "Surgical (Minimal)"
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Chapter Manuscript",
+      "position": {
+        "x": 1560,
+        "y": 400
+      },
+      "fields": {
+        "title": "Chapter 4"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_file_out-canon_synth_in-canon",
+      "source": "file",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_time_out-canon_synth_in-canon",
+      "source": "time",
+      "sourceHandle": "out-canon",
+      "target": "synth",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_voice_out-voice_synth_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "synth",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_neg_out-negative_synth_in-negative",
+      "source": "neg",
+      "sourceHandle": "out-negative",
+      "target": "synth",
+      "targetHandle": "in-negative",
+      "portType": "NEGATIVE"
+    },
+    {
+      "id": "e_beats_out-beat_synth_in-beat",
+      "source": "beats",
+      "sourceHandle": "out-beat",
+      "target": "synth",
+      "targetHandle": "in-beat",
+      "portType": "BEAT"
+    },
+    {
+      "id": "e_synth_out-prose_gate_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "gate",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_neg_out-negative_gate_in-negative",
+      "source": "neg",
+      "sourceHandle": "out-negative",
+      "target": "gate",
+      "targetHandle": "in-negative",
+      "portType": "NEGATIVE"
+    },
+    {
+      "id": "e_voice_out-voice_gate_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "gate",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_synth_out-prose_audit_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "audit",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_file_out-canon_audit_in-canon",
+      "source": "file",
+      "sourceHandle": "out-canon",
+      "target": "audit",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_time_out-canon_audit_in-canon",
+      "source": "time",
+      "sourceHandle": "out-canon",
+      "target": "audit",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_synth_out-prose_rewrite_in-prose",
+      "source": "synth",
+      "sourceHandle": "out-prose",
+      "target": "rewrite",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_gate_out-audit_rewrite_in-audit",
+      "source": "gate",
+      "sourceHandle": "out-audit",
+      "target": "rewrite",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e_audit_out-audit_rewrite_in-audit",
+      "source": "audit",
+      "sourceHandle": "out-audit",
+      "target": "rewrite",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e_voice_out-voice_rewrite_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "rewrite",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_rewrite_out-prose_ms_in-prose",
+      "source": "rewrite",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

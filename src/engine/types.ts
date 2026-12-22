@@ -1,0 +1,161 @@
+import type { AIProviderId, ReasoningEffort } from '@/adapters/types';
+
+export type PortType = 'CANON' | 'VOICE' | 'NEGATIVE' | 'BEAT' | 'PROSE' | 'AUDIT' | 'PAYLOAD';
+
+export type NodeCategory = 'context' | 'craft' | 'execution' | 'office' | 'output';
+
+export type StudioMode = 'apprentice' | 'architect';
+
+export type NodeTypeId =
+  | 'worldSetting'
+  | 'deepCharacter'
+  | 'loreHistory'
+  | 'itemArtifact'
+  | 'faction'
+  | 'timelineState'
+  | 'researchFileLock'
+  | 'voiceDna'
+  | 'voiceRules'
+  | 'antiSlopBlacklist'
+  | 'beatSheet'
+  | 'dndEncounter'
+  | 'comicPageGuide'
+  | 'aiSynthesizer'
+  | 'slopGate'
+  | 'hostileAuditor'
+  | 'surgicalRewriter'
+  | 'whatIfSplitter'
+  | 'manuscriptStudio'
+  | 'universalWebhook'
+  | 'chatArchitect'
+  | 'memoryBank'
+  | 'importedDraft'
+  | 'googleWorkspace'
+  | 'emailClient'
+  | 'webBrowser'
+  | 'officeDoc'
+  | 'spreadsheetGrid'
+  | 'databaseQuery'
+  | 'legalCrossRef';
+
+export interface PortDef {
+  id: string;
+  label: string;
+  type: PortType;
+  multiple?: boolean;
+}
+
+export interface NodeModelOverride {
+  enabled: boolean;
+  provider: Exclude<AIProviderId, 'offline'>;
+  baseUrl: string;
+  model: string;
+  temperature: number;
+  effort?: ReasoningEffort;
+  apiKeyRef?: string;
+}
+
+export interface ChoiceGroup {
+  question?: string;
+  options: string[];
+}
+
+export interface ChatTurnMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+  modelUsed?: string;
+  effortUsed?: ReasoningEffort;
+  thinking?: string;
+  activityTrace?: string[];
+  actionsTaken?: string[];
+  nextSteps?: string[];
+  choiceGroups?: ChoiceGroup[];
+}
+
+export interface GraphNodeData {
+  nodeType: NodeTypeId;
+  title: string;
+  fields: Record<string, string | number | boolean>;
+  output?: string;
+  secondaryOutput?: string;
+  pinned?: boolean;
+  cacheHash?: string;
+  status?: 'idle' | 'running' | 'cached' | 'done' | 'error' | 'blocked';
+  errorMessage?: string;
+  metrics?: Record<string, string | number | boolean>;
+  modelOverride?: NodeModelOverride;
+  chatMessages?: ChatTurnMessage[];
+}
+
+export interface StudioNode {
+  id: string;
+  type: string;
+  position: { x: number; y: number };
+  data: GraphNodeData;
+}
+
+export interface StudioEdge {
+  id: string;
+  source: string;
+  sourceHandle: string;
+  target: string;
+  targetHandle: string;
+  data?: {
+    portType: PortType;
+  };
+}
+
+export interface GlobalEngineConfig {
+  provider: AIProviderId;
+  baseUrl: string;
+  model: string;
+  temperature: number;
+  effort?: ReasoningEffort;
+  apiKeyRef: string;
+}
+
+export interface VoiceDnaMetrics {
+  wordCount: number;
+  sentenceCount: number;
+  avgSentenceLength: number;
+  sentenceStdDev: number;
+  shortSentencePunchPct: number;
+  dialoguePct: number;
+  declarativeRatio: number;
+  rhythmProfile: 'staccato' | 'punchy-declarative' | 'balanced' | 'flowing-literary';
+  promptDirective: string;
+}
+
+export interface SlopViolation {
+  tier: 'cliche' | 'structural-crutch' | 'filter-hedge' | 'cadence' | 'punctuation';
+  rule: string;
+  excerpt: string;
+  weight: number;
+  suggestion: string;
+}
+
+export interface SlopGateReport {
+  score: number; // 0 (clean) to 100 (heavy slop)
+  threshold: number;
+  passed: boolean;
+  wordCount: number;
+  breakdown: {
+    cliche: number;
+    structuralCrutch: number;
+    filterHedge: number;
+    cadence: number;
+    punctuation: number;
+  };
+  violations: SlopViolation[];
+  redlineInstructions: string;
+}
+
+export interface CodexEntry {
+  id: string;
+  sourceNodeId: string;
+  kind: 'World' | 'Character' | 'Lore' | 'Item' | 'Faction' | 'Timeline';
+  name: string;
+  summary: string;
+}

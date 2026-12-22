@@ -1,0 +1,100 @@
+{
+  "id": "33-dnd-live-dm-table",
+  "name": "D&D Live Dungeon Master Table (Interactive)",
+  "category": "Scripts, Comics & TTRPG",
+  "difficulty": "Beginner",
+  "tagline": "Run a live interactive TTRPG campaign right inside Graphite: persistent World, Faction, Three-Clue Room, State Delta, and auto-absorbing Memory Bank wired into a Live DM Chat Architect.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "world",
+      "nodeType": "worldSetting",
+      "title": "Campaign Region",
+      "position": { "x": 40, "y": 40 },
+      "fields": {
+        "worldName": "Oakhaven Crossing & The Drowned Sluice",
+        "genre": "Grounded dark fantasy tabletop RPG (D&D 5e)",
+        "coreLaws": "Toll bridges lock at midnight. Magic leaves metallic taste and drains torchlight.",
+        "sensoryDetails": "Peat smoke, creaking millwheel, wet limestone, cold canal fog."
+      }
+    },
+    {
+      "id": "fac",
+      "nodeType": "faction",
+      "title": "Active Antagonist Faction",
+      "position": { "x": 40, "y": 340 },
+      "fields": {
+        "factionName": "The Pale Lanterns",
+        "goal": "Smuggle ossuary relics out of the flooded crypt before dawn.",
+        "resources": "Bribed ferrymen, oil bombs, river skiffs.",
+        "weakness": "Captain refuses to burn his own shipping ledger."
+      }
+    },
+    {
+      "id": "dnd",
+      "nodeType": "dndEncounter",
+      "title": "Current Dungeon Room",
+      "position": { "x": 40, "y": 640 },
+      "fields": {
+        "locationName": "Flooded Cistern Vault",
+        "system": "D&D 5e - Level 4 Party",
+        "threeClues": "1. Obvious: Chalk arrows on dry archstones.\n2. Social: Captured scout mentions the midnight toll bell.\n3. Hidden: Submerged wax seal bearing the tollmaster's crest.",
+        "threat": "Water rises 3ft every 2 rounds once the iron lever is pulled.",
+        "sensoryHook": "Cold black water laps over stone steps; chains clink beneath the arch."
+      }
+    },
+    {
+      "id": "state",
+      "nodeType": "timelineState",
+      "title": "Party HP, Loot & Secrets Tracker",
+      "position": { "x": 40, "y": 940 },
+      "fields": {
+        "sceneClock": "Session 01 - 23:15, Cistern Entrance",
+        "conditions": "Party at full HP; 2 torches remaining.",
+        "inventory": "Crowbar, grappling hook, confiscated Pale Lantern pass.",
+        "secretsState": "Tollmaster secretly funds the Pale Lanterns; party does not know yet."
+      }
+    },
+    {
+      "id": "mem",
+      "nodeType": "memoryBank",
+      "title": "Campaign Memory Bank",
+      "position": { "x": 420, "y": 80 },
+      "fields": {
+        "bankName": "Oakhaven Campaign Memory",
+        "autoAbsorb": true
+      }
+    },
+    {
+      "id": "dmchat",
+      "nodeType": "chatArchitect",
+      "title": "Live Dungeon Master Console",
+      "position": { "x": 460, "y": 340 },
+      "fields": {
+        "activeSkill": "dnd-session-master",
+        "autoSpawnNodes": true,
+        "learnMemory": true,
+        "showThinking": true
+      }
+    },
+    {
+      "id": "log",
+      "nodeType": "manuscriptStudio",
+      "title": "Live Campaign Session Log",
+      "position": { "x": 1040, "y": 340 },
+      "fields": {
+        "title": "Oakhaven Campaign - Session 01 Log",
+        "author": "Dungeon Master"
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e_world_dm", "source": "world", "sourceHandle": "out-canon", "target": "dmchat", "targetHandle": "in-canon", "portType": "CANON" },
+    { "id": "e_fac_dm", "source": "fac", "sourceHandle": "out-canon", "target": "dmchat", "targetHandle": "in-canon", "portType": "CANON" },
+    { "id": "e_dnd_dm", "source": "dnd", "sourceHandle": "out-beat", "target": "dmchat", "targetHandle": "in-beat", "portType": "BEAT" },
+    { "id": "e_state_dm", "source": "state", "sourceHandle": "out-canon", "target": "dmchat", "targetHandle": "in-canon", "portType": "CANON" },
+    { "id": "e_mem_dm_c", "source": "mem", "sourceHandle": "out-canon", "target": "dmchat", "targetHandle": "in-canon", "portType": "CANON" },
+    { "id": "e_mem_dm_v", "source": "mem", "sourceHandle": "out-voice", "target": "dmchat", "targetHandle": "in-voice", "portType": "VOICE" },
+    { "id": "e_dm_log", "source": "dmchat", "sourceHandle": "out-prose", "target": "log", "targetHandle": "in-prose", "portType": "PROSE" }
+  ]
+}

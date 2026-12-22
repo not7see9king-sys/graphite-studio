@@ -1,0 +1,101 @@
+export type RuntimeTarget = 'desktop' | 'web';
+
+export type AIProviderId =
+  | 'offline'
+  | 'ollama'
+  | 'nous-portal'
+  | 'openai'
+  | 'anthropic'
+  | 'gemini'
+  | 'github-models'
+  | 'openrouter'
+  | 'huggingface'
+  | 'openai-compatible'
+  | 'hermes-cli'
+  | 'claude-cli'
+  | 'codex-cli'
+  | 'opencode-cli';
+
+export type ReasoningEffort = 'low' | 'medium' | 'high' | 'xhigh';
+
+export interface StreamChunk {
+  delta: string;
+  done: boolean;
+  thinkingDelta?: string;
+  activity?: string;
+}
+
+export interface AIRequestPayload {
+  provider: Exclude<AIProviderId, 'offline'>;
+  baseUrl: string;
+  model: string;
+  systemPrompt: string;
+  userPrompt: string;
+  temperature: number;
+  effort?: ReasoningEffort;
+  maxTokens?: number;
+  apiKeyRef?: string;
+}
+
+export interface WebhookDispatchRequest {
+  url: string;
+  method: 'GET' | 'POST' | 'PUT';
+  headers: Record<string, string>;
+  body?: string;
+}
+
+export interface WebhookDispatchResponse {
+  status: number;
+  body: string;
+}
+
+export interface LocalEnvironmentInfo {
+  ollamaModels: string[];
+  nousModels: string[];
+  cliAvailable: {
+    hermes: boolean;
+    claude: boolean;
+    codex: boolean;
+    opencode: boolean;
+    gh: boolean;
+    llamaServer: boolean;
+  };
+  nousAuthenticated: boolean;
+  githubAuthenticated: boolean;
+  hermesMemoryAvailable: boolean;
+  agentBridgeUrl: string | null;
+}
+
+export interface PlatformAdapter {
+  readonly target: RuntimeTarget;
+
+  openProjectFolder(): Promise<string | null>;
+  readTextFile(projectRoot: string, relativePath: string): Promise<string>;
+  writeTextFile(projectRoot: string, relativePath: string, content: string): Promise<void>;
+  listProjectFiles(projectRoot: string, subDir?: string): Promise<string[]>;
+
+  streamCompletion(
+    payload: AIRequestPayload,
+    onChunk: (chunk: StreamChunk) => void,
+    signal?: AbortSignal
+  ): Promise<string>;
+
+  listProviderModels(provider: Exclude<AIProviderId, 'offline'>, baseUrl: string): Promise<string[]>;
+  detectLocalEnvironment(): Promise<LocalEnvironmentInfo>;
+  importGithubCliToken(): Promise<boolean>;
+  startOpenRouterOAuth(): Promise<boolean>;
+  startGoogleOAuth(clientId: string, clientSecret?: string): Promise<boolean>;
+  refreshGoogleAccessToken(): Promise<boolean>;
+  fetchWebPage(url: string): Promise<string>;
+  querySqliteReadonly(dbPath: string, sql: string): Promise<string>;
+  openBrowserWindow(url: string, title?: string): Promise<void>;
+  openExternalUrl(url: string): Promise<void>;
+
+  readHermesMemory(): Promise<{ userMd: string; memoryMd: string } | null>;
+  appendHermesMemory(target: 'user' | 'memory', entry: string): Promise<boolean>;
+
+  dispatchWebhook(request: WebhookDispatchRequest): Promise<WebhookDispatchResponse>;
+
+  getSecret(keyName: string): Promise<string | null>;
+  setSecret(keyName: string, value: string): Promise<void>;
+}

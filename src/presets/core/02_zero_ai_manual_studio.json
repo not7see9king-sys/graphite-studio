@@ -1,0 +1,130 @@
+{
+  "id": "02-zero-ai-manual-studio",
+  "name": "Zero-AI Pure Writing Desk",
+  "category": "Core & Anti-Slop",
+  "difficulty": "Beginner",
+  "tagline": "100% human-written workflow using Voice DNA metrics, Codex cards, Zero-AI Slop Gate, and Zen Editor.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "world",
+      "nodeType": "worldSetting",
+      "title": "Setting Card",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "fields": {
+        "worldName": "Your Setting",
+        "sensoryDetails": "List 3 tactile details before writing."
+      }
+    },
+    {
+      "id": "char",
+      "nodeType": "deepCharacter",
+      "title": "Lead Character",
+      "position": {
+        "x": 40,
+        "y": 340
+      },
+      "fields": {
+        "name": "Lead Name",
+        "role": "Protagonist",
+        "want": "One concrete scene goal"
+      }
+    },
+    {
+      "id": "voice",
+      "nodeType": "voiceDna",
+      "title": "Your Voice DNA Sample",
+      "position": {
+        "x": 40,
+        "y": 660
+      },
+      "fields": {
+        "sample": "Dusk emptied the canal bed. Mara put both hands on the lock wheel and leaned her hip into the iron. Rust flaked off under her palms. The gear did not turn. Up on the stone arch, a boot scraped gravel and stopped."
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Local Slop & Cadence Checker",
+      "position": {
+        "x": 460,
+        "y": 260
+      },
+      "fields": {
+        "threshold": 25,
+        "manualText": "Dusk emptied the canal bed. Mara put both hands on the lock wheel and leaned her hip into the iron. Rust flaked off under her palms. The gear did not turn. Up on the stone arch, a boot scraped gravel and stopped."
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Manual Manuscript Desk",
+      "position": {
+        "x": 860,
+        "y": 260
+      },
+      "fields": {
+        "title": "Draft 1 (100% Human)",
+        "manualDraft": "Dusk emptied the canal bed. Mara put both hands on the lock wheel and leaned her hip into the iron. Rust flaked off under her palms. The gear did not turn. Up on the stone arch, a boot scraped gravel and stopped."
+      }
+    },
+    {
+      "id": "mem",
+      "nodeType": "memoryBank",
+      "title": "Story Memory Bank",
+      "position": {
+        "x": 460,
+        "y": 620
+      },
+      "fields": {
+        "bankName": "Zero-AI Pure Writing Desk Memory",
+        "autoAbsorb": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_voice_out-voice_gate_in-voice",
+      "source": "voice",
+      "sourceHandle": "out-voice",
+      "target": "gate",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_gate_out-prose_ms_in-prose",
+      "source": "gate",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_world_out-canon_mem_in-canon",
+      "source": "world",
+      "sourceHandle": "out-canon",
+      "target": "mem",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_char_out-canon_mem_in-canon",
+      "source": "char",
+      "sourceHandle": "out-canon",
+      "target": "mem",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_gate_out-prose_mem_in-prose",
+      "source": "gate",
+      "sourceHandle": "out-prose",
+      "target": "mem",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}
