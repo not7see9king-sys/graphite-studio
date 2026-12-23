@@ -49,7 +49,7 @@ Click **Queue Graph** in the top bar. Watch the glow travel left-to-right across
 
 ---
 
-## Complete Node-by-Node Handbook (All 32 Nodes)
+## Complete Node-by-Node Handbook (All 35 Nodes)
 
 Every node below tells you:
 - **Purpose** (what problem it solves)
@@ -292,6 +292,31 @@ Use these when your writing touches live websites, email threads, Word docs, spr
 - **Where to place it:** Far right (after **Manuscript & Telemetry Studio** or **AI Chat Architect**).
 - **Connect it to:** Accepts `Prompt / Payload` (`PAYLOAD`); outputs `Response` (`PAYLOAD`). *Why:* Turns Graphite Studio into a publishing hub that can generate cover art, post drafts, or trigger automations in one click.
 - **Stone-Age Equivalent:** The courier service, printing press, illustrator's studio, and postal truck that carried your finished manuscript out into the world.
+
+#### 33. Work & Billable Timer (`workTracker`)
+- **Purpose:** Precision time and page ledger built for attorneys, editors, consultants, and freelancers. Starts at `00:00:00`, glows and pulses red while running (including along the screen edge if you scroll away), supports Pause/Resume, caps duration at your configured shift ceiling, and **permanently locks & AES-256-GCM encrypts** the time entry to your user identity the moment you Stop & Lock.
+- **Where to place it:** Right-middle beside **Manuscript Studio**, **Office Doc**, or **Legal Cross-Reference Auditor**.
+- **Connect it to:** Accepts `Work / Draft` (`PROSE`) to auto-count pages reviewed/created; outputs `Work Log` (`CANON`), `Billing Export` (`PAYLOAD`) -> **Invoice & Billing Generator** (`Work / Ledger Data`), and pushes entries directly to the **Calendar**.
+- **Stone-Age Equivalent:** A brass mechanical desk stopwatch beside a green leather time-docket book stamped with a waxed notary seal at the close of a shift.
+
+#### 34. Invoice & Billing Generator (`invoiceNode`)
+- **Purpose:** Turns logged hours, tenth-of-an-hour increments, and page counts into an itemised client invoice exportable as `.docx` or printable HTML/PDF. Remembers your Firm / Studio name, currency, tax rate, and payment terms automatically, and auto-increments your invoice numbering (`INV-2026-001` -> `INV-2026-002`) once you confirm your format.
+- **Where to place it:** Far right, wired directly downstream of **Work & Billable Timer** or **Spreadsheet / Financial Ledger**.
+- **Connect it to:** Accepts `Work / Ledger Data` (`PAYLOAD`) and `Client / Matter Info` (`CANON`); outputs `Invoice Document` (`PROSE`) and `Invoice Payload` (`PAYLOAD`).
+- **Stone-Age Equivalent:** Carbon-copy pre-numbered invoice pads filled out by hand with a fountain pen at the end of every month.
+
+#### 35. Multi-Platform Messaging Hub (`messagingHub`)
+- **Purpose:** Sends notifications, chapter status updates, client drafts, or alerts to **Slack**, **Discord**, **Telegram**, **WhatsApp Business**, **Twilio SMS**, **Microsoft Teams**, or **Signal Bridge** with a Safe Dry Run switch and Keychain-only secret references (raw API tokens are never stored in graph files).
+- **Where to place it:** Far right (after **Manuscript Studio**, **Email Client**, or **Invoice Generator**).
+- **Connect it to:** Accepts `Message Text` (`PROSE`), `Structured Payload` (`PAYLOAD`), and `Context / Recipients` (`CANON`); outputs `Delivery Receipt` (`PAYLOAD`).
+- **Stone-Age Equivalent:** The office switchboard, telegram runner, and fax machine sitting next to the outbox tray.
+
+---
+
+## Right-Click Favorites, Quick-Add & File Explorer Binder
+
+- **Right-click anywhere on the canvas** to open the smart context menu (it automatically stays inside window boundaries). Sticky Note sits at the top of Quick Add, and you can **star any node into Favorites** or pin it into your personal **Quick Add** list right from the category submenu.
+- **File Explorer Binder:** Open the left drawer -> **Explorer** tab to browse large local project folders lazily level-by-level, open chapters directly in Zen Editor, attach files as Canon locks, or click **Dolphin** to reveal any file in your desktop file manager.
 
 ---
 

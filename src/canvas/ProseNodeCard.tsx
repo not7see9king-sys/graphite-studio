@@ -1,10 +1,11 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import {
   AlertTriangle,
   BookmarkPlus,
   BookOpen,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -19,17 +20,28 @@ import {
   Globe,
   Lightbulb,
   Loader2,
+  Lock,
   Maximize2,
+  Pause,
   Pin,
   Play,
   Plus,
   ShieldAlert,
+  Square,
   Trash2,
   Upload,
   Zap,
 } from 'lucide-react';
 import { getPlatformAdapter, pickStudioFile } from '@/adapters';
 import type { AIProviderId } from '@/adapters/types';
+import {
+  encryptWorkRecordToUser,
+  formatTimerClock,
+  incrementInvoiceNumber,
+  loadInvoiceProfile,
+  saveInvoiceProfile,
+  saveShiftLimitMinutes,
+} from '@/engine/billingEngine';
 import { toIsoDate } from '@/engine/calendarEngine';
 import { buildDocxBytes } from '@/engine/docxExporter';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
@@ -163,6 +175,7 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
 
   const mode = useStudioStore((s) => s.mode);
   const isRunning = useStudioStore((s) => s.isRunning);
+  const accountSession = useStudioStore((s) => s.accountSession);
   const updateNodeField = useStudioStore((s) => s.updateNodeField);
   const updateNodeData = useStudioStore((s) => s.updateNodeData);
   const togglePinNode = useStudioStore((s) => s.togglePinNode);
@@ -186,10 +199,107 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
   const [calMonthOffset, setCalMonthOffset] = useState(0);
   const [calSelectedDate, setCalSelectedDate] = useState(() => toIsoDate(new Date()));
   const [calQuickTitle, setCalQuickTitle] = useState('');
-  const [workTimerStart, setWorkTimerStart] = useState<number | null>(null);
+  const [invoiceFormatConfirmed, setInvoiceFormatConfirmed] = useState(() => loadInvoiceProfile().formatConfirmed);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const draftFileInputRef = useRef<HTMLInputElement | null>(null);
   const sheetFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Work & Billable Timer state (stored on node fields so off-screen monitor & persistence stay synced)
+  const timerState = String(data.fields.timerState || 'idle') as 'idle' | 'running' | 'paused' | 'locked';
+  const elapsedSeconds = Math.max(0, Number(data.fields.elapsedSeconds || 0));
+  const shiftLimitMinutes = Math.max(15, Number(data.fields.shiftLimitMinutes || 480));
+  const shiftLimitSeconds = shiftLimitMinutes * 60;
+  const isTimerRunning = data.nodeType === 'workTracker' && timerState === 'running';
+  const isTimerLocked = data.nodeType === 'workTracker' && timerState === 'locked';
+
+  const stopAndLockWorkTimer = useCallback(
+    async (finalSeconds: number, hitShiftCap = false) => {
+      const cappedSeconds = Math.min(finalSeconds, shiftLimitSeconds);
+      const billedMins = Math.min(shiftLimitMinutes, Math.max(1, Math.round(cappedSeconds / 60)));
+      const lockedAt = new Date().toISOString();
+      const lockedBy = accountSession?.email || 'local-user@graphite.studio';
+      const { sealedCiphertext, digestHex } = await encryptWorkRecordToUser(
+        {
+          version: 1,
+          lockedBy,
+          lockedAt,
+          clientName: String(data.fields.clientName || data.title || 'Client Matter'),
+          secondsWorked: cappedSeconds,
+          minutesWorked: billedMins,
+          pagesReviewed: Math.max(0, Number(data.fields.pagesReviewed || 0)),
+          shiftLimitMinutes,
+          workSummary: String(data.fields.workSummary || ''),
+        },
+        lockedBy
+      );
+      updateNodeField(id, 'timerState', 'locked');
+      updateNodeField(id, 'elapsedSeconds', cappedSeconds);
+      updateNodeField(id, 'minutesWorked', billedMins);
+      updateNodeField(id, 'encryptedSeal', `${digestHex.slice(0, 16)}::${sealedCiphertext}`);
+      updateNodeField(id, 'lockedAt', lockedAt);
+      updateNodeField(id, 'lockedBy', lockedBy);
+      showToast(
+        hitShiftCap
+          ? `Shift limit (${shiftLimitMinutes}m) reached. Timer permanently locked & encrypted to ${lockedBy}.`
+          : `Timer stopped & permanently locked (${formatTimerClock(cappedSeconds)} -> ${billedMins}m). Encrypted to ${lockedBy}.`
+      );
+    },
+    [
+      accountSession?.email,
+      data.fields.clientName,
+      data.fields.pagesReviewed,
+      data.fields.workSummary,
+      data.title,
+      id,
+      shiftLimitMinutes,
+      shiftLimitSeconds,
+      showToast,
+      updateNodeField,
+    ]
+  );
+
+  // 1-second ticking live clock while Work Timer is running; enforces shift ceiling automatically
+  useEffect(() => {
+    if (!isTimerRunning) return;
+    const handle = window.setInterval(() => {
+      const stNode = useStudioStore.getState().nodes.find((n) => n.id === id);
+      if (!stNode || stNode.data.fields.timerState !== 'running') return;
+      const curSec = Math.max(0, Number(stNode.data.fields.elapsedSeconds || 0));
+      const limitMin = Math.max(15, Number(stNode.data.fields.shiftLimitMinutes || 480));
+      const nextSec = curSec + 1;
+      if (nextSec >= limitMin * 60) {
+        void stopAndLockWorkTimer(limitMin * 60, true);
+      } else {
+        updateNodeField(id, 'elapsedSeconds', nextSec);
+        if (nextSec % 60 === 0) {
+          updateNodeField(id, 'minutesWorked', Math.floor(nextSec / 60));
+        }
+      }
+    }, 1000);
+    return () => window.clearInterval(handle);
+  }, [id, isTimerRunning, stopAndLockWorkTimer, updateNodeField]);
+
+  const handleNodeFieldChange = (key: string, value: string | number | boolean) => {
+    if (data.nodeType === 'workTracker') {
+      if (isTimerLocked && (key === 'minutesWorked' || key === 'shiftLimitMinutes')) {
+        showToast('This work timer is permanently locked and cannot be altered.');
+        return;
+      }
+      if (key === 'shiftLimitMinutes') {
+        const savedCap = saveShiftLimitMinutes(Number(value));
+        updateNodeField(id, key, savedCap);
+        return;
+      }
+    }
+    if (data.nodeType === 'invoiceNode') {
+      if (key === 'issuerName') saveInvoiceProfile({ issuerName: String(value) });
+      else if (key === 'currency') saveInvoiceProfile({ currency: String(value) });
+      else if (key === 'taxRatePct') saveInvoiceProfile({ taxRatePct: Number(value) });
+      else if (key === 'dueDate') saveInvoiceProfile({ dueDate: String(value) });
+      else if (key === 'paymentNotes') saveInvoiceProfile({ paymentNotes: String(value) });
+    }
+    updateNodeField(id, key, value);
+  };
 
   const handleLoadDraftFileIntoNode = (file: File | undefined) => {
     if (!file) return;
@@ -293,8 +403,13 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
       data-node-id={id}
       data-node-type={data.nodeType}
       data-node-active={statusKey === 'running' ? 'true' : 'false'}
+      data-timer-active={isTimerRunning ? 'true' : 'false'}
       className={`w-[320px] rounded-xl border bg-slate-900 shadow-lg ${
-        selected ? 'ring-2 ring-sky-400/70 border-sky-400/60' : accent.border
+        isTimerRunning
+          ? 'border-rose-500 ring-2 ring-rose-500/70'
+          : selected
+          ? 'ring-2 ring-sky-400/70 border-sky-400/60'
+          : accent.border
       }`}
     >
       {/* Header */}
@@ -581,7 +696,7 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
                     <input
                       type="checkbox"
                       checked={Boolean(rawVal)}
-                      onChange={(e) => updateNodeField(id, field.key, e.target.checked)}
+                      onChange={(e) => handleNodeFieldChange(field.key, e.target.checked)}
                       className="rounded border-slate-700 bg-slate-950 text-sky-500"
                     />
                     <span>{field.label}</span>
@@ -630,7 +745,7 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
                       rows={3}
                       value={String(rawVal)}
                       placeholder={field.placeholder}
-                      onChange={(e) => updateNodeField(id, field.key, e.target.value)}
+                      onChange={(e) => handleNodeFieldChange(field.key, e.target.value)}
                       className="w-full resize-y rounded-md border border-slate-700/90 bg-slate-950 px-2 py-1.5 text-xs leading-relaxed text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
                     />
                   </div>
@@ -644,9 +759,10 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
                     </label>
                     <input
                       type="number"
+                      disabled={isTimerLocked && (field.key === 'minutesWorked' || field.key === 'shiftLimitMinutes')}
                       value={Number(rawVal)}
-                      onChange={(e) => updateNodeField(id, field.key, Number(e.target.value))}
-                      className="w-full rounded-md border border-slate-700/90 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
+                      onChange={(e) => handleNodeFieldChange(field.key, Number(e.target.value))}
+                      className="w-full rounded-md border border-slate-700/90 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 focus:border-sky-500 focus:outline-none disabled:opacity-55"
                     />
                   </div>
                 );
@@ -660,7 +776,7 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
                     type="text"
                     value={String(rawVal)}
                     placeholder={field.placeholder}
-                    onChange={(e) => updateNodeField(id, field.key, e.target.value)}
+                    onChange={(e) => handleNodeFieldChange(field.key, e.target.value)}
                     className="w-full rounded-md border border-slate-700/90 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
@@ -1068,35 +1184,155 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
             </button>
           )}
           {data.nodeType === 'workTracker' && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  if (workTimerStart === null) {
-                    setWorkTimerStart(Date.now());
-                    showToast('Billable timer started.');
-                  } else {
-                    const elapsedMin = Math.max(1, Math.round((Date.now() - workTimerStart) / 60000));
-                    const prevMin = Math.max(0, Number(data.fields.minutesWorked || 0));
-                    updateNodeField(id, 'minutesWorked', prevMin + elapsedMin);
-                    setWorkTimerStart(null);
-                    showToast(`Logged +${elapsedMin} min (total: ${prevMin + elapsedMin} min).`);
-                  }
-                }}
-                className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium ${
-                  workTimerStart !== null
-                    ? 'border-rose-500/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30'
-                    : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+            <div className="w-full space-y-2">
+              {/* Live Zero-Start Billable Clock + Shift Cap + Encryption Badge */}
+              <div
+                className={`flex items-center justify-between rounded-lg border px-2.5 py-2 ${
+                  isTimerRunning
+                    ? 'border-rose-500/70 bg-rose-950/50 text-rose-100'
+                    : timerState === 'paused'
+                    ? 'border-amber-500/50 bg-amber-950/35 text-amber-100'
+                    : isTimerLocked
+                    ? 'border-emerald-500/50 bg-emerald-950/35 text-emerald-100'
+                    : 'border-slate-700 bg-slate-900 text-slate-200'
                 }`}
               >
-                <Clock className="h-3.5 w-3.5" />
-                {workTimerStart !== null ? 'Stop & Log' : 'Start Timer'}
-              </button>
+                <div className="flex items-center gap-2">
+                  {isTimerLocked ? (
+                    <Lock className="h-4 w-4 text-emerald-400" />
+                  ) : (
+                    <Clock className={`h-4 w-4 ${isTimerRunning ? 'animate-pulse text-rose-400' : 'text-slate-400'}`} />
+                  )}
+                  <div>
+                    <div className="font-mono text-sm font-bold tabular-nums tracking-wider">
+                      {formatTimerClock(elapsedSeconds)}
+                    </div>
+                    <div className="text-[10px] opacity-80">
+                      {isTimerRunning
+                        ? `LIVE · Shift cap ${shiftLimitMinutes}m`
+                        : timerState === 'paused'
+                        ? `PAUSED · Shift cap ${shiftLimitMinutes}m`
+                        : isTimerLocked
+                        ? `LOCKED & ENCRYPTED (${String(data.fields.lockedBy || 'user')})`
+                        : `READY (00:00:00) · Shift cap ${shiftLimitMinutes}m`}
+                    </div>
+                  </div>
+                </div>
+                {isTimerLocked && (
+                  <span
+                    className="rounded border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[9px] text-emerald-200"
+                    title={String(data.fields.encryptedSeal || '')}
+                  >
+                    AES-256
+                  </span>
+                )}
+              </div>
+
+              {/* Start / Pause / Resume / Stop & Lock Controls */}
+              {!isTimerLocked ? (
+                <div className="flex items-center gap-1.5">
+                  {timerState === 'idle' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateNodeField(id, 'timerState', 'running');
+                        updateNodeField(id, 'elapsedSeconds', 0);
+                        showToast('Billable timer started. Node glows red while active.');
+                      }}
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-rose-500/50 bg-rose-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-rose-100 hover:bg-rose-500/30"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      Start Timer
+                    </button>
+                  )}
+
+                  {timerState === 'running' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateNodeField(id, 'timerState', 'paused');
+                          showToast(`Timer paused at ${formatTimerClock(elapsedSeconds)}.`);
+                        }}
+                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-amber-500/50 bg-amber-500/20 px-2 py-1.5 text-[11px] font-medium text-amber-100 hover:bg-amber-500/30"
+                      >
+                        <Pause className="h-3.5 w-3.5" />
+                        Pause
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void stopAndLockWorkTimer(elapsedSeconds, false)}
+                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-rose-500/60 bg-rose-600/30 px-2 py-1.5 text-[11px] font-semibold text-rose-100 hover:bg-rose-600/45"
+                      >
+                        <Square className="h-3 w-3 fill-current" />
+                        Stop &amp; Lock
+                      </button>
+                    </>
+                  )}
+
+                  {timerState === 'paused' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateNodeField(id, 'timerState', 'running');
+                          showToast('Timer resumed.');
+                        }}
+                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-500/50 bg-emerald-500/20 px-2 py-1.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/30"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                        Resume
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void stopAndLockWorkTimer(elapsedSeconds, false)}
+                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-rose-500/60 bg-rose-600/30 px-2 py-1.5 text-[11px] font-semibold text-rose-100 hover:bg-rose-600/45"
+                      >
+                        <Lock className="h-3 w-3" />
+                        Stop &amp; Lock
+                      </button>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const record = {
+                        clientName: String(data.fields.clientName || data.title || 'Client Matter'),
+                        lockedBy: String(data.fields.lockedBy || 'local-user'),
+                        lockedAt: String(data.fields.lockedAt || new Date().toISOString()),
+                        elapsedSeconds,
+                        minutesWorked: Number(data.fields.minutesWorked || 0),
+                        pagesReviewed: Number(data.fields.pagesReviewed || 0),
+                        shiftLimitMinutes,
+                        workSummary: String(data.fields.workSummary || ''),
+                        encryptedSeal: String(data.fields.encryptedSeal || ''),
+                      };
+                      const blob = new Blob([JSON.stringify(record, null, 2)], { type: 'application/json' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `sealed-time-entry-${Date.now()}.json`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                      showToast('Exported encrypted work record (.json).');
+                    }}
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export Sealed Record
+                  </button>
+                </div>
+              )}
+
+              {/* Push to Calendar */}
               <button
                 type="button"
                 onClick={() => {
                   const now = new Date();
-                  const mins = Math.max(1, Number(data.fields.minutesWorked || 0));
+                  const mins = Math.max(1, Number(data.fields.minutesWorked || Math.round(elapsedSeconds / 60)));
                   const pages = Math.max(0, Number(data.fields.pagesReviewed || 0));
                   const rate = Math.max(0, Number(data.fields.hourlyRate || 0));
                   const hrs = Math.ceil(mins / 6) / 10;
@@ -1112,63 +1348,113 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
                     startTime: startStr,
                     endTime: endStr,
                     category: 'writing',
-                    notes: `${summary} | ${mins} min (${hrs.toFixed(1)}h @ ${curr}${rate}/hr), ${pages} page(s).`,
+                    notes: `${summary} | ${mins} min (${hrs.toFixed(1)}h @ ${curr}${rate}/hr), ${pages} page(s).${
+                      data.fields.encryptedSeal ? ` | Seal: ${String(data.fields.encryptedSeal).slice(0, 16)}` : ''
+                    }`,
                     source: 'local',
                   });
                 }}
                 title="Upload logged work time, pages, and summary directly to the Studio Calendar"
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25"
+                className="flex w-full items-center justify-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25"
               >
                 <Calendar className="h-3.5 w-3.5" />
                 Push to Calendar
               </button>
-            </>
+            </div>
           )}
           {data.nodeType === 'invoiceNode' && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  const body = String(data.output || 'Run this node to generate the itemized invoice first.');
-                  const invNum = String(data.fields.invoiceNumber || 'INV-001');
-                  const bytes = buildDocxBytes(`Invoice ${invNum}`, String(data.fields.issuerName || ''), body);
-                  const blob = new Blob([bytes.slice().buffer as ArrayBuffer], {
-                    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                  });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = `${invNum.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.docx`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                  showToast(`Exported Invoice "${invNum}.docx".`);
-                }}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Export .docx
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const body = String(data.output || 'Run this node to generate the itemized invoice first.');
-                  const invNum = String(data.fields.invoiceNumber || 'INV-001');
-                  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${invNum}</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 24px;color:#111;line-height:1.6}pre{white-space:pre-wrap;font-family:inherit}</style></head><body><pre>${body.replace(/</g, '&lt;')}</pre></body></html>`;
-                  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = `${invNum.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                  showToast(`Exported printable invoice "${invNum}.html" (open & Print to PDF).`);
-                }}
-                className="inline-flex items-center justify-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Print HTML
-              </button>
-            </>
+            <div className="w-full space-y-2">
+              {/* Persistent Firm Profile + Auto-Incrementing Invoice Number Controls */}
+              <div className="flex items-center justify-between gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 px-2 py-1.5 text-[10px]">
+                <span className="truncate text-slate-300">
+                  {invoiceFormatConfirmed ? 'Format locked (auto-increments)' : 'Firm saved · Confirm # format'}
+                </span>
+                <div className="flex shrink-0 items-center gap-1">
+                  {!invoiceFormatConfirmed ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const curNum = String(data.fields.invoiceNumber || 'INV-2026-001');
+                        const nextSeq = incrementInvoiceNumber(curNum);
+                        saveInvoiceProfile({
+                          issuerName: String(data.fields.issuerName || ''),
+                          currency: String(data.fields.currency || '$'),
+                          taxRatePct: Number(data.fields.taxRatePct || 0),
+                          dueDate: String(data.fields.dueDate || 'Net 15'),
+                          paymentNotes: String(data.fields.paymentNotes || ''),
+                          invoiceFormat: nextSeq,
+                          formatConfirmed: true,
+                        });
+                        setInvoiceFormatConfirmed(true);
+                        showToast(`Confirmed invoice format "${curNum}". Next invoice will auto-assign "${nextSeq}".`);
+                      }}
+                      className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-1.5 py-0.5 font-semibold text-emerald-200 hover:bg-emerald-500/30"
+                    >
+                      <Check className="h-3 w-3" />
+                      Confirm Format
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const curNum = String(data.fields.invoiceNumber || 'INV-2026-001');
+                        const nextSeq = incrementInvoiceNumber(curNum);
+                        updateNodeField(id, 'invoiceNumber', nextSeq);
+                        saveInvoiceProfile({ invoiceFormat: incrementInvoiceNumber(nextSeq), formatConfirmed: true });
+                        showToast(`Advanced invoice number to ${nextSeq}.`);
+                      }}
+                      className="inline-flex items-center gap-1 rounded bg-sky-500/20 px-1.5 py-0.5 font-semibold text-sky-200 hover:bg-sky-500/30"
+                    >
+                      Next #
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const body = String(data.output || 'Run this node to generate the itemized invoice first.');
+                    const invNum = String(data.fields.invoiceNumber || 'INV-001');
+                    const bytes = buildDocxBytes(`Invoice ${invNum}`, String(data.fields.issuerName || ''), body);
+                    const blob = new Blob([bytes.slice().buffer as ArrayBuffer], {
+                      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${invNum.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.docx`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast(`Exported Invoice "${invNum}.docx".`);
+                  }}
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Export .docx
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const body = String(data.output || 'Run this node to generate the itemized invoice first.');
+                    const invNum = String(data.fields.invoiceNumber || 'INV-001');
+                    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${invNum}</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 24px;color:#111;line-height:1.6}pre{white-space:pre-wrap;font-family:inherit}</style></head><body><pre>${body.replace(/</g, '&lt;')}</pre></body></html>`;
+                    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${invNum.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast(`Exported printable invoice "${invNum}.html" (open & Print to PDF).`);
+                  }}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Print HTML
+                </button>
+              </div>
+            </div>
           )}
           {data.nodeType === 'messagingHub' && (
             <button

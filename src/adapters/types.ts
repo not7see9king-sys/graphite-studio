@@ -74,14 +74,24 @@ export interface PickedLocalFile {
   bytes: Uint8Array;
 }
 
+export interface DirectoryEntryInfo {
+  name: string;
+  relPath: string;
+  isDir: boolean;
+  size: number;
+}
+
 export interface PlatformAdapter {
   readonly target: RuntimeTarget;
 
   openProjectFolder(): Promise<string | null>;
   pickFile(options?: { title?: string; extensions?: string[] }): Promise<PickedLocalFile | null>;
+  saveFileAs(defaultFileName: string, content: string, startDir?: string | null): Promise<string | null>;
   readTextFile(projectRoot: string, relativePath: string): Promise<string>;
   writeTextFile(projectRoot: string, relativePath: string, content: string): Promise<void>;
   listProjectFiles(projectRoot: string, subDir?: string): Promise<string[]>;
+  listDirectoryEntries(projectRoot: string, subDir?: string): Promise<DirectoryEntryInfo[]>;
+  revealInFileManager(path: string): Promise<void>;
 
   streamCompletion(
     payload: AIRequestPayload,

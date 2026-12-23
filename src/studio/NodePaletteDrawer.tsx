@@ -2,8 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } fro
 import {
   BookOpen,
   Brain,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
   FilePlus,
   FileText,
+  Folder,
   FolderOpen,
   GripVertical,
   Plus,
@@ -15,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { getPlatformAdapter, pickStudioFile } from '@/adapters';
+import type { DirectoryEntryInfo } from '@/adapters/types';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
 import type { NodeCategory, NodeTypeId } from '@/engine/types';
 import { NODE_LIST } from '@/nodes/registry';
@@ -24,9 +29,16 @@ const CATEGORY_META: Array<{ id: NodeCategory; label: string; dot: string; descr
   { id: 'context', label: 'Context & Canon', dot: 'bg-emerald-400', description: 'Worlds, characters, lore, memory, drafts' },
   { id: 'craft', label: 'Craft & Structure', dot: 'bg-purple-400', description: 'Voice DNA, blacklists, beats, D&D, comics' },
   { id: 'execution', label: 'Execution & Audit', dot: 'bg-sky-400', description: 'Chat Architect, drafters, Slop Gate, Legal Audit' },
-  { id: 'office', label: 'Office, Notes, Calendar & Web', dot: 'bg-amber-400', description: 'Sticky Notes, Calendar, Google Workspace, Email, Web Browser, Word, Excel, SQLite' },
+  { id: 'office', label: 'Office, Notes, Calendar & Web', dot: 'bg-amber-400', description: 'Sticky Notes, Calendar, Billing, Invoices, Messaging, Google, Email, Web, Word, Excel, SQLite' },
   { id: 'output', label: 'Output & Bridges', dot: 'bg-slate-300', description: 'Manuscript Studio & webhooks' },
 ];
+
+function formatFileSize(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export function NodePaletteDrawer() {
   const projectRoot = useStudioStore((s) => s.projectRoot);
@@ -50,9 +62,11 @@ export function NodePaletteDrawer() {
   const [query, setQuery] = useState('');
   const importFileRef = useRef<HTMLInputElement | null>(null);
 
-  // Project Binder state
-  const [files, setFiles] = useState<string[]>([]);
-  const [loadingFiles, setLoadingFiles] = useState(false);
+  // File Explorer Binder state (lazy per-folder tree so 10,000-file folders stay instantaneous)
+  const [dirEntriesMap, setDirEntriesMap] = useState<Record<string, DirectoryEntryInfo[]>>({});
+  const [expandedDirs, setExpandedDirs] = useState<Record<string, boolean>>({});
+  const [loadingDir, setLoadingDir] = useState<string | null>(null);
+  const [binderFilter, setBinderFilter] = useState('');
   const [newChapterName, setNewChapterName] = useState('');
 
   const filteredByCategory = useMemo(() => {
@@ -70,35 +84,54 @@ export function NodePaletteDrawer() {
     }));
   }, [query]);
 
-  const refreshFiles = useCallback(async () => {
+  const loadDirectory = useCallback(
+    async (relDir: string) => {
+      if (!projectRoot) return;
+      setLoadingDir(relDir || '__root__');
+      try {
+        const entries = await getPlatformAdapter().listDirectoryEntries(projectRoot, relDir);
+        setDirEntriesMap((prev) => ({ ...prev, [relDir]: entries }));
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to read folder contents.');
+      } finally {
+        setLoadingDir(null);
+      }
+    },
+    [projectRoot, showToast]
+  );
+
+  const refreshRoot = useCallback(async () => {
     if (!projectRoot) {
-      setFiles([]);
+      setDirEntriesMap({});
+      setExpandedDirs({});
       return;
     }
-    setLoadingFiles(true);
-    try {
-      const list = await getPlatformAdapter().listProjectFiles(projectRoot);
-      setFiles(
-        list.filter((f) => /\.(md|txt|fountain|json)$/i.test(f)).sort((a, b) => a.localeCompare(b))
-      );
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to list project files.');
-    } finally {
-      setLoadingFiles(false);
-    }
-  }, [projectRoot, showToast]);
+    setExpandedDirs({});
+    setDirEntriesMap({});
+    await loadDirectory('');
+  }, [projectRoot, loadDirectory]);
 
   useEffect(() => {
-    if (tab === 'binder' && projectRoot) {
-      void refreshFiles();
+    if (tab === 'binder' && projectRoot && !dirEntriesMap['']) {
+      void loadDirectory('');
     }
-  }, [tab, projectRoot, refreshFiles]);
+  }, [tab, projectRoot, dirEntriesMap, loadDirectory]);
+
+  const toggleFolder = async (relPath: string) => {
+    const willOpen = !expandedDirs[relPath];
+    setExpandedDirs((prev) => ({ ...prev, [relPath]: willOpen }));
+    if (willOpen && !dirEntriesMap[relPath]) {
+      await loadDirectory(relPath);
+    }
+  };
 
   const handleLinkFolder = async () => {
     const folder = await getPlatformAdapter().openProjectFolder();
     if (folder) {
       setProjectRoot(folder);
-      showToast(`Project binder linked: ${folder} - scanning locally (Zero-AI)...`);
+      setDirEntriesMap({});
+      setExpandedDirs({});
+      showToast(`Project Explorer linked: ${folder} - scanning locally (Zero-AI)...`);
       void scanProjectFolder(folder);
     }
   };
@@ -120,17 +153,18 @@ export function NodePaletteDrawer() {
       if (!root) return;
       setProjectRoot(root);
     }
-    const rawName = newChapterName.trim() || `chapters/chapter-${String(files.length + 1).padStart(2, '0')}.md`;
+    const rootCount = (dirEntriesMap[''] ?? []).length;
+    const rawName = newChapterName.trim() || `chapters/chapter-${String(rootCount + 1).padStart(2, '0')}.md`;
     const relPath = /\.[a-z0-9]+$/i.test(rawName) ? rawName : `${rawName}.md`;
     const title = relPath.split('/').pop()?.replace(/\.[^.]+$/, '') || 'Chapter';
     try {
       await getPlatformAdapter().writeTextFile(root, relPath, `# ${title}\n\n`);
       setNewChapterName('');
       setActiveDocumentPath(relPath);
-      await refreshFiles();
-      showToast(`Created ${relPath} in Project Binder.`);
+      await refreshRoot();
+      showToast(`Created ${relPath} in Project Explorer.`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to create chapter.');
+      showToast(err instanceof Error ? err.message : 'Failed to create file.');
     }
   };
 
@@ -172,7 +206,7 @@ export function NodePaletteDrawer() {
 
   const handleSaveActiveToBinder = async () => {
     if (!projectRoot || !activeDocumentPath) {
-      showToast('Select or create a chapter in the Binder first.');
+      showToast('Select or create a file in the Explorer first.');
       return;
     }
     const msNode = nodes.find((n) => n.data.nodeType === 'manuscriptStudio');
@@ -185,9 +219,136 @@ export function NodePaletteDrawer() {
     }
   };
 
+  const handleRevealInFileManager = async (relPath?: string) => {
+    if (!projectRoot) return;
+    const fullTarget = relPath ? `${projectRoot.replace(/\/$/, '')}/${relPath}` : projectRoot;
+    try {
+      await getPlatformAdapter().revealInFileManager(fullTarget);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to open in file manager.');
+    }
+  };
+
   const handleDragStart = (event: DragEvent<HTMLButtonElement>, nodeType: NodeTypeId) => {
     event.dataTransfer.setData('application/prosegraph-node', nodeType);
     event.dataTransfer.effectAllowed = 'move';
+  };
+
+  const filterQ = binderFilter.trim().toLowerCase();
+  const rootEntries = dirEntriesMap[''] ?? [];
+
+  const renderTree = (parentRel: string, depth: number) => {
+    const items = dirEntriesMap[parentRel] ?? [];
+    const filtered = filterQ
+      ? items.filter((e) => e.isDir || e.name.toLowerCase().includes(filterQ) || e.relPath.toLowerCase().includes(filterQ))
+      : items;
+
+    return filtered.map((entry) => {
+      const indentPx = depth * 12;
+      if (entry.isDir) {
+        const isOpen = Boolean(expandedDirs[entry.relPath]);
+        const isBusy = loadingDir === entry.relPath;
+        return (
+          <div key={entry.relPath}>
+            <div
+              className="group flex items-center justify-between gap-1 rounded-md px-1.5 py-1 text-xs text-slate-200 hover:bg-slate-800/80"
+              style={{ paddingLeft: `${indentPx + 6}px` }}
+            >
+              <button
+                type="button"
+                onClick={() => void toggleFolder(entry.relPath)}
+                className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+              >
+                {isOpen ? (
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                )}
+                {isOpen ? (
+                  <FolderOpen className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                ) : (
+                  <Folder className="h-3.5 w-3.5 shrink-0 text-amber-400/80" />
+                )}
+                <span className="truncate font-medium" title={entry.relPath}>
+                  {entry.name}
+                </span>
+                {isBusy && <RefreshCw className="h-3 w-3 shrink-0 animate-spin text-sky-400" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRevealInFileManager(entry.relPath)}
+                title="Open folder in Dolphin / File Manager"
+                className="hidden rounded p-0.5 text-slate-400 hover:bg-slate-700 hover:text-sky-300 group-hover:inline-flex"
+              >
+                <ExternalLink className="h-3 w-3" />
+              </button>
+            </div>
+            {isOpen && <div>{renderTree(entry.relPath, depth + 1)}</div>}
+          </div>
+        );
+      }
+
+      const isActive = entry.relPath === activeDocumentPath;
+      const isTextLike = /\.(md|markdown|txt|fountain|json|csv|tsv|html|xml|yaml|yml)$/i.test(entry.name);
+      return (
+        <div
+          key={entry.relPath}
+          className={`group rounded-md px-1.5 py-1.5 text-xs transition-colors ${
+            isActive
+              ? 'border border-emerald-400/50 bg-emerald-500/10'
+              : 'hover:bg-slate-900/90'
+          }`}
+          style={{ paddingLeft: `${indentPx + 14}px` }}
+        >
+          <div className="flex items-center justify-between gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                if (isTextLike) void handleOpenInZen(entry.relPath);
+                else void handleRevealInFileManager(entry.relPath);
+              }}
+              className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+              title={entry.relPath}
+            >
+              <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-400/90" />
+              <span className="truncate text-slate-100">{entry.name}</span>
+            </button>
+            {entry.size ? (
+              <span className="shrink-0 font-mono text-[9px] text-slate-500">{formatFileSize(entry.size)}</span>
+            ) : null}
+          </div>
+          <div className="mt-1 hidden items-center gap-1 group-hover:flex">
+            {isTextLike && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void handleOpenInZen(entry.relPath)}
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-medium text-sky-200 hover:bg-sky-500/30"
+                >
+                  <BookOpen className="h-2.5 w-2.5" />
+                  Zen
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleAttachAsCanon(entry.relPath)}
+                  className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-200 hover:bg-slate-700"
+                >
+                  + Canon
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleRevealInFileManager(entry.relPath)}
+              title="Reveal in Dolphin / File Manager"
+              className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-700"
+            >
+              Dolphin
+            </button>
+          </div>
+        </div>
+      );
+    });
   };
 
   return (
@@ -195,10 +356,10 @@ export function NodePaletteDrawer() {
       <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-3">
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-            {tab === 'nodes' ? `Node Palette (${NODE_LIST.length})` : `Project Binder (${files.length})`}
+            {tab === 'nodes' ? `Node Palette (${NODE_LIST.length})` : 'File Explorer Binder'}
           </h2>
           <p className="text-[11px] text-slate-500">
-            {tab === 'nodes' ? 'Click or drag onto canvas' : 'Multi-chapter folder documents'}
+            {tab === 'nodes' ? 'Click or drag onto canvas' : 'Lazy folder tree + Dolphin integration'}
           </p>
         </div>
         <button
@@ -229,7 +390,7 @@ export function NodePaletteDrawer() {
             tab === 'binder' ? 'bg-emerald-500/20 text-emerald-200' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          Binder ({files.length})
+          Binder ({rootEntries.length})
         </button>
       </div>
 
@@ -330,7 +491,7 @@ export function NodePaletteDrawer() {
               <FolderOpen className="h-8 w-8 text-emerald-400/80" />
               <p className="mt-2 text-xs font-semibold text-slate-200">No Project Folder Linked</p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-                Link a local folder to organise chapters, scripts, and canon notes sharing one Graphite canvas.
+                Open any folder with Dolphin / native file picker to browse chapters, canon notes, and exhibits in a fast tree explorer.
               </p>
               <button
                 type="button"
@@ -338,24 +499,54 @@ export function NodePaletteDrawer() {
                 className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
               >
                 <FolderOpen className="h-3.5 w-3.5" />
-                Open Project Folder
+                Open Folder (Dolphin)
               </button>
             </div>
           ) : (
             <>
               <div className="space-y-2 border-b border-slate-800 p-3">
                 <div className="flex items-center justify-between gap-1 text-[10px] text-slate-400">
-                  <span className="truncate" title={projectRoot}>
+                  <span className="truncate font-mono" title={projectRoot}>
                     {projectRoot}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => void refreshFiles()}
-                    className="rounded p-1 hover:bg-slate-800 hover:text-slate-200"
-                    title="Refresh files"
-                  >
-                    <RefreshCw className={`h-3 w-3 ${loadingFiles ? 'animate-spin' : ''}`} />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleRevealInFileManager()}
+                      className="rounded p-1 hover:bg-slate-800 hover:text-sky-300"
+                      title="Open folder in Dolphin"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleLinkFolder()}
+                      className="rounded p-1 hover:bg-slate-800 hover:text-emerald-300"
+                      title="Switch project folder"
+                    >
+                      <FolderOpen className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void refreshRoot()}
+                      className="rounded p-1 hover:bg-slate-800 hover:text-slate-200"
+                      title="Refresh explorer"
+                    >
+                      <RefreshCw className={`h-3 w-3 ${loadingDir === '__root__' ? 'animate-spin' : ''}`} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Filter visible tree items */}
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2 top-1.5 h-3.5 w-3.5 text-slate-500" />
+                  <input
+                    type="text"
+                    value={binderFilter}
+                    onChange={(e) => setBinderFilter(e.target.value)}
+                    placeholder="Filter folder tree..."
+                    className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1 pl-7 pr-2.5 text-[11px] text-slate-100 placeholder:text-slate-500"
+                  />
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -367,15 +558,15 @@ export function NodePaletteDrawer() {
                       if (e.key === 'Enter') void handleCreateChapter();
                     }}
                     placeholder="chapters/ch-01.md"
-                    className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-100 placeholder:text-slate-500"
                   />
                   <button
                     type="button"
                     onClick={() => void handleCreateChapter()}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
-                    title="Create new chapter/document"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-500 px-2 py-1 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400"
+                    title="Create new file"
                   >
-                    <FilePlus className="h-3.5 w-3.5" />
+                    <FilePlus className="h-3 w-3" />
                     New
                   </button>
                 </div>
@@ -392,7 +583,7 @@ export function NodePaletteDrawer() {
                 )}
 
                 {/* Zero-AI Folder Learning Panel */}
-                <div className="rounded-lg border border-purple-500/30 bg-purple-950/25 p-2.5 text-[11px]">
+                <div className="rounded-lg border border-purple-500/30 bg-purple-950/25 p-2 text-[11px]">
                   <div className="flex items-center justify-between gap-1">
                     <span className="inline-flex items-center gap-1 font-semibold text-purple-200">
                       <Brain className="h-3.5 w-3.5 text-purple-400" />
@@ -404,19 +595,15 @@ export function NodePaletteDrawer() {
                       onClick={() => void scanProjectFolder()}
                       className="rounded border border-purple-500/40 bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-medium text-purple-200 hover:bg-purple-500/25 disabled:opacity-40"
                     >
-                      {folderScanning ? 'Scanning...' : 'Scan Folder'}
+                      {folderScanning ? 'Scanning...' : 'Scan'}
                     </button>
                   </div>
                   {folderReport ? (
-                    <div className="mt-1.5 space-y-1.5 text-[10px] text-slate-300">
+                    <div className="mt-1 space-y-1 text-[10px] text-slate-300">
                       <div>
-                        Scanned <strong>{folderReport.filesScanned}</strong> files (~{folderReport.totalWords.toLocaleString()} words) - Voice: <strong>{folderReport.voiceMetrics.rhythmProfile}</strong> ({folderReport.voiceMetrics.avgSentenceLength}w avg)
+                        <strong>{folderReport.filesScanned}</strong> files (~{folderReport.totalWords.toLocaleString()}w) ·{' '}
+                        <strong>{folderReport.voiceMetrics.rhythmProfile}</strong>
                       </div>
-                      {folderReport.topEntities.length > 0 && (
-                        <div className="line-clamp-2 text-slate-400">
-                          Entities: {folderReport.topEntities.slice(0, 6).map((e) => e.name).join(', ')}
-                        </div>
-                      )}
                       <button
                         type="button"
                         onClick={applyFolderLearningToCanvas}
@@ -428,55 +615,19 @@ export function NodePaletteDrawer() {
                     </div>
                   ) : (
                     <p className="mt-1 text-[10px] text-slate-400">
-                      Extracts Voice DNA, recurring entities, lore index, and slop habits locally with zero AI.
+                      Extracts Voice DNA, recurring entities &amp; canon locally with zero AI.
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="flex-1 space-y-1.5 overflow-y-auto p-3">
-                {files.length === 0 ? (
+              <div className="flex-1 overflow-y-auto p-2">
+                {rootEntries.length === 0 ? (
                   <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-center text-xs text-slate-400">
-                    No `.md`, `.txt`, or `.fountain` files yet. Create your first chapter above.
+                    {loadingDir === '__root__' ? 'Loading folder...' : 'Folder is empty. Create a file above.'}
                   </div>
                 ) : (
-                  files.map((relPath) => {
-                    const isActive = relPath === activeDocumentPath;
-                    return (
-                      <div
-                        key={relPath}
-                        className={`rounded-lg border p-2.5 text-xs ${
-                          isActive
-                            ? 'border-emerald-400/60 bg-emerald-500/10'
-                            : 'border-slate-800 bg-slate-900/75'
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5 font-medium text-slate-100">
-                          <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                          <span className="truncate" title={relPath}>
-                            {relPath}
-                          </span>
-                        </div>
-                        <div className="mt-2 flex gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => void handleOpenInZen(relPath)}
-                            className="inline-flex flex-1 items-center justify-center gap-1 rounded bg-sky-500/20 px-2 py-1 text-[10px] font-medium text-sky-200 hover:bg-sky-500/30"
-                          >
-                            <BookOpen className="h-3 w-3" />
-                            Zen Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleAttachAsCanon(relPath)}
-                            className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] text-slate-300 hover:bg-slate-700"
-                          >
-                            + Canon Node
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
+                  <div className="space-y-0.5">{renderTree('', 0)}</div>
                 )}
               </div>
             </>

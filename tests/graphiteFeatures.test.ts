@@ -654,4 +654,156 @@ describe('Graphite High-Leverage Features', () => {
     expect(betaPack?.betaExclusive).toBe(true);
     expect(betaPack?.stylePayload?.tokens.surfaceFinish).toBe('machined-graphite');
   });
+
+  it('hardens workTracker logged pages sum, messagingHub keychain-only secrets & Twilio form encoding, and billingEngine encryption/progression', async () => {
+    const { runDagPipeline } = await import('@/engine/dagRunner');
+    const {
+      encryptWorkRecordToUser,
+      incrementInvoiceNumber,
+      formatTimerClock,
+    } = await import('@/engine/billingEngine');
+    const adapter = new WebAdapter();
+    const offlineCfg = {
+      provider: 'offline' as const,
+      baseUrl: '',
+      model: '',
+      temperature: 0.7,
+      effort: 'medium' as const,
+      requestTimeoutSec: 180,
+      apiKeyRef: '',
+    };
+
+    // 1. workTracker sums loggedItems pages alongside pagesReviewed
+    const workNode = {
+      id: 'wt_test',
+      type: 'proseNode' as const,
+      position: { x: 0, y: 0 },
+      data: {
+        nodeType: 'workTracker' as const,
+        title: 'Attorney Billing',
+        fields: {
+          clientName: 'Sterling & Co',
+          hourlyRate: 300,
+          perPageRate: 15,
+          minutesWorked: 20,
+          pagesReviewed: 4,
+          timeLogJson: JSON.stringify([
+            { date: '2026-04-01', minutes: 40, pages: 6, description: 'Deposition review' },
+            { date: '2026-04-02', minutes: 12, pages: 3, description: 'Exhibit index' },
+          ]),
+          currency: '$',
+        },
+        status: 'idle' as const,
+      },
+    };
+    const workRun = await runDagPipeline({
+      nodes: [workNode],
+      edges: [],
+      mode: 'architect',
+      engineConfig: offlineCfg,
+      adapter,
+      forceRerun: true,
+    });
+    const workRes = workRun.get('wt_test');
+    // Total mins = 20 + 40 + 12 = 72m -> 1.2h @ $300 = $360.00; Total pages = 4 + 6 + 3 = 13p @ $15 = $195.00; Total = $555.00
+    expect(workRes?.metrics?.pages).toBe(13);
+    expect(workRes?.metrics?.minutes).toBe(72);
+    expect(workRes?.output).toContain('$555.00');
+
+    // 2. messagingHub rejects raw pasted secrets in authTokenRef and resolves strictly via adapter.getSecret
+    const rawSecretNode = {
+      id: 'msg_raw_secret',
+      type: 'proseNode' as const,
+      position: { x: 0, y: 0 },
+      data: {
+        nodeType: 'messagingHub' as const,
+        title: 'Slack Alert',
+        fields: {
+          platform: 'Slack Webhook',
+          endpointUrl: 'https://hooks.slack.com/services/T00/B00/XXX',
+          authTokenRef: 'xoxb-1234567890-raw-secret-token',
+          dryRun: false,
+          messageText: 'Hello',
+        },
+        status: 'idle' as const,
+      },
+    };
+    await expect(
+      runDagPipeline({
+        nodes: [rawSecretNode],
+        edges: [],
+        mode: 'architect',
+        engineConfig: offlineCfg,
+        adapter,
+        forceRerun: true,
+      })
+    ).rejects.toThrow(/Security Guard/i);
+
+    // 3. messagingHub resolves secret ref through adapter.getSecret & formats Twilio SMS as Basic Auth + x-www-form-urlencoded
+    const capturedRequests: Array<{ url: string; headers: Record<string, string>; body?: string }> = [];
+    const mockMsgAdapter = new WebAdapter();
+    mockMsgAdapter.getSecret = async (key: string) =>
+      key === 'twilio_sms_creds' ? 'AC123456:supersecret' : null;
+    mockMsgAdapter.dispatchWebhook = async (req) => {
+      capturedRequests.push({ url: req.url, headers: req.headers, body: req.body });
+      return { status: 201, body: '{"sid":"SM123"}' };
+    };
+    const twilioNode = {
+      id: 'msg_twilio',
+      type: 'proseNode' as const,
+      position: { x: 0, y: 0 },
+      data: {
+        nodeType: 'messagingHub' as const,
+        title: 'Twilio SMS',
+        fields: {
+          platform: 'Twilio SMS',
+          endpointUrl: 'https://api.twilio.com/2010-04-01/Accounts/AC123456/Messages.json',
+          authTokenRef: 'twilio_sms_creds',
+          recipientOrChannel: '+15551234567',
+          senderNumber: '+15559876543',
+          dryRun: false,
+          messageTemplate: 'Filing confirmed',
+        },
+        status: 'idle' as const,
+      },
+    };
+    const twilioRun = await runDagPipeline({
+      nodes: [twilioNode],
+      edges: [],
+      mode: 'architect',
+      engineConfig: offlineCfg,
+      adapter: mockMsgAdapter,
+      forceRerun: true,
+    });
+    const twilioRes = twilioRun.get('msg_twilio');
+    expect(twilioRes?.output).toContain('SENT via Twilio SMS');
+    expect(capturedRequests.length).toBe(1);
+    expect(capturedRequests[0].headers['Content-Type']).toBe('application/x-www-form-urlencoded');
+    expect(capturedRequests[0].headers.Authorization).toMatch(/^Basic /);
+    expect(capturedRequests[0].body).toContain('To=%2B15551234567');
+    expect(capturedRequests[0].body).toContain('From=%2B15559876543');
+    expect(capturedRequests[0].body).toContain('Body=Filing+confirmed');
+
+    // 4. billingEngine invoice auto-progression & AES-256-GCM user-bound timer encryption
+    expect(incrementInvoiceNumber('INV-2026-001')).toBe('INV-2026-002');
+    expect(incrementInvoiceNumber('LAW-0099')).toBe('LAW-0100');
+    expect(formatTimerClock(3665)).toBe('01:01:05');
+
+    const sealed = await encryptWorkRecordToUser(
+      {
+        version: 1,
+        lockedBy: 'counsel@firm.com',
+        lockedAt: '2026-12-23T18:00:00.000Z',
+        clientName: 'Sterling & Co',
+        secondsWorked: 1800,
+        minutesWorked: 30,
+        pagesReviewed: 6,
+        shiftLimitMinutes: 480,
+        workSummary: 'Contract review',
+      },
+      'counsel@firm.com'
+    );
+    expect(sealed.sealedCiphertext).toMatch(/^(AES256GCM:|SEALED:)/);
+    expect(sealed.digestHex.length).toBeGreaterThanOrEqual(8);
+  });
 });

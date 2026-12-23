@@ -5,7 +5,7 @@ compatibility_date = "2025-10-01"
 [vars]
 APP_ORIGIN = "https://sudobot.work"
 APP_URL = "https://sudobot.work/graphite/"
-GOOGLE_REDIRECT_URI = "https://api.sudobot.work/api/auth/google/callback"
+GOOGLE_REDIRECT_URI = "https://sudobot.work/api/auth/google/callback"
 
 # Create D1 database with: npx wrangler d1 create graphite-sudobot
 # Then paste the returned database_id below:

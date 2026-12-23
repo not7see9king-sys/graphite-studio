@@ -1,6 +1,7 @@
 import type {
   AIProviderId,
   AIRequestPayload,
+  DirectoryEntryInfo,
   LocalEnvironmentInfo,
   PickedLocalFile,
   PlatformAdapter,
@@ -20,8 +21,40 @@ export class WebAdapter implements PlatformAdapter {
   }
 
   async pickFile(): Promise<PickedLocalFile | null> {
-    // Web mode uses the component's <input type="file"> fallback so browsers allow user-gesture file selection
     return null;
+  }
+
+  async saveFileAs(defaultFileName: string, content: string): Promise<string | null> {
+    if (typeof window === 'undefined') return null;
+    // Use File System Access API Save Picker in Chromium browsers when available, else standard download
+    const picker = (window as unknown as {
+      showSaveFilePicker?: (opts: unknown) => Promise<{
+        name: string;
+        createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }>;
+      }>;
+    }).showSaveFilePicker;
+    if (typeof picker === 'function') {
+      try {
+        const handle = await picker({
+          suggestedName: defaultFileName,
+          types: [{ description: 'Graphite Project', accept: { 'application/json': ['.json'] } }],
+        });
+        const writable = await handle.createWritable();
+        await writable.write(content);
+        await writable.close();
+        return handle.name;
+      } catch {
+        return null;
+      }
+    }
+    const blob = new Blob([content], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = defaultFileName;
+    a.click();
+    URL.revokeObjectURL(url);
+    return defaultFileName;
   }
 
   async readTextFile(projectRoot: string, relativePath: string): Promise<string> {
@@ -47,6 +80,31 @@ export class WebAdapter implements PlatformAdapter {
       }
     }
     return files.sort();
+  }
+
+  async listDirectoryEntries(projectRoot: string, subDir?: string): Promise<DirectoryEntryInfo[]> {
+    const all = await this.listProjectFiles(projectRoot, subDir);
+    const basePrefix = subDir ? `${subDir.replace(/^\/|\/$/g, '')}/` : '';
+    const seenDirs = new Set<string>();
+    const entries: DirectoryEntryInfo[] = [];
+    for (const fullRel of all) {
+      const rest = basePrefix && fullRel.startsWith(basePrefix) ? fullRel.slice(basePrefix.length) : fullRel;
+      const slash = rest.indexOf('/');
+      if (slash >= 0) {
+        const dirName = rest.slice(0, slash);
+        if (!seenDirs.has(dirName)) {
+          seenDirs.add(dirName);
+          entries.push({ name: dirName, relPath: `${basePrefix}${dirName}`, isDir: true, size: 0 });
+        }
+      } else {
+        entries.push({ name: rest, relPath: `${basePrefix}${rest}`, isDir: false, size: 0 });
+      }
+    }
+    return entries.sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name));
+  }
+
+  async revealInFileManager(): Promise<void> {
+    // Desktop-only
   }
 
   async listProviderModels(provider: Exclude<AIProviderId, 'offline'>, baseUrl: string): Promise<string[]> {
@@ -301,7 +359,7 @@ export class WebAdapter implements PlatformAdapter {
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
     if (payload.provider === 'openrouter') {
       headers['HTTP-Referer'] = 'https://prosegraph.studio';
-      headers['X-Title'] = 'ProseGraph Studio';
+      headers['X-Title'] = 'Graphite Studio';
     }
     const bodyObj: Record<string, unknown> = {
       model: payload.model,

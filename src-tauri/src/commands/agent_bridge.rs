@@ -1,8 +1,11 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::fs;
+use std::io::Read;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
@@ -11,6 +14,62 @@ pub struct AgentBridgeState {
     pub snapshot: Mutex<Value>,
     pub pending: Mutex<HashMap<String, oneshot::Sender<Value>>>,
     pub oauth_code_tx: Mutex<Option<oneshot::Sender<String>>>,
+    pub auth_token: String,
+    pub token_path: Mutex<Option<PathBuf>>,
+}
+
+fn generate_random_hex_token() -> String {
+    let mut bytes = [0u8; 32];
+    let mut filled = false;
+    if let Ok(mut f) = fs::File::open("/dev/urandom") {
+        if f.read_exact(&mut bytes).is_ok() {
+            filled = true;
+        }
+    }
+    if !filled {
+        // Fallback mixing high-resolution clock + stack address + PID for non-Unix systems
+        let mut seed = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0x9e3779b97f4a7c15)
+            ^ ((std::process::id() as u64).rotate_left(17))
+            ^ ((&bytes as *const _ as usize) as u64);
+        for chunk in bytes.chunks_exact_mut(8) {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            chunk.copy_from_slice(&seed.to_le_bytes());
+        }
+    }
+    bytes.iter().map(|b| format!("{:02x}", b)).collect()
+}
+
+fn constant_time_eq(a: &str, b: &str) -> bool {
+    let ab = a.as_bytes();
+    let bb = b.as_bytes();
+    if ab.len() != bb.len() {
+        return false;
+    }
+    let mut diff: u8 = 0;
+    for (&x, &y) in ab.iter().zip(bb.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+fn persist_bridge_token(app: &AppHandle, token: &str) -> Option<PathBuf> {
+    let dir = app.path().app_config_dir().ok()?;
+    let _ = fs::create_dir_all(&dir);
+    let path = dir.join("bridge_token");
+    if fs::write(&path, format!("{}\n", token)).is_ok() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o600));
+        }
+        return Some(path);
+    }
+    None
 }
 
 impl AgentBridgeState {
@@ -24,6 +83,8 @@ impl AgentBridgeState {
             })),
             pending: Mutex::new(HashMap::new()),
             oauth_code_tx: Mutex::new(None),
+            auth_token: generate_random_hex_token(),
+            token_path: Mutex::new(None),
         }
     }
 
@@ -75,7 +136,7 @@ pub fn resolve_agent_bridge_response(
 fn http_json_response(status: &str, body: &Value) -> Vec<u8> {
     let json_str = serde_json::to_string_pretty(body).unwrap_or_else(|_| "{}".to_string());
     format!(
-        "HTTP/1.1 {}\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        "HTTP/1.1 {}\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
         status,
         json_str.len(),
         json_str
@@ -85,12 +146,26 @@ fn http_json_response(status: &str, body: &Value) -> Vec<u8> {
 
 fn http_html_response(status: &str, html: &str) -> Vec<u8> {
     format!(
-        "HTTP/1.1 {}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        "HTTP/1.1 {}\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
         status,
         html.len(),
         html
     )
     .into_bytes()
+}
+
+fn extract_bearer_token(headers_raw: &str) -> Option<String> {
+    for line in headers_raw.lines().skip(1) {
+        if let Some((k, v)) = line.split_once(':') {
+            if k.trim().eq_ignore_ascii_case("authorization") {
+                let val = v.trim();
+                if let Some(tok) = val.strip_prefix("Bearer ").or_else(|| val.strip_prefix("bearer ")) {
+                    return Some(tok.trim().to_string());
+                }
+            }
+        }
+    }
+    None
 }
 
 fn extract_query_param(path: &str, key: &str) -> Option<String> {
@@ -127,10 +202,16 @@ fn extract_query_param(path: &str, key: &str) -> Option<String> {
 }
 
 pub fn spawn_agent_bridge_server(app: AppHandle, state: Arc<AgentBridgeState>) {
+    if let Some(p) = persist_bridge_token(&app, &state.auth_token) {
+        if let Ok(mut guard) = state.token_path.lock() {
+            *guard = Some(p);
+        }
+    }
+
     tauri::async_runtime::spawn(async move {
         let listener = match TcpListener::bind("127.0.0.1:1429").await {
             Ok(l) => l,
-            Err(_) => return, // Port already bound by another instance
+            Err(_) => return,
         };
 
         loop {
@@ -158,10 +239,7 @@ pub fn spawn_agent_bridge_server(app: AppHandle, state: Arc<AgentBridgeState>) {
                     }
                     raw_bytes.extend_from_slice(&chunk[..n]);
                     if expected_total.is_none() {
-                        if let Some(pos) = raw_bytes
-                            .windows(4)
-                            .position(|w| w == b"\r\n\r\n")
-                        {
+                        if let Some(pos) = raw_bytes.windows(4).position(|w| w == b"\r\n\r\n") {
                             let header_str = String::from_utf8_lossy(&raw_bytes[..pos]);
                             let content_len = header_str
                                 .lines()
@@ -190,18 +268,13 @@ pub fn spawn_agent_bridge_server(app: AppHandle, state: Arc<AgentBridgeState>) {
                     return;
                 }
                 let raw = String::from_utf8_lossy(&raw_bytes);
-                let mut lines = raw.lines();
-                let first_line = lines.next().unwrap_or("");
+                let (headers_section, body_section) = raw.split_once("\r\n\r\n").unwrap_or((&raw, ""));
+                let first_line = headers_section.lines().next().unwrap_or("");
                 let mut parts = first_line.split_whitespace();
                 let method = parts.next().unwrap_or("GET");
                 let path = parts.next().unwrap_or("/");
 
-                if method == "OPTIONS" {
-                    let resp = http_json_response("200 OK", &json!({ "ok": true }));
-                    let _ = socket.write_all(&resp).await;
-                    return;
-                }
-
+                // Public health check (no sensitive state exposed)
                 if method == "GET" && (path == "/" || path == "/health") {
                     let resp = http_json_response(
                         "200 OK",
@@ -209,6 +282,7 @@ pub fn spawn_agent_bridge_server(app: AppHandle, state: Arc<AgentBridgeState>) {
                             "ok": true,
                             "app": "Graphite Studio",
                             "bridge": "127.0.0.1:1429",
+                            "auth": "Bearer token required for /state and /action",
                             "endpoints": ["GET /health", "GET /state", "POST /action"]
                         }),
                     );
@@ -216,9 +290,19 @@ pub fn spawn_agent_bridge_server(app: AppHandle, state: Arc<AgentBridgeState>) {
                     return;
                 }
 
+                // Public OAuth loopback callbacks (OpenRouter, Google Workspace, and Desktop sudobot.work Google Sign-In)
                 if method == "GET"
-                    && (path.starts_with("/oauth/openrouter") || path.starts_with("/oauth/google"))
+                    && (path.starts_with("/oauth/openrouter")
+                        || path.starts_with("/oauth/google")
+                        || path.starts_with("/oauth/sudobot"))
                 {
+                    if let Some(jwt) = extract_query_param(path, "auth_token") {
+                        let _ = app_clone.emit("sudobot-auth-token", json!({ "token": jwt }));
+                        let html = "<!doctype html><html><body style=\"font-family:system-ui,sans-serif;background:#0b1120;color:#e2e8f0;display:flex;align-items:center;justify-content:center;height:100vh;margin:0\"><div style=\"text-align:center;max-width:440px;padding:24px;border:1px solid #1e293b;border-radius:14px;background:#0f172a\"><h2 style=\"margin:0 0 8px;color:#38bdf8\">Signed in to Graphite Studio</h2><p style=\"margin:0;color:#94a3b8;font-size:14px\">Your Google account session has been delivered to Graphite Studio Desktop. You can close this tab now.</p></div></body></html>";
+                        let resp = http_html_response("200 OK", html);
+                        let _ = socket.write_all(&resp).await;
+                        return;
+                    }
                     let provider_label = if path.starts_with("/oauth/google") {
                         "Google Workspace"
                     } else {
@@ -247,6 +331,20 @@ pub fn spawn_agent_bridge_server(app: AppHandle, state: Arc<AgentBridgeState>) {
                     return;
                 }
 
+                // Require Bearer token authentication on /state and /action (zero wildcard CORS)
+                let provided = extract_bearer_token(headers_section).unwrap_or_default();
+                if !constant_time_eq(&provided, &state_clone.auth_token) {
+                    let resp = http_json_response(
+                        "401 Unauthorized",
+                        &json!({
+                            "ok": false,
+                            "error": "Missing or invalid Authorization: Bearer <token> header. Read token from <app_config_dir>/bridge_token."
+                        }),
+                    );
+                    let _ = socket.write_all(&resp).await;
+                    return;
+                }
+
                 if method == "GET" && path == "/state" {
                     let snap = state_clone
                         .snapshot
@@ -259,7 +357,7 @@ pub fn spawn_agent_bridge_server(app: AppHandle, state: Arc<AgentBridgeState>) {
                 }
 
                 if method == "POST" && path == "/action" {
-                    let body_str = raw.split("\r\n\r\n").nth(1).unwrap_or("").trim();
+                    let body_str = body_section.trim();
                     let parsed: Result<ActionRequest, _> = serde_json::from_str(body_str);
                     match parsed {
                         Err(e) => {

@@ -1,6 +1,6 @@
 {
-  "name": "prosegraph-studio",
-  "version": "0.1.0",
+  "name": "graphite-studio",
+  "version": "0.9.0-beta",
   "private": true,
   "type": "module",
   "scripts": {

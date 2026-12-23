@@ -88,7 +88,7 @@ export function topologicalSort(nodes: StudioNode[], edges: StudioEdge[]): strin
   }
 
   if (order.length !== nodes.length) {
-    throw new Error('Cycle detected in ProseGraph pipeline. Disconnect circular wires before running.');
+    throw new Error('Cycle detected in Graphite Studio pipeline. Disconnect circular wires before running.');
   }
   return order;
 }
@@ -1123,14 +1123,11 @@ async function executeSingleNode(ctx: {
     const hourlyRate = Math.max(0, Number(f.hourlyRate || 0));
     const perPageRate = Math.max(0, Number(f.perPageRate || 0));
     const minutes = Math.max(0, Number(f.minutesWorked || 0));
-    // Standard legal 0.1-hour (6-minute) billing increments
-    const billableHours = Math.ceil(minutes / 6) / 10;
 
     const incomingProse = (incoming['in-prose'] ?? []).join('\n\n');
     const incomingCanon = (incoming['in-canon'] ?? []).join('\n\n');
     const wiredWords = countWords(`${incomingProse}\n${incomingCanon}`);
     const autoPages = wiredWords > 0 ? Math.max(1, Math.ceil(wiredWords / 250)) : 0;
-    const pages = Math.max(autoPages, Math.max(0, Number(f.pagesReviewed || 0)));
 
     let loggedItems: Array<{ date: string; minutes: number; pages: number; description: string }> = [];
     try {
@@ -1139,13 +1136,18 @@ async function executeSingleNode(ctx: {
     } catch {
       loggedItems = [];
     }
-    const loggedMinutes = loggedItems.reduce((acc, it) => acc + (Number(it.minutes) || 0), 0);
+    const loggedMinutes = loggedItems.reduce((acc, it) => acc + Math.max(0, Number(it.minutes) || 0), 0);
+    const loggedPages = loggedItems.reduce((acc, it) => acc + Math.max(0, Number(it.pages) || 0), 0);
+    const pages = Math.max(autoPages, Math.max(0, Number(f.pagesReviewed || 0))) + loggedPages;
     const totalMinutes = minutes + loggedMinutes;
+    // Standard legal 0.1-hour (6-minute) billing increments
     const totalHours = Math.ceil(totalMinutes / 6) / 10;
     const timeAmount = Number((totalHours * hourlyRate).toFixed(2));
     const pageAmount = Number((pages * perPageRate).toFixed(2));
     const grandTotal = Number((timeAmount + pageAmount).toFixed(2));
     const workSummary = String(f.workSummary || 'Document drafting, review, and analysis').trim();
+    const timerState = String(f.timerState || 'idle');
+    const encryptedSeal = String(f.encryptedSeal || '');
 
     const payload = {
       kind: 'graphite-work-ledger',
@@ -1177,6 +1179,7 @@ async function executeSingleNode(ctx: {
       `Time Logged: ${totalMinutes} min (${totalHours.toFixed(1)} billable hrs @ ${currency}${hourlyRate}/hr = ${currency}${timeAmount.toFixed(2)})`,
       `Pages Reviewed / Created: ${pages} (~${wiredWords.toLocaleString()} wired words)${perPageRate > 0 ? ` @ ${currency}${perPageRate}/pg = ${currency}${pageAmount.toFixed(2)}` : ''}`,
       `Work Performed: ${workSummary}`,
+      `Timer Status: ${timerState.toUpperCase()}${encryptedSeal ? ` (Encrypted Audit Seal: ${encryptedSeal.slice(0, 16)}...)` : ''}`,
       `Estimated Billable Total: ${currency}${grandTotal.toFixed(2)}`,
     ].join('\n');
 
@@ -1293,7 +1296,8 @@ async function executeSingleNode(ctx: {
     const platform = String(f.platform || 'Discord Webhook');
     const url = String(f.endpointUrl || '').trim();
     const channel = String(f.recipientOrChannel || '#general').trim();
-    const token = String(f.authTokenRef || '').trim();
+    const fromNumber = String(f.senderNumber || '').trim();
+    const tokenRef = String(f.authTokenRef || '').trim();
     const dryRun = Boolean(f.dryRun);
     const wiredText = [
       ...(incoming['in-prose'] ?? []),
@@ -1308,36 +1312,65 @@ async function executeSingleNode(ctx: {
       ? template.replaceAll('{{INPUT}}', wiredText || '(no upstream content wired)')
       : `${template}${wiredText ? `\n\n${wiredText}` : ''}`;
 
-    // Build platform-appropriate JSON body
-    let bodyObj: Record<string, unknown> = { content: messageText };
-    if (platform.startsWith('Slack') || platform.startsWith('Microsoft Teams')) {
-      bodyObj = { text: messageText, channel };
-    } else if (platform.startsWith('Telegram')) {
-      bodyObj = { chat_id: channel, text: messageText };
-    } else if (platform.startsWith('WhatsApp')) {
-      bodyObj = { messaging_product: 'whatsapp', to: channel, type: 'text', text: { body: messageText } };
-    } else if (platform.startsWith('Signal')) {
-      bodyObj = { message: messageText, recipients: [channel] };
-    } else if (platform.startsWith('Matrix')) {
-      bodyObj = { msgtype: 'm.text', body: messageText };
-    } else if (platform.startsWith('Twilio')) {
-      bodyObj = { To: channel, Body: messageText };
+    // SECURITY: Never read raw tokens from node fields; only resolve secret key references via adapter.getSecret()
+    const looksLikeRawSecret =
+      /^(?:Bearer\s+|sk-|xox[bpa]-|ghp_|EAA|AC[0-9a-f]{32}:|\d{8,}:[A-Za-z0-9_-]{20,})/i.test(tokenRef) ||
+      tokenRef.length > 64;
+    if (looksLikeRawSecret) {
+      throw new Error(
+        'Security Guard: Do not paste raw API tokens into the Messaging Hub node field. Store the token in Engine Secrets under a short key name (e.g. "slack_bot_token" or "twilio_credentials") and enter only that key name here.'
+      );
     }
+    const resolvedSecret = tokenRef ? (await adapter.getSecret(tokenRef))?.trim() || '' : '';
 
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (token) headers.Authorization = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
-    const bodyJson = JSON.stringify(bodyObj, null, 2);
+    // Build platform-appropriate body & headers (Twilio uses Basic Auth + application/x-www-form-urlencoded)
+    const isTwilio = platform.startsWith('Twilio');
+    const headers: Record<string, string> = {};
+    let bodyPayload = '';
+
+    if (isTwilio) {
+      headers['Content-Type'] = 'application/x-www-form-urlencoded';
+      if (resolvedSecret) {
+        const b64 = typeof btoa === 'function' ? btoa(resolvedSecret) : Buffer.from(resolvedSecret).toString('base64');
+        headers.Authorization = `Basic ${b64}`;
+      }
+      const params = new URLSearchParams();
+      params.set('To', channel);
+      if (fromNumber) params.set('From', fromNumber);
+      params.set('Body', messageText);
+      bodyPayload = params.toString();
+    } else {
+      headers['Content-Type'] = 'application/json';
+      if (resolvedSecret) {
+        headers.Authorization = resolvedSecret.startsWith('Bearer ') ? resolvedSecret : `Bearer ${resolvedSecret}`;
+      }
+      let bodyObj: Record<string, unknown> = { content: messageText };
+      if (platform.startsWith('Slack') || platform.startsWith('Microsoft Teams')) {
+        bodyObj = { text: messageText, channel };
+      } else if (platform.startsWith('Telegram')) {
+        bodyObj = { chat_id: channel, text: messageText };
+      } else if (platform.startsWith('WhatsApp')) {
+        bodyObj = { messaging_product: 'whatsapp', to: channel, type: 'text', text: { body: messageText } };
+      } else if (platform.startsWith('Signal')) {
+        bodyObj = { message: messageText, recipients: [channel] };
+      } else if (platform.startsWith('Matrix')) {
+        bodyObj = { msgtype: 'm.text', body: messageText };
+      }
+      bodyPayload = JSON.stringify(bodyObj, null, 2);
+    }
 
     if (dryRun || !url) {
       const preview = [
         `[MESSAGING DRY RUN - ${platform}]`,
         `Target: ${url || '(set Webhook / Bot API URL)'} | Channel: ${channel}`,
-        `Payload:\n${bodyJson}`,
+        `Secret Ref: ${tokenRef || '(none)'} -> ${resolvedSecret ? 'Resolved via OS Keyring/Secrets' : 'Not set'}`,
+        `Content-Type: ${headers['Content-Type']}`,
+        `Payload:\n${bodyPayload}`,
       ].join('\n');
       return {
         primary: preview,
         secondary: messageText,
-        metrics: { platform, dryRun: true, chars: messageText.length },
+        metrics: { platform, dryRun: true, chars: messageText.length, secretResolved: Boolean(resolvedSecret) },
       };
     }
 
@@ -1345,7 +1378,7 @@ async function executeSingleNode(ctx: {
       url,
       method: 'POST',
       headers,
-      body: bodyJson,
+      body: bodyPayload,
     });
     return {
       primary: `SENT via ${platform} -> HTTP ${res.status}\n${res.body.slice(0, 600)}`,

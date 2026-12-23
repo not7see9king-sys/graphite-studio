@@ -1,8 +1,8 @@
 [package]
 name = "prosegraph-studio"
-version = "0.1.0"
-description = "ComfyUI-inspired desktop-first node studio for creative writing, worldbuilding, TTRPG, comics, and publishing"
-authors = ["ProseGraph Studio"]
+version = "0.9.0-beta"
+description = "Graphite Studio - local-first node studio for creative writing, worldbuilding, TTRPG, comics, legal/business review, and publishing"
+authors = ["Graphite Studio"]
 edition = "2021"
 
 [lib]

@@ -14,8 +14,8 @@ import {
 } from 'lucide-react';
 import { getPlatformAdapter } from '@/adapters';
 import {
-  createStripeCheckoutUrl,
   createStripePortalUrl,
+  fetchAuthMe,
   getDefaultApiBaseUrl,
   PLAN_CATALOG,
   saveApiBaseUrl,
@@ -37,6 +37,8 @@ export function AccountBillingModal() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [manualToken, setManualToken] = useState('');
+  const [showTokenBox, setShowTokenBox] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const adapter = getPlatformAdapter();
@@ -69,29 +71,36 @@ export function AccountBillingModal() {
 
   const handleGoogleSignIn = async () => {
     saveApiBaseUrl(apiBaseUrl);
-    const url = `${apiBaseUrl.replace(/\/$/, '')}/api/auth/google?redirect=${encodeURIComponent('https://sudobot.work/')}`;
+    const isDesktop = adapter.target === 'desktop';
+    const base = apiBaseUrl.replace(/\/$/, '');
+    const url = isDesktop
+      ? `${base}/api/auth/google?target=desktop`
+      : `${base}/api/auth/google?redirect=${encodeURIComponent(window.location.origin + window.location.pathname)}`;
     await adapter.openExternalUrl(url);
-    showToast('Opened Google Sign-In for sudobot.work.');
+    showToast(
+      isDesktop
+        ? 'Opened Google Sign-In in your browser - Desktop will receive the session automatically via local callback.'
+        : 'Opened Google Sign-In for sudobot.work.'
+    );
   };
 
-  const handleCheckout = async (planId: PlanTier) => {
-    if (planId === 'free') return;
+  const handleCompleteWithToken = async () => {
+    const cleaned = manualToken.trim().replace(/^#?auth_token=/, '');
+    if (!cleaned) {
+      showToast('Paste the sign-in completion token first.');
+      return;
+    }
     setBusy(true);
     saveApiBaseUrl(apiBaseUrl);
     try {
-      const checkoutUrl = await createStripeCheckoutUrl({
-        apiBaseUrl,
-        token: accountSession?.token,
-        planId,
-      });
-      await adapter.openExternalUrl(checkoutUrl);
-      showToast('Opened Stripe Checkout in your browser.');
+      const session = await fetchAuthMe(apiBaseUrl, cleaned);
+      setAccountSession(session);
+      setManualToken('');
+      setShowTokenBox(false);
+      showToast(`Signed in as ${session.email} (${session.plan}).`);
+      setTab('plans');
     } catch (err) {
-      showToast(
-        err instanceof Error
-          ? `${err.message} (Deploy backend/sudobot-api to ${apiBaseUrl} with your STRIPE_SECRET_KEY.)`
-          : 'Stripe Checkout unavailable.'
-      );
+      showToast(err instanceof Error ? err.message : 'Unable to verify sign-in token.');
     } finally {
       setBusy(false);
     }
@@ -239,6 +248,37 @@ export function AccountBillingModal() {
                     <Globe className="h-4 w-4 text-sky-400" />
                     Continue with Google
                   </button>
+
+                  {adapter.target === 'desktop' && (
+                    <div className="space-y-1.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setShowTokenBox((v) => !v)}
+                        className="text-[11px] text-sky-400 hover:text-sky-300"
+                      >
+                        {showTokenBox ? 'Hide manual token completion' : 'Browser did not redirect back? Paste sign-in token'}
+                      </button>
+                      {showTokenBox && (
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            value={manualToken}
+                            onChange={(e) => setManualToken(e.target.value)}
+                            placeholder="Paste token from browser..."
+                            className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-[11px] text-slate-100"
+                          />
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleCompleteWithToken()}
+                            className="rounded-lg bg-emerald-500 px-2.5 py-1.5 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                          >
+                            Verify
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div className="flex items-center gap-2 text-[10px] uppercase text-slate-500">
                     <div className="h-px flex-1 bg-slate-800" />

@@ -8,6 +8,11 @@ import {
   type AccountSession,
 } from '@/engine/accountBilling';
 import {
+  allocateNextInvoiceNumber,
+  loadInvoiceProfile,
+  loadShiftLimitMinutes,
+} from '@/engine/billingEngine';
+import {
   loadCalendarEvents,
   loadCalendarSyncMeta,
   parseIcsCalendar,
@@ -153,6 +158,7 @@ interface StudioState {
   scanProjectFolder: (folderOverride?: string) => Promise<FolderLearningReport | null>;
   applyFolderLearningToCanvas: () => void;
   setProjectRoot: (root: string | null) => void;
+  setProjectTitle: (title: string) => void;
   setActiveDocumentPath: (path: string | null) => void;
   setEngineConfig: (patch: Partial<GlobalEngineConfig>) => void;
   showToast: (msg: string | null) => void;
@@ -545,6 +551,11 @@ export const useStudioStore = create<StudioState>()(
       get().showToast(`Placed & saved Zero-AI Memory Bank and Voice DNA from folder scan.`);
     },
     setProjectRoot: (root) => set((s) => { s.projectRoot = root; }),
+    setProjectTitle: (title) =>
+      set((s) => {
+        const cleaned = title.trim();
+        s.projectTitle = cleaned || 'Untitled Graph';
+      }),
     setActiveDocumentPath: (path) => set((s) => { s.activeDocumentPath = path; }),
     setEngineConfig: (patch) =>
       set((s) => {
@@ -958,6 +969,27 @@ export const useStudioStore = create<StudioState>()(
         });
         if (s.historyPast.length > 40) s.historyPast.shift();
         s.historyFuture = [];
+        const extraFields: Record<string, string | number | boolean> = {};
+        if (nodeType === 'invoiceNode') {
+          const prof = loadInvoiceProfile();
+          extraFields.issuerName = prof.issuerName;
+          extraFields.currency = prof.currency;
+          extraFields.taxRatePct = prof.taxRatePct;
+          extraFields.dueDate = prof.dueDate;
+          extraFields.paymentNotes = prof.paymentNotes;
+          extraFields.invoiceNumber = allocateNextInvoiceNumber();
+        } else if (nodeType === 'workTracker') {
+          extraFields.minutesWorked = 0;
+          extraFields.pagesReviewed = 0;
+          extraFields.shiftLimitMinutes = loadShiftLimitMinutes();
+          extraFields.timerState = 'idle';
+          extraFields.elapsedSeconds = 0;
+          extraFields.encryptedSeal = '';
+          extraFields.lockedAt = '';
+          extraFields.lockedBy = '';
+        } else if (nodeType === 'chatArchitect') {
+          extraFields.showThinking = true;
+        }
         const createdNode: StudioNode = {
           id,
           type: 'proseNode',
@@ -967,7 +999,7 @@ export const useStudioStore = create<StudioState>()(
             title: def.label,
             fields: {
               ...def.defaultFields,
-              ...(nodeType === 'chatArchitect' ? { showThinking: true } : {}),
+              ...extraFields,
             },
             status: 'idle',
             chatMessages:

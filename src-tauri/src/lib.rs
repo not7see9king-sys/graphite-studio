@@ -20,7 +20,9 @@ pub fn run() {
             commands::project_fs::read_text_file,
             commands::project_fs::read_file_bytes,
             commands::project_fs::write_text_file,
+            commands::project_fs::write_absolute_file,
             commands::project_fs::list_project_files,
+            commands::project_fs::list_directory_entries,
             commands::ai_proxy::stream_ai_completion,
             commands::webhook_bridge::dispatch_webhook,
             commands::secrets::get_secret,
@@ -38,9 +40,13 @@ pub fn run() {
             commands::local_bridges::read_hermes_memory,
             commands::local_bridges::append_hermes_memory,
             commands::local_bridges::list_system_fonts,
+            commands::local_bridges::pick_native_folder,
+            commands::local_bridges::pick_native_file,
+            commands::local_bridges::save_native_file,
+            commands::local_bridges::reveal_in_file_manager,
             commands::agent_bridge::sync_agent_bridge_state,
             commands::agent_bridge::resolve_agent_bridge_response,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running ProseGraph Studio");
+        .expect("error while running Graphite Studio");
 }

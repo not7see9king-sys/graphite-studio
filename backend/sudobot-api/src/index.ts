@@ -85,13 +85,26 @@ function jsonResp(data: unknown, status = 200, origin = '*'): Response {
   });
 }
 
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 async function verifyStripeWebhook(rawBody: string, sigHeader: string, secret: string): Promise<boolean> {
   const parts = Object.fromEntries(sigHeader.split(',').map((kv) => kv.split('=')));
   if (!parts.t || !parts.v1) return false;
+  const ts = Number(parts.t);
+  const nowSec = Math.floor(Date.now() / 1000);
+  // Reject webhooks older/newer than 5 minutes (replay attack protection)
+  if (!Number.isFinite(ts) || Math.abs(nowSec - ts) > 300) return false;
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`${parts.t}.${rawBody}`));
   const hex = Array.from(new Uint8Array(mac)).map((b) => b.toString(16).padStart(2, '0')).join('');
-  return hex === parts.v1;
+  return constantTimeEqual(hex, parts.v1);
 }
 
 export default {
@@ -136,18 +149,49 @@ export default {
       return jsonResp({ token, user: { id: row.id, email: row.email, name: row.name, plan: row.plan } }, 200, origin);
     }
 
-    // --- GOOGLE OAUTH REDIRECT ---
+    // --- CURRENT AUTHENTICATED USER ---
+    if (request.method === 'GET' && url.pathname === '/api/auth/me') {
+      const authHeader = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+      const claims = authHeader ? await verifyJwt(authHeader, env.JWT_SECRET) : null;
+      if (!claims?.sub) {
+        return jsonResp({ error: 'Invalid or expired session token.' }, 401, origin);
+      }
+      const row = await env.DB.prepare('SELECT id, email, name, plan, google_sub FROM users WHERE id = ?')
+        .bind(String(claims.sub))
+        .first<{ id: string; email: string; name: string; plan: string; google_sub: string | null }>();
+      if (!row) {
+        return jsonResp({ error: 'User not found.' }, 404, origin);
+      }
+      return jsonResp(
+        {
+          user: {
+            id: row.id,
+            email: row.email,
+            name: row.name,
+            plan: row.plan,
+            provider: row.google_sub ? 'google' : 'email',
+          },
+        },
+        200,
+        origin
+      );
+    }
+
+    // --- GOOGLE OAUTH REDIRECT (Supports Web & Desktop Loopback) ---
     if (request.method === 'GET' && url.pathname === '/api/auth/google') {
+      const target = url.searchParams.get('target') === 'desktop' ? 'desktop' : 'web';
       const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
       authUrl.searchParams.set('client_id', env.GOOGLE_CLIENT_ID);
       authUrl.searchParams.set('redirect_uri', env.GOOGLE_REDIRECT_URI);
       authUrl.searchParams.set('response_type', 'code');
       authUrl.searchParams.set('scope', 'openid email profile');
+      authUrl.searchParams.set('state', target);
       return Response.redirect(authUrl.toString(), 302);
     }
 
     if (request.method === 'GET' && url.pathname === '/api/auth/google/callback') {
       const code = url.searchParams.get('code');
+      const state = url.searchParams.get('state') || 'web';
       if (!code) return jsonResp({ error: 'Missing Google OAuth code.' }, 400, origin);
       const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
@@ -177,6 +221,9 @@ export default {
         row = { id, email: profile.email.toLowerCase(), name: profile.name || profile.email.split('@')[0], plan: 'free' };
       }
       const jwt = await createJwt({ sub: row.id, email: row.email, plan: row.plan }, env.JWT_SECRET);
+      if (state === 'desktop') {
+        return Response.redirect(`http://127.0.0.1:1429/oauth/sudobot?auth_token=${encodeURIComponent(jwt)}`, 302);
+      }
       return Response.redirect(`${env.APP_ORIGIN}/graphite/#auth_token=${encodeURIComponent(jwt)}`, 302);
     }
 
@@ -242,8 +289,15 @@ export default {
         const userId = obj.client_reference_id;
         const planId = obj.metadata?.plan_id || 'pro-lifetime';
         if (userId) {
-          await env.DB.prepare('UPDATE users SET plan = ?, stripe_customer_id = ? WHERE id = ?')
+          await env.DB.prepare("UPDATE users SET plan = ?, stripe_customer_id = ?, updated_at = datetime('now') WHERE id = ?")
             .bind(planId, obj.customer || null, userId)
+            .run();
+        }
+      } else if (evt.type === 'customer.subscription.deleted') {
+        const customerId = evt.data.object.customer;
+        if (customerId) {
+          await env.DB.prepare("UPDATE users SET plan = 'free', updated_at = datetime('now') WHERE stripe_customer_id = ?")
+            .bind(customerId)
             .run();
         }
       }

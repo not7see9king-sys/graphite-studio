@@ -218,13 +218,18 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
         return Err("Only http:// and https:// URLs can be opened externally.".to_string());
     }
+    if trimmed.chars().any(|c| c.is_control() || matches!(c, '"' | '\'' | '`' | '|' | '&' | ';' | '<' | '>')) {
+        return Err("URL contains unsafe characters.".to_string());
+    }
 
     #[cfg(target_os = "linux")]
     let status = Command::new("xdg-open").arg(trimmed).spawn();
     #[cfg(target_os = "macos")]
     let status = Command::new("open").arg(trimmed).spawn();
     #[cfg(target_os = "windows")]
-    let status = Command::new("cmd").args(["/C", "start", "", trimmed]).spawn();
+    let status = Command::new("rundll32")
+        .args(["url.dll,FileProtocolHandler", trimmed])
+        .spawn();
 
     status
         .map(|_| ())
@@ -768,7 +773,7 @@ pub fn append_hermes_memory(target: String, entry: String) -> Result<bool, Strin
         .append(true)
         .open(&file_path)
         .map_err(|e| e.to_string())?;
-    writeln!(file, "\n§ [ProseGraph] {}", cleaned).map_err(|e| e.to_string())?;
+    writeln!(file, "\n§ [Graphite Studio] {}", cleaned).map_err(|e| e.to_string())?;
     Ok(true)
 }
 
@@ -786,6 +791,34 @@ pub fn list_system_fonts() -> Result<Vec<String>, String> {
                         let cleaned = part.trim().trim_matches('"').to_string();
                         if cleaned.len() >= 2 && cleaned.len() <= 80 && !cleaned.starts_with('.') {
                             set.insert(cleaned);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Windows: query real CSS font family names from Registry instead of raw .ttf filenames
+    #[cfg(target_os = "windows")]
+    if set.is_empty() {
+        if let Ok(out) = Command::new("reg")
+            .args(["query", r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"])
+            .output()
+        {
+            if out.status.success() {
+                let text = String::from_utf8_lossy(&out.stdout);
+                for line in text.lines() {
+                    let trimmed = line.trim();
+                    if let Some((raw_name, _rest)) = trimmed.split_once("REG_SZ") {
+                        let clean = raw_name
+                            .trim()
+                            .replace("(TrueType)", "")
+                            .replace("(OpenType)", "")
+                            .replace("(All res)", "")
+                            .trim()
+                            .to_string();
+                        if clean.len() >= 2 && clean.len() <= 80 {
+                            set.insert(clean);
                         }
                     }
                 }
@@ -840,4 +873,148 @@ pub fn list_system_fonts() -> Result<Vec<String>, String> {
     }
 
     Ok(set.into_iter().take(600).collect())
+}
+
+/// Uses KDE Plasma's native Dolphin/KDialog picker on Linux when `kdialog` is installed,
+/// returning `Ok(None)` when unavailable so the caller falls back cleanly to tauri-plugin-dialog.
+#[tauri::command]
+pub fn pick_native_folder(title: Option<String>, start_dir: Option<String>) -> Result<Option<String>, String> {
+    #[cfg(target_os = "linux")]
+    if let Some(kdialog) = resolve_binary("kdialog") {
+        let initial = start_dir
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| std::env::var("HOME").ok())
+            .unwrap_or_else(|| "/".to_string());
+        let mut cmd = Command::new(kdialog);
+        cmd.arg("--getexistingdirectory").arg(&initial);
+        if let Some(t) = title {
+            cmd.arg("--title").arg(t);
+        }
+        let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
+        if out.status.success() {
+            let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            return Ok(if picked.is_empty() { Some(String::new()) } else { Some(picked) });
+        }
+        // User cancelled kdialog (exit code 1) -> return empty sentinel so we don't pop a second dialog
+        return Ok(Some(String::new()));
+    }
+    let _ = (title, start_dir);
+    Ok(None)
+}
+
+#[tauri::command]
+pub fn pick_native_file(
+    title: Option<String>,
+    extensions: Option<Vec<String>>,
+    start_dir: Option<String>,
+) -> Result<Option<String>, String> {
+    #[cfg(target_os = "linux")]
+    if let Some(kdialog) = resolve_binary("kdialog") {
+        let initial = start_dir
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| std::env::var("HOME").ok())
+            .unwrap_or_else(|| "/".to_string());
+        let filter = match extensions {
+            Some(exts) if !exts.is_empty() => {
+                let globs = exts
+                    .iter()
+                    .map(|e| format!("*.{}", e.trim_start_matches('.')))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                format!("Supported Files ({}) | All Files (*)", globs)
+            }
+            _ => "All Files (*)".to_string(),
+        };
+        let mut cmd = Command::new(kdialog);
+        cmd.arg("--getopenfilename").arg(&initial).arg(&filter);
+        if let Some(t) = title {
+            cmd.arg("--title").arg(t);
+        }
+        let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
+        if out.status.success() {
+            let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            return Ok(Some(picked));
+        }
+        return Ok(Some(String::new()));
+    }
+    let _ = (title, extensions, start_dir);
+    Ok(None)
+}
+
+#[tauri::command]
+pub fn save_native_file(
+    title: Option<String>,
+    default_name: Option<String>,
+    start_dir: Option<String>,
+) -> Result<Option<String>, String> {
+    #[cfg(target_os = "linux")]
+    if let Some(kdialog) = resolve_binary("kdialog") {
+        let base_dir = start_dir
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| std::env::var("HOME").ok())
+            .unwrap_or_else(|| "/".to_string());
+        let suggested = match default_name {
+            Some(n) if !n.trim().is_empty() => PathBuf::from(&base_dir).join(n.trim()),
+            _ => PathBuf::from(&base_dir).join("project.graphite.json"),
+        };
+        let mut cmd = Command::new(kdialog);
+        cmd.arg("--getsavefilename")
+            .arg(suggested.to_string_lossy().as_ref())
+            .arg("Graphite Project (*.graphite.json *.json) | All Files (*)");
+        if let Some(t) = title {
+            cmd.arg("--title").arg(t);
+        }
+        let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
+        if out.status.success() {
+            let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            return Ok(Some(picked));
+        }
+        return Ok(Some(String::new()));
+    }
+    let _ = (title, default_name, start_dir);
+    Ok(None)
+}
+
+#[tauri::command]
+pub fn reveal_in_file_manager(path: String) -> Result<(), String> {
+    let target = PathBuf::from(path.trim());
+    if !target.exists() {
+        return Err("Path does not exist.".to_string());
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(dolphin) = resolve_binary("dolphin") {
+            Command::new(dolphin)
+                .arg("--select")
+                .arg(&target)
+                .spawn()
+                .map_err(|e| format!("Failed to open Dolphin: {}", e))?;
+            return Ok(());
+        }
+        let open_dir = if target.is_dir() { &target } else { target.parent().unwrap_or(&target) };
+        Command::new("xdg-open")
+            .arg(open_dir)
+            .spawn()
+            .map_err(|e| format!("Failed to open file manager: {}", e))?;
+        return Ok(());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg("-R")
+            .arg(&target)
+            .spawn()
+            .map_err(|e| format!("Failed to open Finder: {}", e))?;
+        return Ok(());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("explorer")
+            .arg(&target)
+            .spawn()
+            .map_err(|e| format!("Failed to open Explorer: {}", e))?;
+        return Ok(());
+    }
+    #[allow(unreachable_code)]
+    Ok(())
 }

@@ -1,5 +1,6 @@
 import { isTauriRuntime } from '@/adapters';
 import type { AIProviderId, ReasoningEffort } from '@/adapters/types';
+import { fetchAuthMe, getDefaultApiBaseUrl } from '@/engine/accountBilling';
 import type { NodeTypeId, PortType } from '@/engine/types';
 import type { MemoryCategory } from '@/engine/userMemory';
 import { ALL_PRESETS, getPresetById } from '@/presets';
@@ -11,7 +12,7 @@ export interface BridgeCommand {
   payload?: Record<string, unknown>;
 }
 
-function buildStateSnapshot() {
+function buildStateSnapshot(includePresets = false) {
   const s = useStudioStore.getState();
   return {
     ok: true,
@@ -34,7 +35,9 @@ function buildStateSnapshot() {
     })),
     edges: s.edges,
     userMemories: s.userMemories,
-    availablePresets: ALL_PRESETS.map((p) => ({ id: p.id, name: p.name, category: p.category })),
+    ...(includePresets
+      ? { availablePresets: ALL_PRESETS.map((p) => ({ id: p.id, name: p.name, category: p.category })) }
+      : {}),
   };
 }
 
@@ -46,7 +49,7 @@ export async function executeAgentAction(
 
   switch (action) {
     case 'get_state':
-      return buildStateSnapshot();
+      return buildStateSnapshot(true);
 
     case 'list_presets':
       return {
@@ -163,6 +166,7 @@ export async function executeAgentAction(
 
 interface GraphiteBridgeGlobals {
   __GRAPHITE_BRIDGE_UNLISTEN__?: (() => void) | null;
+  __GRAPHITE_AUTH_UNLISTEN__?: (() => void) | null;
   __GRAPHITE_BRIDGE_UNSUB__?: (() => void) | null;
   __GRAPHITE_BRIDGE_HANDLED__?: Set<string>;
 }
@@ -173,15 +177,17 @@ if (!bridgeGlobals.__GRAPHITE_BRIDGE_HANDLED__) {
 }
 
 /**
- * Registers `window.__PROSEGRAPH_API__` and, when running inside Tauri Desktop,
- * wires live state sync + command handling with the localhost Agent Bridge (`127.0.0.1:1429`).
+ * Registers `window.__GRAPHITE_API__` (and legacy `window.__PROSEGRAPH_API__`) and, when running
+ * inside Tauri Desktop, wires live state sync + command handling with the localhost Agent Bridge (`127.0.0.1:1429`).
  */
 export function initAgentBridgeClient(): () => void {
   if (typeof window !== 'undefined') {
-    (window as unknown as Record<string, unknown>).__PROSEGRAPH_API__ = {
+    const api = {
       getState: buildStateSnapshot,
       executeAction: executeAgentAction,
     };
+    (window as unknown as Record<string, unknown>).__GRAPHITE_API__ = api;
+    (window as unknown as Record<string, unknown>).__PROSEGRAPH_API__ = api;
   }
 
   if (!isTauriRuntime()) {
@@ -191,10 +197,13 @@ export function initAgentBridgeClient(): () => void {
   // Tear down any previous HMR / StrictMode listener stored on window before registering a fresh one
   bridgeGlobals.__GRAPHITE_BRIDGE_UNLISTEN__?.();
   bridgeGlobals.__GRAPHITE_BRIDGE_UNLISTEN__ = null;
+  bridgeGlobals.__GRAPHITE_AUTH_UNLISTEN__?.();
+  bridgeGlobals.__GRAPHITE_AUTH_UNLISTEN__ = null;
   bridgeGlobals.__GRAPHITE_BRIDGE_UNSUB__?.();
   bridgeGlobals.__GRAPHITE_BRIDGE_UNSUB__ = null;
 
   let unlistenFn: (() => void) | null = null;
+  let unlistenAuthFn: (() => void) | null = null;
   let unsubscribeStore: (() => void) | null = null;
   let disposed = false;
 
@@ -203,13 +212,24 @@ export function initAgentBridgeClient(): () => void {
     const { listen } = await import('@tauri-apps/api/event');
     if (disposed) return;
 
-    const pushSnapshot = () => {
-      void invoke('sync_agent_bridge_state', { snapshot: buildStateSnapshot() });
+    let syncTimer: ReturnType<typeof setTimeout> | null = null;
+    const pushSnapshotImmediate = () => {
+      void invoke('sync_agent_bridge_state', { snapshot: buildStateSnapshot(false) });
+    };
+    const pushSnapshotDebounced = () => {
+      if (syncTimer) clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        syncTimer = null;
+        if (!disposed) pushSnapshotImmediate();
+      }, 450);
     };
 
-    pushSnapshot();
-    unsubscribeStore = useStudioStore.subscribe(pushSnapshot);
-    bridgeGlobals.__GRAPHITE_BRIDGE_UNSUB__ = unsubscribeStore;
+    pushSnapshotImmediate();
+    unsubscribeStore = useStudioStore.subscribe(pushSnapshotDebounced);
+    bridgeGlobals.__GRAPHITE_BRIDGE_UNSUB__ = () => {
+      if (syncTimer) clearTimeout(syncTimer);
+      unsubscribeStore?.();
+    };
 
     const handled = bridgeGlobals.__GRAPHITE_BRIDGE_HANDLED__!;
     const unlisten = await listen<BridgeCommand>('agent-bridge-command', async (event) => {
@@ -231,19 +251,38 @@ export function initAgentBridgeClient(): () => void {
       }
     });
 
+    const unlistenAuth = await listen<{ token?: string }>('sudobot-auth-token', async (event) => {
+      const token = event.payload?.token?.trim();
+      if (!token) return;
+      try {
+        const session = await fetchAuthMe(getDefaultApiBaseUrl(), token);
+        useStudioStore.getState().setAccountSession(session);
+        useStudioStore.getState().showToast(`Signed in via Google as ${session.email} (${session.plan}).`);
+      } catch (err) {
+        useStudioStore
+          .getState()
+          .showToast(err instanceof Error ? err.message : 'Unable to verify Google Sign-In session.');
+      }
+    });
+
     if (disposed) {
       unlisten();
+      unlistenAuth();
       return;
     }
     unlistenFn = unlisten;
+    unlistenAuthFn = unlistenAuth;
     bridgeGlobals.__GRAPHITE_BRIDGE_UNLISTEN__ = unlisten;
+    bridgeGlobals.__GRAPHITE_AUTH_UNLISTEN__ = unlistenAuth;
   })();
 
   return () => {
     disposed = true;
     unlistenFn?.();
+    unlistenAuthFn?.();
     unsubscribeStore?.();
     if (bridgeGlobals.__GRAPHITE_BRIDGE_UNLISTEN__ === unlistenFn) bridgeGlobals.__GRAPHITE_BRIDGE_UNLISTEN__ = null;
+    if (bridgeGlobals.__GRAPHITE_AUTH_UNLISTEN__ === unlistenAuthFn) bridgeGlobals.__GRAPHITE_AUTH_UNLISTEN__ = null;
     if (bridgeGlobals.__GRAPHITE_BRIDGE_UNSUB__ === unsubscribeStore) bridgeGlobals.__GRAPHITE_BRIDGE_UNSUB__ = null;
   };
 }

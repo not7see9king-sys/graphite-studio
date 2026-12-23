@@ -151,6 +151,31 @@ export async function signInOrSignUpEmail(params: {
   };
 }
 
+export async function fetchAuthMe(apiBaseUrl: string, token: string): Promise<AccountSession> {
+  const cleanBase = apiBaseUrl.replace(/\/$/, '');
+  const res = await fetch(`${cleanBase}/api/auth/me`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token.trim()}`,
+    },
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    user?: { email: string; name?: string; plan?: PlanTier; provider?: 'email' | 'google' };
+  };
+  if (!res.ok || !data.user?.email) {
+    throw new Error(data.error || `Session verification failed (HTTP ${res.status}).`);
+  }
+  return {
+    email: data.user.email,
+    name: data.user.name || data.user.email.split('@')[0],
+    provider: data.user.provider ?? 'google',
+    plan: data.user.plan ?? 'free',
+    token: token.trim(),
+    apiBaseUrl: cleanBase,
+  };
+}
+
 export async function createStripeCheckoutUrl(params: {
   apiBaseUrl: string;
   token?: string;

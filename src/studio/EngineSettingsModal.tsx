@@ -784,7 +784,7 @@ export function EngineSettingsModal() {
               Agent Interoperability (Antigravity, Claude Code, OpenCode, Hermes Agent)
             </div>
             <p className="mt-1 leading-relaxed">
-              On Desktop, ProseGraph exposes a localhost-only JSON bridge at{' '}
+              On Desktop, Graphite Studio exposes a localhost-only JSON bridge at{' '}
               <code className="text-sky-300">http://127.0.0.1:1429</code> (<code className="text-slate-300">GET /state</code>,{' '}
               <code className="text-slate-300">POST /action</code>) plus the terminal CLI{' '}
               <code className="text-sky-300">npm run cli -- --help</code> so external agents can drive the live canvas, Zero-AI Slop Gate, Chat Architect, and Hermes memory with zero lost functionality.

@@ -1,19 +1,15 @@
+-- Graphite Studio D1 Users & Subscription Schema (sudobot.work)
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
-  email TEXT UNIQUE NOT NULL,
+  email TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   password_hash TEXT,
   google_sub TEXT UNIQUE,
   plan TEXT NOT NULL DEFAULT 'free',
   stripe_customer_id TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE IF NOT EXISTS entitlements (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  package_id TEXT NOT NULL,
-  stripe_session_id TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  FOREIGN KEY (user_id) REFERENCES users(id)
-);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users (email);
+CREATE INDEX IF NOT EXISTS idx_users_stripe_customer ON users (stripe_customer_id);

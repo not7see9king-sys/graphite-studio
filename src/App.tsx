@@ -33,6 +33,7 @@ import { getPlatformAdapter, pickStudioFile } from '@/adapters';
 import { initAgentBridgeClient } from '@/adapters/agentBridgeClient';
 import { GraphWorkspace } from '@/canvas/GraphWorkspace';
 import { MobileStackView } from '@/canvas/MobileStackView';
+import { fetchAuthMe, getDefaultApiBaseUrl } from '@/engine/accountBilling';
 import { layoutNodesNoOverlap } from '@/engine/layoutGraph';
 import { PROVIDER_DEFAULTS } from '@/engine/modelRouter';
 import {
@@ -96,6 +97,8 @@ export function App() {
   const setActiveModal = useStudioStore((s) => s.setActiveModal);
   const setActiveDrawer = useStudioStore((s) => s.setActiveDrawer);
   const setProjectRoot = useStudioStore((s) => s.setProjectRoot);
+  const setProjectTitle = useStudioStore((s) => s.setProjectTitle);
+  const setAccountSession = useStudioStore((s) => s.setAccountSession);
   const scanProjectFolder = useStudioStore((s) => s.scanProjectFolder);
   const refreshLocalEnvironment = useStudioStore((s) => s.refreshLocalEnvironment);
   const showToast = useStudioStore((s) => s.showToast);
@@ -104,9 +107,33 @@ export function App() {
   const initializedRef = useRef(false);
   const wasMobileRef = useRef<boolean>(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
   const [studioMenuOpen, setStudioMenuOpen] = useState(false);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(projectTitle);
   const [clockNow, setClockNow] = useState(() => new Date());
   const [soundEnabled, setSoundEnabled] = useState(() => loadNotificationSettings().soundEnabled);
   const projectOpenInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setTitleDraft(projectTitle);
+  }, [projectTitle]);
+
+  // Parse `#auth_token=...` returned from Google OAuth web callback, verify `/api/auth/me`, persist session & scrub URL hash
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hash = window.location.hash || '';
+    const match = hash.match(/(?:^#|&)auth_token=([^&]+)/);
+    if (!match?.[1]) return;
+    const token = decodeURIComponent(match[1]);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    void fetchAuthMe(getDefaultApiBaseUrl(), token)
+      .then((session) => {
+        setAccountSession(session);
+        showToast(`Signed in via Google as ${session.email} (${session.plan}).`);
+      })
+      .catch((err) => {
+        showToast(err instanceof Error ? err.message : 'Unable to complete Google Sign-In.');
+      });
+  }, [setAccountSession, showToast]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClockNow(new Date()), 1000);
@@ -194,7 +221,7 @@ export function App() {
     };
   }, []);
 
-  const handleSaveProjectFile = () => {
+  const handleSaveProjectFile = async () => {
     const st = useStudioStore.getState();
     const bundle = buildProjectBundle({
       projectTitle: st.projectTitle,
@@ -205,21 +232,25 @@ export function App() {
     });
     const slug = (st.projectTitle || 'graphite-project').toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const fileName = `${slug}.graphite.json`;
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    URL.revokeObjectURL(url);
-    writeAutosaveBundle(bundle);
-    recordRecentProject({
-      title: st.projectTitle,
-      savedAt: bundle.savedAt,
-      nodeCount: st.nodes.length,
-      fileName,
-    });
-    showToast(`Saved project "${fileName}" (secrets excluded).`);
+    const jsonPayload = JSON.stringify(bundle, null, 2);
+    try {
+      const savedPath = await getPlatformAdapter().saveFileAs(
+        fileName,
+        jsonPayload,
+        st.projectRoot ?? undefined
+      );
+      if (!savedPath) return; // User cancelled native Save As picker
+      writeAutosaveBundle(bundle);
+      recordRecentProject({
+        title: st.projectTitle,
+        savedAt: bundle.savedAt,
+        nodeCount: st.nodes.length,
+        fileName: savedPath,
+      });
+      showToast(`Saved project to "${savedPath}" (secrets excluded).`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to save project file.');
+    }
   };
 
   const handleOpenProjectFile = (file: File | undefined) => {
@@ -315,20 +346,55 @@ export function App() {
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
       {/* Compact Single-Row Top Navigation Bar */}
       <header className="z-40 flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-3 py-1.5 shadow-sm">
-        {/* Left: Brand + Core Creation */}
+        {/* Left: Brand + Inline-Editable Project Title + Core Creation */}
         <div className="flex min-w-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setActiveModal('commandPalette')}
-            title="Graphite Studio - Press Ctrl+K for Command Palette"
-            className="mr-1 flex shrink-0 items-center gap-2 rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 hover:border-sky-500/40"
-          >
-            <span className="h-2.5 w-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
-            <span className="text-xs font-bold tracking-tight text-slate-100">Graphite</span>
-            <span className="hidden max-w-[140px] truncate border-l border-slate-800 pl-2 text-[11px] text-slate-400 xl:inline" title={projectTitle}>
-              {projectTitle}
-            </span>
-          </button>
+          <div className="mr-1 flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 hover:border-sky-500/40">
+            <button
+              type="button"
+              onClick={() => setActiveModal('commandPalette')}
+              title="Graphite Studio - Press Ctrl+K for Command Palette"
+              className="flex items-center gap-1.5"
+            >
+              <span className="h-2.5 w-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+              <span className="text-xs font-bold tracking-tight text-slate-100">Graphite</span>
+            </button>
+            <span className="h-3.5 w-px bg-slate-800" />
+            {editingTitle ? (
+              <input
+                type="text"
+                autoFocus
+                value={titleDraft}
+                onChange={(e) => setTitleDraft(e.target.value)}
+                onBlur={() => {
+                  setProjectTitle(titleDraft);
+                  setEditingTitle(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    setProjectTitle(titleDraft);
+                    setEditingTitle(false);
+                  } else if (e.key === 'Escape') {
+                    setTitleDraft(projectTitle);
+                    setEditingTitle(false);
+                  }
+                }}
+                aria-label="Rename project"
+                className="w-36 rounded border border-sky-500/60 bg-slate-900 px-1.5 py-0.5 text-[11px] text-slate-100 focus:outline-none"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setTitleDraft(projectTitle);
+                  setEditingTitle(true);
+                }}
+                title="Click to rename project"
+                className="max-w-[165px] truncate rounded px-1 text-left text-[11px] text-slate-300 hover:bg-slate-800 hover:text-slate-100"
+              >
+                {projectTitle}
+              </button>
+            )}
+          </div>
 
           <button
             type="button"
@@ -471,12 +537,12 @@ export function App() {
                     type="button"
                     onClick={() => {
                       setStudioMenuOpen(false);
-                      handleSaveProjectFile();
+                      void handleSaveProjectFile();
                     }}
                     className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
                   >
                     <Download className="h-3.5 w-3.5 text-sky-400" />
-                    Save Project (.graphite.json)
+                    Save Project As (.graphite.json)
                   </button>
 
                   <button

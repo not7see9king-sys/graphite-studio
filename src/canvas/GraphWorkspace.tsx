@@ -15,8 +15,9 @@ import {
   type IsValidConnection,
   type NodeChange,
 } from '@xyflow/react';
-import { Bot, FolderKanban, Plus, Sparkles, Upload } from 'lucide-react';
+import { Bot, Clock, FolderKanban, Plus, Sparkles, Upload } from 'lucide-react';
 import { pickStudioFile } from '@/adapters';
+import { formatTimerClock } from '@/engine/billingEngine';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
 import { parseProjectBundle } from '@/engine/projectFile';
 import { extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
@@ -77,11 +78,14 @@ export function GraphWorkspace() {
 
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [isDraggingNode, setIsDraggingNode] = useState(false);
   const importInputRef = useRef<HTMLInputElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const { screenToFlowPosition, fitView } = useReactFlow();
+  const { screenToFlowPosition, fitView, setCenter } = useReactFlow();
   const nodesInitialized = useNodesInitialized();
   const nodeLookup = useStore((s) => s.nodeLookup);
+  const viewportTransform = useStore((s) => s.transform);
   const lastFittedRef = useRef<string | null>(null);
 
   // Fit viewport cleanly once nodes are measured after initial mount or preset load
@@ -154,7 +158,8 @@ export function GraphWorkspace() {
       });
     }
 
-    const routedMap = routeAllEdges(rects, specs);
+    // While actively dragging a node, skip heavy A* obstacle routing to eliminate 60fps stutter on large graphs
+    const routedMap = isDraggingNode ? new Map<string, { points: Array<{ x: number; y: number }>; svgPath: string }>() : routeAllEdges(rects, specs);
     const wireStyle = effectiveStyle.tokens;
 
     return edges.map((e) => {
@@ -193,7 +198,41 @@ export function GraphWorkspace() {
         },
       };
     });
-  }, [edges, nodes, nodeLookup, isRunning, chatBusyNodeIds, effectiveStyle]);
+  }, [edges, nodes, nodeLookup, isRunning, chatBusyNodeIds, effectiveStyle, isDraggingNode]);
+
+  // Detect any running Work & Billable Timer that has scrolled off-screen so we can pulse the screen edge red
+  const offscreenRunningTimer = useMemo(() => {
+    const runningTimers = nodes.filter(
+      (n) => n.data.nodeType === 'workTracker' && n.data.fields.timerState === 'running'
+    );
+    if (runningTimers.length === 0) return null;
+    const rect = containerRef.current?.getBoundingClientRect();
+    const viewW = rect?.width || (typeof window !== 'undefined' ? window.innerWidth : 1280);
+    const viewH = rect?.height || (typeof window !== 'undefined' ? window.innerHeight : 800);
+    const [tx, ty, zoom] = viewportTransform;
+    for (const timerNode of runningTimers) {
+      const internal = nodeLookup.get(timerNode.id);
+      const fallback = estimateNodeSize(timerNode);
+      const x = internal?.internals.positionAbsolute.x ?? timerNode.position.x;
+      const y = internal?.internals.positionAbsolute.y ?? timerNode.position.y;
+      const w = internal?.measured.width ?? fallback.width;
+      const h = internal?.measured.height ?? fallback.height;
+      const sx1 = x * zoom + tx;
+      const sy1 = y * zoom + ty;
+      const sx2 = (x + w) * zoom + tx;
+      const sy2 = (y + h) * zoom + ty;
+      const isOffscreen = sx2 < 24 || sx1 > viewW - 24 || sy2 < 24 || sy1 > viewH - 24;
+      if (isOffscreen) {
+        return {
+          node: timerNode,
+          cx: x + w / 2,
+          cy: y + h / 2,
+          elapsedSeconds: Number(timerNode.data.fields.elapsedSeconds || 0),
+        };
+      }
+    }
+    return null;
+  }, [nodes, nodeLookup, viewportTransform]);
 
   const handleNodesChange = useCallback(
     (changes: NodeChange<ProseFlowNode>[]) => {
@@ -553,7 +592,13 @@ export function GraphWorkspace() {
   }
 
   return (
-    <div className="relative h-full w-full" onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+    <div
+      ref={containerRef}
+      className="relative h-full w-full"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <ReactFlow
         nodes={flowNodes}
         edges={flowEdges}
@@ -561,6 +606,8 @@ export function GraphWorkspace() {
         edgeTypes={EDGE_TYPES}
         onNodesChange={handleNodesChange}
         onEdgesChange={handleEdgesChange}
+        onNodeDragStart={() => setIsDraggingNode(true)}
+        onNodeDragStop={() => setIsDraggingNode(false)}
         onConnect={handleConnect}
         isValidConnection={isValidConnection}
         onEdgeClick={handleEdgeClick}
@@ -588,6 +635,25 @@ export function GraphWorkspace() {
           maskColor={effectiveTheme.mode === 'light' ? 'rgba(241, 245, 249, 0.72)' : 'rgba(9, 13, 22, 0.75)'}
         />
       </ReactFlow>
+
+      {/* Off-Screen Running Billable Timer Red Pulsing Edge Alert */}
+      {offscreenRunningTimer && (
+        <>
+          <div className="gr-timer-edge-alert pointer-events-none fixed inset-0 z-30 border-2 border-rose-500/80" />
+          <button
+            type="button"
+            onClick={() => {
+              void setCenter(offscreenRunningTimer.cx, offscreenRunningTimer.cy, { zoom: 0.9, duration: 320 });
+            }}
+            className="fixed left-1/2 top-14 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-full border border-rose-400/80 bg-rose-950/95 px-4 py-1.5 text-xs font-semibold text-rose-100 shadow-2xl backdrop-blur hover:bg-rose-900"
+          >
+            <Clock className="h-3.5 w-3.5 animate-pulse text-rose-400" />
+            <span>
+              Billable Timer Running Off-Screen ({formatTimerClock(offscreenRunningTimer.elapsedSeconds)}) - Click to Jump
+            </span>
+          </button>
+        </>
+      )}
 
       {/* Subtle Canvas Hint */}
       <div className="pointer-events-none absolute bottom-3 left-14 hidden rounded-lg border border-slate-800/80 bg-slate-900/85 px-2.5 py-1 text-[11px] text-slate-400 backdrop-blur sm:block">
