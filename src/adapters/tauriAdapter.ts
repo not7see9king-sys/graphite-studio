@@ -2,6 +2,7 @@ import type {
   AIProviderId,
   AIRequestPayload,
   LocalEnvironmentInfo,
+  PickedLocalFile,
   PlatformAdapter,
   StreamChunk,
   WebhookDispatchRequest,
@@ -13,8 +14,34 @@ export class TauriAdapter implements PlatformAdapter {
 
   async openProjectFolder(): Promise<string | null> {
     const { open } = await import('@tauri-apps/plugin-dialog');
-    const selected = await open({ directory: true, multiple: false, title: 'Select ProseGraph Project Folder' });
+    const selected = await open({ directory: true, multiple: false, title: 'Select Graphite Studio Project Folder' });
     return typeof selected === 'string' ? selected : null;
+  }
+
+  async pickFile(options?: { title?: string; extensions?: string[] }): Promise<PickedLocalFile | null> {
+    const { open } = await import('@tauri-apps/plugin-dialog');
+    const { invoke } = await import('@tauri-apps/api/core');
+    const filters =
+      options?.extensions && options.extensions.length > 0
+        ? [
+            { name: 'Supported Files', extensions: options.extensions },
+            { name: 'All Files', extensions: ['*'] },
+          ]
+        : [{ name: 'All Files', extensions: ['*'] }];
+    const selected = await open({
+      directory: false,
+      multiple: false,
+      title: options?.title ?? 'Select File',
+      filters,
+    });
+    if (typeof selected !== 'string' || !selected) return null;
+    const rawBytes = await invoke<number[]>('read_file_bytes', { path: selected });
+    const name = selected.split(/[\\/]/).pop() || 'document';
+    return {
+      name,
+      path: selected,
+      bytes: new Uint8Array(rawBytes),
+    };
   }
 
   async readTextFile(projectRoot: string, relativePath: string): Promise<string> {

@@ -25,7 +25,7 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import { getPlatformAdapter } from '@/adapters';
+import { getPlatformAdapter, pickStudioFile } from '@/adapters';
 import { initAgentBridgeClient } from '@/adapters/agentBridgeClient';
 import { GraphWorkspace } from '@/canvas/GraphWorkspace';
 import { MobileStackView } from '@/canvas/MobileStackView';
@@ -443,7 +443,11 @@ export function App() {
                     type="button"
                     onClick={() => {
                       setStudioMenuOpen(false);
-                      projectOpenInputRef.current?.click();
+                      void pickStudioFile(
+                        { title: 'Open Graphite Project (.graphite.json)', extensions: ['json'] },
+                        projectOpenInputRef.current,
+                        (file) => handleOpenProjectFile(file)
+                      );
                     }}
                     className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
                   >

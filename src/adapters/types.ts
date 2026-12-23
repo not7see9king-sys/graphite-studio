@@ -66,10 +66,17 @@ export interface LocalEnvironmentInfo {
   agentBridgeUrl: string | null;
 }
 
+export interface PickedLocalFile {
+  name: string;
+  path: string;
+  bytes: Uint8Array;
+}
+
 export interface PlatformAdapter {
   readonly target: RuntimeTarget;
 
   openProjectFolder(): Promise<string | null>;
+  pickFile(options?: { title?: string; extensions?: string[] }): Promise<PickedLocalFile | null>;
   readTextFile(projectRoot: string, relativePath: string): Promise<string>;
   writeTextFile(projectRoot: string, relativePath: string, content: string): Promise<void>;
   listProjectFiles(projectRoot: string, subDir?: string): Promise<string[]>;

@@ -22,7 +22,7 @@ import {
   Upload,
   Zap,
 } from 'lucide-react';
-import { getPlatformAdapter } from '@/adapters';
+import { getPlatformAdapter, pickStudioFile } from '@/adapters';
 import type { AIProviderId } from '@/adapters/types';
 import { buildDocxBytes } from '@/engine/docxExporter';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
@@ -801,7 +801,13 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
             </button>
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() =>
+                void pickStudioFile(
+                  { title: 'Import Memory Bank (.memory.json)', extensions: ['json'] },
+                  fileInputRef.current,
+                  (file) => handleImportMemoryFile(file)
+                )
+              }
               title="Import a .memory.json file into this node"
               className="rounded-lg border border-slate-700 bg-slate-900 p-1.5 text-slate-300 hover:bg-slate-800 hover:text-slate-100"
             >
@@ -852,7 +858,26 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
             <>
               <button
                 type="button"
-                onClick={() => sheetFileInputRef.current?.click()}
+                onClick={() =>
+                  void pickStudioFile(
+                    { title: 'Load Spreadsheet (.xlsx / .csv)', extensions: ['xlsx', 'csv', 'tsv', 'txt'] },
+                    sheetFileInputRef.current,
+                    (file) => {
+                      void (async () => {
+                        try {
+                          const csv = /\.xlsx$/i.test(file.name)
+                            ? await extractCsvFromXlsxBytes(new Uint8Array(await file.arrayBuffer()))
+                            : await file.text();
+                          updateNodeField(id, 'sheetName', file.name.replace(/\.[^.]+$/, ''));
+                          updateNodeField(id, 'csvData', csv);
+                          showToast(`Loaded "${file.name}" into Spreadsheet Ledger.`);
+                        } catch (err) {
+                          showToast(err instanceof Error ? err.message : 'Unable to read spreadsheet.');
+                        }
+                      })();
+                    }
+                  )
+                }
                 className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25"
                 title="Import Excel .xlsx or .csv file into this ledger"
               >
@@ -950,7 +975,16 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
             <>
               <button
                 type="button"
-                onClick={() => draftFileInputRef.current?.click()}
+                onClick={() =>
+                  void pickStudioFile(
+                    {
+                      title: 'Load Document (.md, .docx, .txt, .pdf, .fountain)',
+                      extensions: ['md', 'markdown', 'docx', 'txt', 'pdf', 'fountain'],
+                    },
+                    draftFileInputRef.current,
+                    (file) => handleLoadDraftFileIntoNode(file)
+                  )
+                }
                 className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25"
                 title="Load .md, .docx, .txt, .pdf, or .fountain file"
               >

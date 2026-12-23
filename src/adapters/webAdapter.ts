@@ -2,6 +2,7 @@ import type {
   AIProviderId,
   AIRequestPayload,
   LocalEnvironmentInfo,
+  PickedLocalFile,
   PlatformAdapter,
   StreamChunk,
   WebhookDispatchRequest,
@@ -16,6 +17,11 @@ export class WebAdapter implements PlatformAdapter {
 
   async openProjectFolder(): Promise<string | null> {
     return 'browser-local-workspace';
+  }
+
+  async pickFile(): Promise<PickedLocalFile | null> {
+    // Web mode uses the component's <input type="file"> fallback so browsers allow user-gesture file selection
+    return null;
   }
 
   async readTextFile(projectRoot: string, relativePath: string): Promise<string> {

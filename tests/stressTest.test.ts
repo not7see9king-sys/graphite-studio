@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { getPlatformAdapter } from '@/adapters';
+import { runChatArchitectTurn } from '@/engine/chatArchitectEngine';
 import { extractDocxFromBytes } from '@/engine/documentImporter';
 import { buildDocxBytes } from '@/engine/docxExporter';
 import { routeAllEdges, type EdgeEndpointSpec, type NodeRect } from '@/engine/edgeRouter';
@@ -213,5 +215,62 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     expect(detectNodeOverlaps(st.nodes)).toEqual([]);
     const wiredWithout = new Set(st.edges.flatMap((e) => [e.source, e.target]));
     expect(st.nodes.filter((n) => !wiredWithout.has(n.id))).toEqual([]);
+  });
+
+  it('intercepts misplaced long drafts from ANY model into Manuscript Studio and suppresses follow-up choice pills', async () => {
+    const store = useStudioStore.getState();
+    store.clearGraph();
+    const chatId = store.addNode('chatArchitect');
+    const st = useStudioStore.getState();
+    const chatNode = st.nodes.find((n) => n.id === chatId)!;
+
+    // Initial welcome bubble keeps 4 starter boxes
+    expect(chatNode.data.chatMessages?.[0]?.id.startsWith('welcome_')).toBe(true);
+    expect(chatNode.data.chatMessages?.[0]?.nextSteps?.length).toBe(4);
+
+    // Mock a stubborn LLM that dumps a 160+ word essay straight into chat without a prosegraph-actions block
+    const essayDump = [
+      '# The Cost of Instant Answers',
+      'Every apprenticeship in human history depended on the friction of producing a rough first draft. Junior clerks learned contract structure by drafting schedules by hand, and young reporters learned verification by transcribing interviews line by line. When the cost of generating fluent paragraphs drops to zero, the bottleneck shifts overnight from production to verification.',
+      'Institutions rarely notice the shift until an unverified claim lands on a judge or an executive desk. A plausible page looks finished even when the citation underneath it is fabricated. Organisations that measure output by word count rather than verified decisions quietly hollow out their own judgment.',
+      'Which concrete real-world example should we anchor section two with?',
+    ].join('\n\n');
+
+    const mockAdapter = {
+      ...getPlatformAdapter(),
+      streamCompletion: async () => essayDump,
+    };
+
+    const res = await runChatArchitectTurn({
+      chatNode,
+      allNodes: st.nodes,
+      allEdges: st.edges,
+      userMessage: 'Write the opening essay draft about instant answers.',
+      history: [],
+      modelCfg: {
+        provider: 'ollama',
+        baseUrl: 'http://127.0.0.1:11434',
+        model: 'test-model',
+        temperature: 0.7,
+        effort: 'medium',
+      },
+      adapter: mockAdapter,
+      memories: [],
+      autoSpawnNodes: true,
+      learnMemory: false,
+      selectedSkill: 'auto',
+    });
+
+    // Draft was automatically routed to a newly spawned Manuscript Studio node
+    const msNode = res.spawnedNodes.find((n) => n.data.nodeType === 'manuscriptStudio');
+    expect(msNode).toBeDefined();
+    expect(String(msNode?.data.fields.manualDraft)).toContain('Every apprenticeship in human history');
+    // Chat bubble stays concise and keeps the model's guiding question
+    expect(res.reply).toContain('Manuscript & Telemetry Studio');
+    expect(res.reply).toContain('Which concrete real-world example');
+    expect(res.reply).not.toContain('Every apprenticeship in human history');
+    // Follow-up purple pills are suppressed so users type their own responses
+    expect(res.choiceGroups).toEqual([]);
+    expect(res.nextSteps).toEqual([]);
   });
 });

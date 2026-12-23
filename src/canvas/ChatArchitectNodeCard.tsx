@@ -1,29 +1,40 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import {
   Activity,
   Bot,
   Brain,
-  Check,
   ChevronDown,
   ChevronUp,
   Eye,
   EyeOff,
+  FileText,
   Loader2,
+  Paperclip,
   RefreshCw,
   Send,
   Sparkles,
   Trash2,
   Wand2,
+  X,
 } from 'lucide-react';
-import { getPlatformAdapter } from '@/adapters';
+import { getPlatformAdapter, pickStudioFile } from '@/adapters';
 import type { AIProviderId, ReasoningEffort } from '@/adapters/types';
 import { BUILT_IN_SKILLS } from '@/engine/builtInSkills';
+import { extractDocumentFromFile } from '@/engine/documentImporter';
 import { EFFORT_LEVELS, PROVIDER_DEFAULTS } from '@/engine/modelRouter';
 import { PORT_COLORS } from '@/engine/portRules';
-import type { ChoiceGroup, GraphNodeData, NodeModelOverride } from '@/engine/types';
+import type { GraphNodeData, NodeModelOverride } from '@/engine/types';
+import { extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
 import { NODE_REGISTRY } from '@/nodes/registry';
 import { useStudioStore } from '@/store/useStudioStore';
+
+interface ChatAttachment {
+  id: string;
+  filename: string;
+  content: string;
+  wordCount: number;
+}
 
 interface ChatArchitectNodeCardProps {
   id: string;
@@ -64,15 +75,17 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
   const updateNodeField = useStudioStore((s) => s.updateNodeField);
   const updateNodeData = useStudioStore((s) => s.updateNodeData);
   const removeNode = useStudioStore((s) => s.removeNode);
+  const showToast = useStudioStore((s) => s.showToast);
 
   const [draftInput, setDraftInput] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [liveProviderModels, setLiveProviderModels] = useState<string[]>([]);
   const [loadingModels, setLoadingModels] = useState(false);
   const [expandedThinkingIds, setExpandedThinkingIds] = useState<Record<string, boolean>>({});
-  // Multi-selection map: `${msgId}::${groupIdx}` -> selected option strings
-  const [selectedByGroup, setSelectedByGroup] = useState<Record<string, string[]>>({});
+  const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const attachInputRef = useRef<HTMLInputElement | null>(null);
 
   const showThinking = Boolean(data.fields.showThinking ?? true);
 
@@ -185,43 +198,85 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
     }
   };
 
-  const toggleOption = (msgId: string, groupIdx: number, option: string) => {
-    const key = `${msgId}::${groupIdx}`;
-    setSelectedByGroup((prev) => {
-      const curr = prev[key] ?? [];
-      const exists = curr.includes(option);
-      return {
-        ...prev,
-        [key]: exists ? curr.filter((o) => o !== option) : [...curr, option],
-      };
-    });
+  const attachFiles = async (files: File[]) => {
+    for (const file of files) {
+      try {
+        let extracted = '';
+        if (/\.xlsx$/i.test(file.name)) {
+          extracted = await extractCsvFromXlsxBytes(new Uint8Array(await file.arrayBuffer()));
+        } else if (/\.(csv|tsv|json)$/i.test(file.name)) {
+          extracted = await file.text();
+        } else {
+          const doc = await extractDocumentFromFile(file);
+          extracted = doc.content;
+        }
+        const cleaned = extracted.trim();
+        if (!cleaned) {
+          showToast(`No readable text found in ${file.name}`);
+          continue;
+        }
+        const wc = cleaned.split(/\s+/).filter(Boolean).length;
+        setAttachments((prev) => [
+          ...prev,
+          {
+            id: `att_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+            filename: file.name,
+            content: cleaned.slice(0, 24000),
+            wordCount: wc,
+          },
+        ]);
+        showToast(`Attached ${file.name} (${wc} words) to chat.`);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : `Unable to attach ${file.name}`);
+      }
+    }
   };
 
-  const handleSendMultiChoices = async (msgId: string, groups: ChoiceGroup[]) => {
-    const parts: string[] = [];
-    groups.forEach((g, idx) => {
-      const picks = selectedByGroup[`${msgId}::${idx}`] ?? [];
-      if (picks.length > 0) {
-        parts.push(g.question ? `${g.question} ${picks.join(' + ')}` : picks.join(' + '));
-      }
-    });
-    if (parts.length === 0) return;
-    // Clear selection for this message after sending
-    setSelectedByGroup((prev) => {
-      const next = { ...prev };
-      groups.forEach((_, idx) => {
-        delete next[`${msgId}::${idx}`];
-      });
-      return next;
-    });
-    await handleSend(parts.join('\n'));
+  const handleChatDragOver = (e: DragEvent<HTMLDivElement>) => {
+    if (!e.dataTransfer.types.includes('Files')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+    setIsDraggingFile(true);
+  };
+
+  const handleChatDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    if (e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) return;
+    setIsDraggingFile(false);
+  };
+
+  const handleChatDrop = (e: DragEvent<HTMLDivElement>) => {
+    if (!e.dataTransfer.files || e.dataTransfer.files.length === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingFile(false);
+    void attachFiles(Array.from(e.dataTransfer.files));
   };
 
   const handleSend = async (textOverride?: string) => {
-    const msg = (textOverride ?? draftInput).trim();
-    if (!msg || isBusy) return;
-    if (!textOverride) setDraftInput('');
-    await sendChatMessage(id, msg);
+    const rawMsg = (textOverride ?? draftInput).trim();
+    const pendingFiles = textOverride ? [] : attachments;
+    if ((!rawMsg && pendingFiles.length === 0) || isBusy) return;
+    if (!textOverride) {
+      setDraftInput('');
+      setAttachments([]);
+    }
+    const attachmentBlock =
+      pendingFiles.length > 0
+        ? pendingFiles
+            .map(
+              (a) =>
+                `[ATTACHED FILE: ${a.filename} (${a.wordCount} words)]\n${a.content}`
+            )
+            .join('\n\n')
+        : '';
+    const combined = [
+      rawMsg || `I attached ${pendingFiles.map((a) => a.filename).join(', ')}. Review it and guide my next steps.`,
+      attachmentBlock,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+    await sendChatMessage(id, combined);
   };
 
   const maxPorts = Math.max(def.inputs.length, def.outputs.length);
@@ -231,10 +286,24 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
       data-node-id={id}
       data-node-type="chatArchitect"
       data-node-active={isBusy || data.status === 'running' ? 'true' : 'false'}
-      className={`flex h-[760px] w-[440px] flex-col rounded-xl border bg-slate-900 shadow-lg ${
-        selected ? 'border-sky-400 ring-2 ring-sky-400/70' : 'border-sky-500/50'
+      onDragOver={handleChatDragOver}
+      onDragLeave={handleChatDragLeave}
+      onDrop={handleChatDrop}
+      className={`relative flex h-[760px] w-[440px] flex-col rounded-xl border bg-slate-900 shadow-lg ${
+        isDraggingFile
+          ? 'border-emerald-400 ring-2 ring-emerald-400/70'
+          : selected
+          ? 'border-sky-400 ring-2 ring-sky-400/70'
+          : 'border-sky-500/50'
       }`}
     >
+      {isDraggingFile && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-xl border-2 border-dashed border-emerald-400 bg-slate-950/85 text-center">
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/70 px-5 py-3 text-xs font-semibold text-emerald-200">
+            Drop file to attach to AI Chat Architect
+          </div>
+        </div>
+      )}
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between gap-2 rounded-t-xl border-b border-slate-800 bg-gradient-to-r from-sky-950/90 to-indigo-950/80 px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
@@ -558,82 +627,22 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
               </div>
             )}
 
-            {(() => {
-              const groups: ChoiceGroup[] =
-                msg.choiceGroups && msg.choiceGroups.length > 0
-                  ? msg.choiceGroups
-                  : msg.nextSteps && msg.nextSteps.length > 0
-                  ? [{ options: msg.nextSteps }]
-                  : [];
-              if (groups.length === 0) return null;
-
-              const multiMode = groups.length > 1;
-              const totalSelected = groups.reduce(
-                (acc, _, gIdx) => acc + (selectedByGroup[`${msg.id}::${gIdx}`]?.length ?? 0),
-                0
-              );
-
-              return (
-                <div className="mt-2 space-y-2 border-t border-slate-800 pt-2">
-                  {groups.map((grp, gIdx) => {
-                    const picks = selectedByGroup[`${msg.id}::${gIdx}`] ?? [];
-                    return (
-                      <div key={gIdx} className="space-y-1">
-                        {grp.question && (
-                          <div className="text-[10px] font-semibold text-slate-300">
-                            {grp.question}
-                          </div>
-                        )}
-                        <div className="flex flex-wrap gap-1.5">
-                          {grp.options.map((opt, oIdx) => {
-                            const isPicked = picks.includes(opt);
-                            return (
-                              <button
-                                key={oIdx}
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => {
-                                  if (multiMode) {
-                                    toggleOption(msg.id, gIdx, opt);
-                                  } else {
-                                    void handleSend(opt);
-                                  }
-                                }}
-                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-left text-[10px] font-medium transition-colors disabled:opacity-40 ${
-                                  isPicked
-                                    ? 'border-sky-400 bg-sky-500/25 text-sky-100 ring-1 ring-sky-400/50'
-                                    : 'border-indigo-500/35 bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25'
-                                }`}
-                              >
-                                {isPicked && <Check className="h-3 w-3 shrink-0 text-sky-300" />}
-                                <span>{opt}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  {multiMode && (
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="text-[10px] text-slate-400">
-                        Select options under each question, then send
-                      </span>
-                      <button
-                        type="button"
-                        disabled={isBusy || totalSelected === 0}
-                        onClick={() => void handleSendMultiChoices(msg.id, groups)}
-                        className="inline-flex items-center gap-1 rounded-md bg-sky-500 px-2.5 py-1 text-[10px] font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40"
-                      >
-                        <Send className="h-2.5 w-2.5" />
-                        Send Choices ({totalSelected})
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
+            {/* Randomised starter prompt boxes ONLY on the initial welcome message; subsequent turns require typed answers */}
+            {msg.id.startsWith('welcome_') && msg.nextSteps && msg.nextSteps.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5 border-t border-slate-800 pt-2">
+                {msg.nextSteps.map((starter, sIdx) => (
+                  <button
+                    key={sIdx}
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void handleSend(starter)}
+                    className="inline-flex items-center gap-1 rounded-md border border-indigo-500/35 bg-indigo-500/15 px-2 py-1 text-left text-[10px] font-medium text-indigo-200 transition-colors hover:bg-indigo-500/25 disabled:opacity-40"
+                  >
+                    <span>{starter}</span>
+                  </button>
+                ))}
+              </div>
+            )}
 
             {msg.modelUsed && (
               <div className="mt-1.5 text-[9px] text-slate-500">
@@ -659,30 +668,85 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
         </div>
       )}
 
-      {/* Composer */}
-      <div className="nodrag nowheel flex shrink-0 items-end gap-2 rounded-b-xl border-t border-slate-800 bg-slate-900 p-2.5">
-        <textarea
-          rows={2}
-          value={draftInput}
-          onChange={(e) => setDraftInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              void handleSend();
+      {/* Composer with Attachment Chips & Drag/Drop Upload */}
+      <div className="nodrag nowheel shrink-0 space-y-2 rounded-b-xl border-t border-slate-800 bg-slate-900 p-2.5">
+        {attachments.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {attachments.map((att) => (
+              <span
+                key={att.id}
+                className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-200"
+              >
+                <FileText className="h-3 w-3 shrink-0" />
+                <span className="max-w-[160px] truncate">{att.filename}</span>
+                <span className="text-emerald-300/75">({att.wordCount}w)</span>
+                <button
+                  type="button"
+                  onClick={() => setAttachments((prev) => prev.filter((a) => a.id !== att.id))}
+                  className="ml-0.5 rounded p-0.5 hover:bg-emerald-500/20"
+                  aria-label={`Remove ${att.filename}`}
+                >
+                  <X className="h-2.5 w-2.5" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-end gap-2">
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() =>
+              void pickStudioFile(
+                {
+                  title: 'Attach File to Chat Architect',
+                  extensions: ['md', 'txt', 'docx', 'pdf', 'fountain', 'xlsx', 'csv', 'json'],
+                },
+                attachInputRef.current,
+                (file) => void attachFiles([file])
+              )
             }
-          }}
-          placeholder="Tell me what you want to build (e.g. 'I want to build a dark maritime world')..."
-          className="flex-1 resize-none rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
-        />
-        <button
-          type="button"
-          disabled={isBusy || !draftInput.trim()}
-          onClick={() => void handleSend()}
-          className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg bg-sky-500 px-3 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40"
-        >
-          <Send className="h-3.5 w-3.5" />
-          Send
-        </button>
+            title="Attach .md, .docx, .pdf, .txt, .xlsx, .csv, or .json file (or drag & drop onto chat)"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-slate-300 hover:border-sky-500/50 hover:text-sky-300 disabled:opacity-40"
+          >
+            <Paperclip className="h-4 w-4" />
+          </button>
+          <input
+            ref={attachInputRef}
+            type="file"
+            multiple
+            accept=".md,.markdown,.txt,.fountain,.docx,.pdf,.xlsx,.csv,.json"
+            className="hidden"
+            onChange={(e) => {
+              const files = e.target.files ? Array.from(e.target.files) : [];
+              if (files.length > 0) void attachFiles(files);
+              e.target.value = '';
+            }}
+          />
+          <textarea
+            rows={2}
+            value={draftInput}
+            onChange={(e) => setDraftInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void handleSend();
+              }
+            }}
+            placeholder="Write your reply..."
+            className="flex-1 resize-none rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={isBusy || (!draftInput.trim() && attachments.length === 0)}
+            onClick={() => void handleSend()}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg bg-sky-500 px-3 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40"
+          >
+            <Send className="h-3.5 w-3.5" />
+            Send
+          </button>
+        </div>
       </div>
     </div>
   );

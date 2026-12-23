@@ -210,6 +210,49 @@ interface StudioState {
 
 const SNAPSHOT_STORAGE_KEY = 'prosegraph_snapshots_v1';
 
+const CHAT_STARTER_POOL: string[] = [
+  'Build a grounded fantasy world with strict physical laws',
+  'Forge a deep protagonist with a public mask and hidden wound',
+  'Plan a tense heist chapter with Anti-Slop guardrails',
+  'Prep a D&D Three-Clue investigation session',
+  'Outline a contrarian long-form essay backed by real evidence',
+  'Design a rival faction with real leverage and an internal crack',
+  'Create a noir detective mystery set in a rainy port city',
+  'Audit my existing chapter for filter verbs, clichés, and flat pacing',
+  'Script a 6-panel comic page with crisp visual beats',
+  'Build a sci-fi colony setting where air and water dictate politics',
+  'Map out a morally grey villain who believes they are right',
+  'Draft a sharp executive memo or client proposal with zero fluff',
+  'Design a cursed artifact with a steep personal cost',
+  'Plan a bottle-episode dialogue scene built entirely on subtext',
+  'Cross-reference two contracts or testimonies for contradictions',
+  'Start a personal memoir chapter anchored in one concrete object',
+  'Run a live D&D tavern encounter with escalating threat clocks',
+  'Build an investigative journalism outline with verifiable citations',
+  'Craft an opening chapter hook that begins mid-action',
+  'Organise a multi-chapter novel bible with a reusable Memory Bank',
+];
+
+function pickRandomChatStarters(count = 4): string[] {
+  const pool = [...CHAT_STARTER_POOL];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
+
+function buildWelcomeChatMessage(nodeId: string): ChatTurnMessage {
+  return {
+    id: `welcome_${nodeId}`,
+    role: 'assistant',
+    timestamp: new Date().toISOString(),
+    content:
+      'What would you like to build? Tell me your idea (a world, a character, a novel scene, a D&D session, or an essay) and I will populate and wire the right nodes onto the canvas while guiding each next step.',
+    nextSteps: pickRandomChatStarters(4),
+  };
+}
+
 function loadStoredSnapshots(): GraphSnapshot[] {
   if (typeof localStorage === 'undefined') return [];
   try {
@@ -663,9 +706,9 @@ export const useStudioStore = create<StudioState>()(
             data: {
               nodeType: 'chatArchitect',
               title: 'AI Chat Architect',
-              fields: { ...NODE_REGISTRY.chatArchitect.defaultFields },
+              fields: { ...NODE_REGISTRY.chatArchitect.defaultFields, showThinking: true },
               status: 'idle',
-              chatMessages: [],
+              chatMessages: [buildWelcomeChatMessage(chatId)],
             },
           });
           // Wire Memory Bank or first CANON source into Chat Architect
@@ -903,21 +946,7 @@ export const useStudioStore = create<StudioState>()(
             status: 'idle',
             chatMessages:
               nodeType === 'chatArchitect'
-                ? [
-                    {
-                      id: `welcome_${id}`,
-                      role: 'assistant',
-                      timestamp: new Date().toISOString(),
-                      content:
-                        'What would you like to build? Tell me your idea (a world, a character, a novel scene, a D&D session, or an essay) and I will populate and wire the right nodes onto the canvas while guiding each next step.',
-                      nextSteps: [
-                        'Build a grounded fantasy world',
-                        'Forge a deep protagonist with a flaw',
-                        'Plan a scene with Anti-Slop guardrails',
-                        'Prep a D&D Three-Clue session',
-                      ],
-                    },
-                  ]
+                ? [buildWelcomeChatMessage(id)]
                 : undefined,
           },
         };

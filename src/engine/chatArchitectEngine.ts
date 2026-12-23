@@ -696,22 +696,21 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
       `CONNECTED CANVAS NODES:`,
       connectedBlock,
       ``,
-      `YOUR JOB:`,
-      `1. Guide the user step by step through their writing/worldbuilding process. Ask 1-2 sharp, concrete questions or offer 2-4 clear choices.`,
-      `2. Whenever you offer choices in your reply, ALWAYS mirror those exact choices in "nextSteps" inside the prosegraph-actions JSON block so they appear as clickable buttons.`,
-      `3. Use plain human node names (e.g. "World Setting", "Beat Sheet", "Manuscript Studio") in prose rather than internal code IDs.`,
+      `HARD STUDIO ARCHITECTURE RULES (FOLLOW REGARDLESS OF MODEL):`,
+      `1. CHAT IS FOR GUIDANCE ONLY: Keep chat replies brief (2-5 sentences, target under 100 words). Guide the user step by step and ask 1-2 direct open-ended questions so the user types their creative direction.`,
+      `2. NEVER DUMP FULL ESSAYS, CHAPTERS, SCENES, OR LONG DRAFTS IN CHAT: Whenever you draft, expand, or revise prose, an essay, a chapter, a scene, a script, or a memo, ALWAYS write that full text into a "manuscriptStudio" node (field "manualDraft") via the prosegraph-actions JSON block (spawn one if none is connected, or update the existing one). In the chat bubble, only summarise what you put into Manuscript Studio and ask what to refine next.`,
+      `3. Use plain human node names (e.g. "World Setting", "Beat Sheet", "Manuscript & Telemetry Studio") in prose rather than internal code IDs.`,
       `4. Whenever the user wants to build or expand something, populate or update the right nodes using the fenced JSON block at the END of your reply. Use ONLY valid JSON (escape newlines as \\n inside strings) and ONLY real field names: ${schemaGuide}`,
       `5. NEVER erase an existing Manuscript or Research node when adding a new section, appendix, or abstract: pass "mode": "append" (to add at the end) or "mode": "prepend" (for an abstract/intro). When spawning a node (like Research Lock), ALWAYS fill its fields with concrete content - never leave it empty.`,
       `6. If the user reveals a writing style preference, favourite genre, or disliked cliché, record it in "remember" so Graphite learns like Hermes Agent.`,
       `7. Valid nodeType values for JSON: ${validTypes}`,
       ``,
-      `OPTIONAL ACTION BLOCK FORMAT (put at the very end only when spawning/updating/remembering/suggesting next steps):`,
+      `OPTIONAL ACTION BLOCK FORMAT (put at the very end when spawning/updating/remembering):`,
       '```prosegraph-actions',
       `{`,
-      `  "spawn": [{ "nodeType": "worldSetting", "title": "World: ...", "fields": { "worldName": "...", "coreLaws": "..." } }],`,
-      `  "update": [{ "nodeId": "existing_id", "fields": { "sensoryDetails": "..." } }],`,
-      `  "remember": [{ "category": "style", "fact": "Prefers terse, tactile prose" }],`,
-      `  "nextSteps": ["Define the hidden history in a Lore node", "Create a rival Faction"]`,
+      `  "spawn": [{ "nodeType": "manuscriptStudio", "title": "Manuscript & Telemetry Studio", "fields": { "title": "...", "manualDraft": "..." } }],`,
+      `  "update": [{ "nodeId": "existing_id", "mode": "append", "fields": { "manualDraft": "..." } }],`,
+      `  "remember": [{ "category": "style", "fact": "Prefers terse, tactile prose" }]`,
       `}`,
       '```',
     ]
@@ -810,27 +809,96 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
       }
     }
 
+    // Model-agnostic guardrail: if ANY model dumped a full essay/scene/draft into the chat bubble
+    // instead of routing it into Manuscript & Telemetry Studio, intercept and route it automatically.
+    let finalChatReply = cleanReply;
+    const touchedManuscript =
+      spawnedNodes.some((n) => n.data.nodeType === 'manuscriptStudio' || n.data.nodeType === 'officeDoc') ||
+      nodeFieldUpdates.some((u) => {
+        const tgt = workingNodes.find((n) => n.id === u.nodeId);
+        return tgt?.data.nodeType === 'manuscriptStudio' || tgt?.data.nodeType === 'officeDoc';
+      });
+
+    const paragraphs = cleanReply
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const totalWords = cleanReply.split(/\s+/).filter(Boolean).length;
+    const askedToDraft =
+      /\b(write|draft|compose|generate|essay|chapter|scene|story|article|section|rewrite|expand|letter|script|opening)\b/i.test(
+        userMessage
+      );
+    const looksLikeProseDump =
+      !touchedManuscript &&
+      ((totalWords >= 145 && paragraphs.length >= 2) ||
+        (askedToDraft && totalWords >= 85 && paragraphs.length >= 2) ||
+        (totalWords >= 110 && /^#{1,3}\s+/m.test(cleanReply)));
+
+    if (looksLikeProseDump) {
+      // Preserve trailing short coaching questions in chat while moving the prose body to Manuscript Studio
+      const trailingQuestions: string[] = [];
+      const bodyParagraphs = [...paragraphs];
+      while (bodyParagraphs.length > 1) {
+        const tail = bodyParagraphs[bodyParagraphs.length - 1];
+        const tailWords = tail.split(/\s+/).filter(Boolean).length;
+        if (tailWords <= 55 && (tail.includes('?') || /^(what|which|would you|do you want|let me know|next)/i.test(tail))) {
+          trailingQuestions.unshift(bodyParagraphs.pop()!);
+        } else {
+          break;
+        }
+      }
+      // Drop a short conversational lead-in like "Here is your draft:"
+      if (
+        bodyParagraphs.length > 1 &&
+        bodyParagraphs[0].split(/\s+/).filter(Boolean).length <= 24 &&
+        /^(here(?:'s| is)|sure|certainly|below is|i(?:'ve| have) (?:written|drafted))/i.test(bodyParagraphs[0])
+      ) {
+        bodyParagraphs.shift();
+      }
+
+      const extractedDraft = bodyParagraphs.join('\n\n').trim();
+      const draftWords = extractedDraft.split(/\s+/).filter(Boolean).length;
+      if (draftWords >= 70) {
+        const existingMs =
+          connected.find((n) => n.data.nodeType === 'manuscriptStudio') ??
+          workingNodes.find((n) => n.data.nodeType === 'manuscriptStudio');
+        if (existingMs) {
+          nodeFieldUpdates.push({
+            nodeId: existingMs.id,
+            mode: 'append',
+            fields: { manualDraft: extractedDraft },
+          });
+          actionsTaken.push(`Routed ${draftWords}-word draft -> ${existingMs.data.title}`);
+        } else {
+          const titleGuess =
+            extractedDraft.match(/^#{1,3}\s+(.+)$/m)?.[1]?.trim() || 'Draft Manuscript';
+          spawnAndWire('manuscriptStudio', 'Manuscript & Telemetry Studio', {
+            title: titleGuess,
+            manualDraft: extractedDraft,
+          });
+        }
+        pushActivity(`Studio Guardrail: Routed ${draftWords}-word draft from chat into Manuscript & Telemetry Studio`);
+        finalChatReply = [
+          `Routed your ${draftWords}-word draft directly into **Manuscript & Telemetry Studio** on the canvas (open Zen Focus Editor to polish or audit).`,
+          trailingQuestions.length > 0
+            ? trailingQuestions.join('\n\n')
+            : 'What would you like to revise, expand, or check next?',
+        ].join('\n\n');
+      }
+    }
+
     for (const act of actionsTaken) {
       pushActivity(`Canvas tool: ${act}`);
     }
 
-    const replyGroups = extractChoiceGroupsFromReply(cleanReply);
-    const choiceGroups: ChoiceGroup[] =
-      replyGroups.length > 0
-        ? replyGroups
-        : plan?.nextSteps && plan.nextSteps.length > 0
-        ? [{ options: plan.nextSteps.filter((s) => !s.trim().endsWith('?')).slice(0, 4) }].filter((g) => g.options.length > 0)
-        : [{ options: skill.workflowStages.slice(0, 3).map((s) => s.nextPrompt) }];
-
-    const nextSteps = choiceGroups.flatMap((g) => g.options).slice(0, 6);
-
+    // Do not attach clickable choice pills on AI replies - guide users to type their own answers
     return {
-      reply: cleanReply,
+      reply: finalChatReply,
       thinking: combinedThinking,
       activityTrace,
       actionsTaken,
-      nextSteps,
-      choiceGroups,
+      nextSteps: [],
+      choiceGroups: [],
       spawnedNodes,
       spawnedEdges,
       nodeFieldUpdates,
@@ -885,17 +953,6 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
     `Tip: Select Local Ollama (e.g. Qwen4 / Qwen3 / Gemma4) or a signed-in AI provider in this Chat Node's model bar for live generative responses.`
   );
 
-  const nextSteps = skill.workflowStages
-    .filter((st) => !connectedTypes.has(st.nodeType) || st === nextStage)
-    .slice(0, 3)
-    .map((st) => st.nextPrompt);
-
-  if (!connectedTypes.has('aiSynthesizer')) {
-    nextSteps.push('Add Draft Synthesizer + Zero-AI Slop Gate + Manuscript Studio');
-  }
-
-  const offlineNextSteps = Array.from(new Set(nextSteps)).slice(0, 4);
-
   for (const act of actionsTaken) {
     pushActivity(`Canvas tool: ${act}`);
   }
@@ -905,8 +962,8 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
     thinking: '',
     activityTrace,
     actionsTaken,
-    nextSteps: offlineNextSteps,
-    choiceGroups: offlineNextSteps.length > 0 ? [{ options: offlineNextSteps }] : [],
+    nextSteps: [],
+    choiceGroups: [],
     spawnedNodes,
     spawnedEdges,
     nodeFieldUpdates,

@@ -18,6 +18,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::project_fs::read_text_file,
+            commands::project_fs::read_file_bytes,
             commands::project_fs::write_text_file,
             commands::project_fs::list_project_files,
             commands::ai_proxy::stream_ai_completion,

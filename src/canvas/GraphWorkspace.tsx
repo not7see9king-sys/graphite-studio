@@ -16,6 +16,7 @@ import {
   type NodeChange,
 } from '@xyflow/react';
 import { Bot, FolderKanban, Plus, Sparkles, Upload } from 'lucide-react';
+import { pickStudioFile } from '@/adapters';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
 import { parseProjectBundle } from '@/engine/projectFile';
 import { extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
@@ -432,7 +433,16 @@ export function GraphWorkspace() {
             addNode(nodeType, pos);
             showToast(`Added ${NODE_REGISTRY[nodeType].label}`);
           }}
-          onImportDocument={() => importInputRef.current?.click()}
+          onImportDocument={() =>
+            void pickStudioFile(
+              {
+                title: 'Import File into Graphite Studio',
+                extensions: ['md', 'markdown', 'txt', 'fountain', 'docx', 'pdf', 'xlsx', 'csv', 'json'],
+              },
+              importInputRef.current,
+              (file) => handleIncomingFiles([file])
+            )
+          }
           onTidy={() => {
             tidyLayout();
             showToast('Arranged nodes cleanly with zero overlaps.');
@@ -485,7 +495,16 @@ export function GraphWorkspace() {
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
-              onClick={() => importInputRef.current?.click()}
+              onClick={() =>
+                void pickStudioFile(
+                  {
+                    title: 'Upload or Import File into Graphite Studio',
+                    extensions: ['md', 'markdown', 'txt', 'fountain', 'docx', 'pdf', 'xlsx', 'csv', 'json'],
+                  },
+                  importInputRef.current,
+                  (file) => handleIncomingFiles([file])
+                )
+              }
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
             >
               <Upload className="h-4 w-4" />
