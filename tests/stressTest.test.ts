@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { getPlatformAdapter } from '@/adapters';
-import { runChatArchitectTurn } from '@/engine/chatArchitectEngine';
+import { formatConnectedNodesForPrompt, runChatArchitectTurn } from '@/engine/chatArchitectEngine';
 import { extractDocxFromBytes } from '@/engine/documentImporter';
 import { buildDocxBytes } from '@/engine/docxExporter';
 import { routeAllEdges, type EdgeEndpointSpec, type NodeRect } from '@/engine/edgeRouter';
 import { detectNodeOverlaps, layoutNodesNoOverlap } from '@/engine/layoutGraph';
 import { inspectLicenseKey } from '@/engine/licenseVerifier';
+import { compressIntoMemoryBank } from '@/engine/memoryBank';
 import { scanPluginPackageForThreats, renderSandboxedTemplate, type DeclarativeCustomNodeSpec } from '@/engine/pluginSandbox';
 import { buildProjectBundle, parseProjectBundle } from '@/engine/projectFile';
 import { buildXlsxBytes, extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
@@ -272,5 +273,40 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     // Follow-up purple pills are suppressed so users type their own responses
     expect(res.choiceGroups).toEqual([]);
     expect(res.nextSteps).toEqual([]);
+  });
+
+  it('bounds 50K-word manuscripts cleanly with TOC/chapter slicing and strips repetition-loop garbage from Memory Bank', async () => {
+    const store = useStudioStore.getState();
+    store.clearGraph();
+    const draftId = store.addNode('importedDraft');
+    const bigChap1 = `# Chapter 1: The Frog\n\n${'Cold stone walls held the winter rain inside the vault. '.repeat(2500)}`;
+    const bigChap2 = `# Chapter 2: The Glass Spindle\n\n${'Marta weighed the brass key on her scarred palm. '.repeat(2500)}`;
+    const fullBook = `${bigChap1}\n\n${bigChap2}`;
+    store.updateNodeField(draftId, 'title', 'BEFORE THE KISS Vol I');
+    store.updateNodeField(draftId, 'draftText', fullBook);
+
+    const draftNode = useStudioStore.getState().nodes.find((n) => n.id === draftId)!;
+    const summaryBlock = formatConnectedNodesForPrompt([draftNode], 'Please audit Chapter 2');
+    expect(fullBook.length).toBeGreaterThan(250000);
+    expect(summaryBlock.length).toBeLessThan(12000);
+    expect(summaryBlock).toContain('TABLE OF CONTENTS');
+    expect(summaryBlock).toContain('Chapter 2: The Glass Spindle');
+    expect(summaryBlock).toContain('Marta weighed the brass key');
+
+    const mem = await compressIntoMemoryBank({
+      bankName: 'Clean Memory',
+      incomingSources: [
+        'What would you like to build? Tell me your idea...',
+        'Okay let 🎉🥳🎉🥳🎉🥳🎉🥳🎉🥳🎉🥳🎉🥳 and and and and and and and and and',
+        'Rule: Chapter 2 happens at midnight.',
+      ],
+      existing: { rollingSummary: '', lockedFacts: '', styleDirectives: '', openThreads: '' },
+      modelCfg: null,
+      adapter: getPlatformAdapter(),
+    });
+    expect(mem.rollingSummary).not.toContain('What would you like to build');
+    expect(mem.rollingSummary).not.toContain('🎉🥳🎉🥳🎉🥳');
+    expect(mem.rollingSummary).not.toContain('and and and and');
+    expect(mem.lockedFacts).toContain('Chapter 2 happens at midnight');
   });
 });

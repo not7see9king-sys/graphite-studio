@@ -61,6 +61,98 @@ export interface ChatExecutionResult {
   modelUsed: string;
 }
 
+function sanitizeRepetitionGarbage(text: string): string {
+  return text
+    .replace(/([\p{Emoji_Presentation}\p{Extended_Pictographic}]{1,4})\1{4,}/gu, '')
+    .replace(/(\b[a-zA-Z]{1,12}\b)(?:\s+\1){5,}/gi, '$1')
+    .replace(/(.)\1{14,}/g, '$1$1$1')
+    .trim();
+}
+
+function summarizeLargeDocumentForPrompt(raw: string, userMessage: string, maxExcerptChars = 3400): string {
+  const words = raw.split(/\s+/).filter(Boolean).length;
+  const headingRegex = /^#{1,3}\s+(.+)$/gm;
+  const headings: Array<{ title: string; index: number }> = [];
+  let m: RegExpExecArray | null;
+  while ((m = headingRegex.exec(raw)) !== null) {
+    headings.push({ title: m[1].trim(), index: m.index });
+  }
+
+  const toc =
+    headings.length > 0
+      ? headings
+          .slice(0, 24)
+          .map((h, i) => {
+            const nextIdx = headings[i + 1]?.index ?? raw.length;
+            const secWords = raw.slice(h.index, nextIdx).split(/\s+/).filter(Boolean).length;
+            return `  ${i + 1}. ${h.title} (~${secWords}w)`;
+          })
+          .join('\n')
+      : '  (No markdown headings found)';
+
+  // Check if user requested a specific chapter/section by number or title keyword
+  let excerptLabel = 'OPENING EXCERPT';
+  let excerpt = raw.slice(0, maxExcerptChars);
+  const chapNumMatch = userMessage.match(/\b(?:chapter|ch\.?|part|section)\s+(\d{1,2})\b/i);
+  if (chapNumMatch && headings.length > 0) {
+    const targetNum = parseInt(chapNumMatch[1], 10);
+    const matched =
+      headings.find((h) => new RegExp(`\\b(?:chapter|ch\\.?|part)?\\s*0?${targetNum}\\b`, 'i').test(h.title)) ??
+      headings[targetNum - 1];
+    if (matched) {
+      const idx = headings.indexOf(matched);
+      const end = headings[idx + 1]?.index ?? raw.length;
+      excerptLabel = `REQUESTED SECTION (${matched.title})`;
+      excerpt = raw.slice(matched.index, Math.min(end, matched.index + maxExcerptChars + 800));
+    }
+  } else if (headings.length > 0) {
+    const lowerMsg = userMessage.toLowerCase();
+    const matchedByTitle = headings.find((h) => {
+      const clean = h.title.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+      return clean.length >= 5 && lowerMsg.includes(clean);
+    });
+    if (matchedByTitle) {
+      const idx = headings.indexOf(matchedByTitle);
+      const end = headings[idx + 1]?.index ?? raw.length;
+      excerptLabel = `REQUESTED SECTION (${matchedByTitle.title})`;
+      excerpt = raw.slice(matchedByTitle.index, Math.min(end, matchedByTitle.index + maxExcerptChars + 800));
+    }
+  }
+
+  return [
+    `[LARGE DOCUMENT: ${words} words / ${raw.length} chars - summarised to protect model context window]`,
+    `TABLE OF CONTENTS:\n${toc}`,
+    `${excerptLabel}:\n${excerpt.trim()}${excerpt.length < raw.length ? '\n... [truncated - ask for any specific chapter by number or title]' : ''}`,
+  ].join('\n');
+}
+
+export function formatConnectedNodesForPrompt(connected: StudioNode[], userMessage: string): string {
+  if (connected.length === 0) return '(No nodes connected to this chat window yet.)';
+  const parts: string[] = [];
+  let budgetRemaining = 9500;
+
+  for (const n of connected) {
+    const compactFields: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(n.data.fields ?? {})) {
+      if (typeof v === 'string' && v.length > 2200) {
+        compactFields[k] = summarizeLargeDocumentForPrompt(v, userMessage, Math.min(3400, Math.max(1200, budgetRemaining - 1200)));
+      } else if (typeof v === 'string' && v.length > 0) {
+        compactFields[k] = sanitizeRepetitionGarbage(v);
+      } else if (v !== '' && v !== undefined) {
+        compactFields[k] = v;
+      }
+    }
+    const line = `- id="${n.id}" (${n.data.nodeType}) "${n.data.title}": ${JSON.stringify(compactFields)}`;
+    if (line.length > budgetRemaining && parts.length > 0) {
+      parts.push(`- id="${n.id}" (${n.data.nodeType}) "${n.data.title}": [omitted due to context budget]`);
+    } else {
+      parts.push(line.slice(0, Math.max(800, budgetRemaining)));
+      budgetRemaining = Math.max(0, budgetRemaining - line.length);
+    }
+  }
+  return parts.join('\n');
+}
+
 function getConnectedNodes(chatNodeId: string, nodes: StudioNode[], edges: StudioEdge[]): StudioNode[] {
   const connectedIds = new Set<string>();
   for (const e of edges) {
@@ -657,12 +749,7 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
   // --- MODE A: LIVE LLM (Ollama Qwen4, ChatGPT, Claude, Gemini, GitHub, Hermes CLI, etc.) ---
   if (modelCfg) {
     const memoryBlock = formatMemoriesForPrompt(memories, hermesUserMd);
-    const connectedBlock =
-      connected.length > 0
-        ? connected
-            .map((n) => `- id="${n.id}" (${n.data.nodeType}) "${n.data.title}": ${JSON.stringify(n.data.fields)}`)
-            .join('\n')
-        : '(No nodes connected to this chat window yet.)';
+    const connectedBlock = formatConnectedNodesForPrompt(connected, userMessage);
 
     const validTypes = Object.keys(NODE_REGISTRY)
       .filter((k) => k !== 'chatArchitect')
@@ -758,7 +845,12 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
       .filter(Boolean)
       .filter((v, idx, arr) => arr.indexOf(v) === idx)
       .join('\n\n');
-    const { cleanReply, plan } = parseActionBlock(inlineSplit.text);
+    const { cleanReply: rawCleanReply, plan } = parseActionBlock(inlineSplit.text);
+    const sanitized = sanitizeRepetitionGarbage(rawCleanReply);
+    const cleanReply =
+      sanitized.length < rawCleanReply.length * 0.45 && rawCleanReply.length > 180
+        ? `${sanitized ? `${sanitized}\n\n` : ''}[Model repetition loop detected and halted automatically. Try switching to gemma4:12b, gemma4-heretic:12b-q4, or targeting one specific chapter at a time.]`
+        : sanitized || rawCleanReply;
 
     if (plan) {
       const actionCount = (plan.spawn?.length ?? 0) + (plan.update?.length ?? 0) + (plan.remember?.length ?? 0);

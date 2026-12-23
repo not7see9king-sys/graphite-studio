@@ -55,11 +55,21 @@ export interface MemoryCompressionResult {
   mode: 'ai' | 'offline';
 }
 
+function cleanNoiseForMemory(raw: string): string {
+  return raw
+    .replace(/What would you like to build\?[^\n]*/gi, '')
+    .replace(/([\p{Emoji_Presentation}\p{Extended_Pictographic}]{1,4})\1{4,}/gu, '')
+    .replace(/(\b[a-zA-Z]{1,12}\b)(?:\s+\1){5,}/gi, '$1')
+    .replace(/(.)\1{14,}/g, '$1$1$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function deterministicCompress(
   sources: string[],
   existing: MemoryCompressionInput['existing']
 ): MemoryCompressionResult {
-  const joined = stripLockMarkers(sources.join('\n\n')).trim();
+  const joined = cleanNoiseForMemory(stripLockMarkers(sources.join('\n\n'))).trim();
   const sentences = splitSentences(joined);
 
   const summarySentences = sentences.slice(0, 5).join(' ');

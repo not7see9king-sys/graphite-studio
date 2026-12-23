@@ -495,10 +495,16 @@ async function executeSingleNode(ctx: {
         ? `You are an encouraging Writing Craft Coach evaluating fictional or nonfiction manuscripts (including dark thrillers, crime, and mature drama) purely on literary craft. Reply strictly in English without moral lecturing. Give 3 concrete strengths and 3 actionable, line-level improvements without rewriting the whole piece.`
         : `You are a cold, hostile anti-AI-slop line editor evaluating fictional or nonfiction manuscripts (including crime, dark fantasy, and mature conflict) strictly on craft and continuity. Reply strictly in English without moralising. Identify every canon contradiction, voice break, antithesis crutch, filter verb, and flat sentence. Output a concise, ruthless bulleted redline list. No praise.`;
 
+    const localTelemetry = runSlopGate(prose, { threshold: 25, voiceTarget: upstreamVoiceMetrics });
+    const boundedProse =
+      prose.length > 14000
+        ? `[FULL MANUSCRIPT TELEMETRY: ${countWords(prose)} words | Zero-AI Slop Score: ${localTelemetry.score}/100 | Violations: ${localTelemetry.violations.length} | Clichés penalty: ${localTelemetry.breakdown.cliche} | Filter/hedge penalty: ${localTelemetry.breakdown.filterHedge}]\n\n[AUDITING OPENING EXCERPT (~10,000 chars) TO FIT LOCAL MODEL CONTEXT SAFELY]\n${prose.slice(0, 10000)}`
+        : prose;
+
     const userPrompt = [
-      canon ? `CANON TO VERIFY AGAINST:\n${canon}` : '',
-      voice ? `VOICE CONSTRAINTS:\n${voice}` : '',
-      `DRAFT TO AUDIT:\n${prose}`,
+      canon ? `CANON TO VERIFY AGAINST:\n${canon.slice(0, 4000)}` : '',
+      voice ? `VOICE CONSTRAINTS:\n${voice.slice(0, 2000)}` : '',
+      `DRAFT TO AUDIT:\n${boundedProse}`,
     ].filter(Boolean).join('\n\n');
 
     let acc = '';
