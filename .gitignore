@@ -9,3 +9,7 @@ src-tauri/target/
 .directory
 *.code-workspace
 backend/sudobot-api/.wrangler/
+*.gguf
+training/gguf_export/
+training/*.jsonl
+exports/

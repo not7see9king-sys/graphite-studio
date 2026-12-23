@@ -4,19 +4,25 @@ import {
   AlertTriangle,
   BookmarkPlus,
   BookOpen,
+  Calendar,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Clock,
   Cpu,
   Database,
   Download,
+  FilePlus2,
   GitCompare,
   Globe,
   Lightbulb,
   Loader2,
+  Maximize2,
   Pin,
   Play,
+  Plus,
   ShieldAlert,
   Trash2,
   Upload,
@@ -24,6 +30,7 @@ import {
 } from 'lucide-react';
 import { getPlatformAdapter, pickStudioFile } from '@/adapters';
 import type { AIProviderId } from '@/adapters/types';
+import { toIsoDate } from '@/engine/calendarEngine';
 import { buildDocxBytes } from '@/engine/docxExporter';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
 import { buildXlsxBytes, extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
@@ -163,6 +170,9 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
   const runPipeline = useStudioStore((s) => s.runPipeline);
   const setActiveModal = useStudioStore((s) => s.setActiveModal);
   const extractStateDelta = useStudioStore((s) => s.extractStateDelta);
+  const saveAndDetachChapter = useStudioStore((s) => s.saveAndDetachChapter);
+  const calendarEvents = useStudioStore((s) => s.calendarEvents);
+  const addCalendarEvent = useStudioStore((s) => s.addCalendarEvent);
   const savedMemoryBanks = useStudioStore((s) => s.savedMemoryBanks);
   const absorbIntoMemoryBank = useStudioStore((s) => s.absorbIntoMemoryBank);
   const saveMemoryBankNode = useStudioStore((s) => s.saveMemoryBankNode);
@@ -173,6 +183,9 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
   const [tipOpen, setTipOpen] = useState(true);
   const [modelOpen, setModelOpen] = useState(Boolean(data.modelOverride?.enabled));
   const [outputExpanded, setOutputExpanded] = useState(false);
+  const [calMonthOffset, setCalMonthOffset] = useState(0);
+  const [calSelectedDate, setCalSelectedDate] = useState(() => toIsoDate(new Date()));
+  const [calQuickTitle, setCalQuickTitle] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const draftFileInputRef = useRef<HTMLInputElement | null>(null);
   const sheetFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -852,7 +865,9 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
         data.nodeType === 'surgicalRewriter' ||
         data.nodeType === 'webBrowser' ||
         data.nodeType === 'googleWorkspace' ||
-        data.nodeType === 'spreadsheetGrid') && (
+        data.nodeType === 'spreadsheetGrid' ||
+        data.nodeType === 'stickyNote' ||
+        data.nodeType === 'calendarNode') && (
         <div className="nodrag flex flex-wrap items-center gap-2 rounded-b-xl border-t border-slate-800 bg-slate-950/80 px-3 py-2">
           {data.nodeType === 'spreadsheetGrid' && (
             <>
@@ -1057,16 +1072,173 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
               View Diff
             </button>
           )}
-          {data.nodeType === 'manuscriptStudio' && (
+          {data.nodeType === 'stickyNote' && (
             <button
               type="button"
-              onClick={() => void extractStateDelta(id)}
-              title="Extract injuries, inventory, and secrets into Timeline & State Delta node"
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-amber-500/15 px-2 py-1.5 text-[11px] font-medium text-amber-200 border border-amber-500/35 hover:bg-amber-500/25"
+              onClick={() => setActiveModal('noteFullscreen', id)}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-500/25"
             >
-              <Clock className="h-3.5 w-3.5" />
-              State Delta
+              <Maximize2 className="h-3.5 w-3.5" />
+              Full Screen Note
             </button>
+          )}
+          {data.nodeType === 'calendarNode' && (
+            <div className="w-full space-y-2">
+              {(() => {
+                const now = new Date();
+                const viewDate = new Date(now.getFullYear(), now.getMonth() + calMonthOffset, 1);
+                const y = viewDate.getFullYear();
+                const m = viewDate.getMonth();
+                const firstOffset = (viewDate.getDay() + 6) % 7;
+                const daysInMonth = new Date(y, m + 1, 0).getDate();
+                const todayIso = toIsoDate(now);
+                const monthTitle = viewDate.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+                const dayEvs = calendarEvents.filter((e) => e.date === calSelectedDate);
+                return (
+                  <div className="nodrag rounded-lg border border-slate-800 bg-slate-950/80 p-2">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-sky-200">{monthTitle}</span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setCalMonthOffset((v) => v - 1)}
+                          className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCalMonthOffset(0);
+                            setCalSelectedDate(todayIso);
+                          }}
+                          className="rounded px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-800"
+                        >
+                          Today
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCalMonthOffset((v) => v + 1)}
+                          className="rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+                        >
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-7 gap-0.5 text-center text-[9px] text-slate-500">
+                      {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+                        <div key={i}>{d}</div>
+                      ))}
+                      {Array.from({ length: firstOffset }).map((_, i) => (
+                        <div key={`pad_${i}`} />
+                      ))}
+                      {Array.from({ length: daysInMonth }).map((_, idx) => {
+                        const dayNum = idx + 1;
+                        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                        const hasEv = calendarEvents.some((e) => e.date === iso);
+                        const isSel = iso === calSelectedDate;
+                        const isTod = iso === todayIso;
+                        return (
+                          <button
+                            key={iso}
+                            type="button"
+                            onClick={() => setCalSelectedDate(iso)}
+                            className={`relative rounded py-0.5 text-[10px] ${
+                              isSel
+                                ? 'bg-sky-500 font-bold text-slate-950'
+                                : isTod
+                                ? 'border border-emerald-400/70 text-emerald-300'
+                                : 'text-slate-300 hover:bg-slate-800'
+                            }`}
+                          >
+                            {dayNum}
+                            {hasEv && (
+                              <span className="absolute bottom-0 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-amber-400" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-2 border-t border-slate-800 pt-1.5">
+                      <div className="text-[10px] font-medium text-slate-400">
+                        {calSelectedDate} · {dayEvs.length} event(s)
+                      </div>
+                      {dayEvs.slice(0, 3).map((ev) => (
+                        <div key={ev.id} className="mt-0.5 truncate text-[10px] text-slate-200">
+                          • {ev.startTime ? `${ev.startTime} ` : ''}{ev.title}
+                        </div>
+                      ))}
+                      <div className="mt-1.5 flex items-center gap-1">
+                        <input
+                          type="text"
+                          value={calQuickTitle}
+                          onChange={(e) => setCalQuickTitle(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && calQuickTitle.trim()) {
+                              addCalendarEvent({
+                                title: calQuickTitle.trim(),
+                                date: calSelectedDate,
+                                category: 'writing',
+                                source: 'local',
+                              });
+                              setCalQuickTitle('');
+                            }
+                          }}
+                          placeholder="Quick add event..."
+                          className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-900 px-1.5 py-1 text-[10px] text-slate-100 placeholder:text-slate-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!calQuickTitle.trim()) return;
+                            addCalendarEvent({
+                              title: calQuickTitle.trim(),
+                              date: calSelectedDate,
+                              category: 'writing',
+                              source: 'local',
+                            });
+                            setCalQuickTitle('');
+                          }}
+                          className="rounded bg-sky-500/20 px-1.5 py-1 text-[10px] font-medium text-sky-200 hover:bg-sky-500/30"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+              <button
+                type="button"
+                onClick={() => setActiveModal('calendar')}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
+              >
+                <Calendar className="h-3.5 w-3.5" />
+                Full Calendar &amp; Sync (.ics)
+              </button>
+            </div>
+          )}
+          {data.nodeType === 'manuscriptStudio' && (
+            <>
+              <button
+                type="button"
+                onClick={() => saveAndDetachChapter(id)}
+                title="Freeze & pin this chapter, detach incoming Prose wires, and spawn a fresh Manuscript node wired for the next chapter"
+                className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-500/15 px-2 py-1.5 text-[11px] font-medium text-emerald-200 border border-emerald-500/35 hover:bg-emerald-500/25"
+              >
+                <FilePlus2 className="h-3.5 w-3.5" />
+                Save &amp; Next
+              </button>
+              <button
+                type="button"
+                onClick={() => void extractStateDelta(id)}
+                title="Extract injuries, inventory, and secrets into Timeline & State Delta node"
+                className="inline-flex items-center justify-center gap-1 rounded-lg bg-amber-500/15 px-2 py-1.5 text-[11px] font-medium text-amber-200 border border-amber-500/35 hover:bg-amber-500/25"
+              >
+                <Clock className="h-3.5 w-3.5" />
+                State Delta
+              </button>
+            </>
           )}
         </div>
       )}

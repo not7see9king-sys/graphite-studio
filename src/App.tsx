@@ -3,7 +3,9 @@ import { ReactFlowProvider } from '@xyflow/react';
 import {
   BookMarked,
   Bot,
+  Calendar,
   ChevronDown,
+  Clock,
   Cpu,
   CreditCard,
   Download,
@@ -43,6 +45,7 @@ import { ALL_PRESETS, getDefaultPreset } from '@/presets';
 import { useStudioStore } from '@/store/useStudioStore';
 import { AcademyDrawer } from '@/studio/AcademyDrawer';
 import { AccountBillingModal } from '@/studio/AccountBillingModal';
+import { CalendarModal } from '@/studio/CalendarModal';
 import { ClearConfirmModal } from '@/studio/ClearConfirmModal';
 import { CodexDrawer } from '@/studio/CodexDrawer';
 import { CommandPaletteModal } from '@/studio/CommandPaletteModal';
@@ -52,6 +55,7 @@ import { DocumentImportModal } from '@/studio/DocumentImportModal';
 import { EngineSettingsModal } from '@/studio/EngineSettingsModal';
 import { MarketplaceModal } from '@/studio/MarketplaceModal';
 import { NodePaletteDrawer } from '@/studio/NodePaletteDrawer';
+import { NoteFullscreenModal } from '@/studio/NoteFullscreenModal';
 import { PresetGalleryModal } from '@/studio/PresetGalleryModal';
 import { SnapshotsModal } from '@/studio/SnapshotsModal';
 import { ThemeStudioModal } from '@/studio/ThemeStudioModal';
@@ -93,7 +97,13 @@ export function App() {
   const initializedRef = useRef(false);
   const wasMobileRef = useRef<boolean>(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
   const [studioMenuOpen, setStudioMenuOpen] = useState(false);
+  const [clockNow, setClockNow] = useState(() => new Date());
   const projectOpenInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Apply persisted Graphite theme & studio style on startup and whenever updated
   useEffect(() => {
@@ -579,6 +589,27 @@ export function App() {
             )}
             {isRunning ? 'Running...' : 'Queue Graph'}
           </button>
+
+          {/* Far-Right Live Clock -> Click to pop open Full Functional Calendar */}
+          <button
+            type="button"
+            onClick={() => setActiveModal(activeModal === 'calendar' ? null : 'calendar')}
+            title="Open Studio Calendar & Writing Schedule (offline + .ics / Google sync)"
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+              activeModal === 'calendar'
+                ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                : 'border-slate-700 bg-slate-950 text-slate-200 hover:border-sky-500/50'
+            }`}
+          >
+            <Clock className="h-3.5 w-3.5 text-sky-400" />
+            <span className="font-mono text-[11px] tabular-nums">
+              {clockNow.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+            <span className="hidden text-[11px] text-slate-400 lg:inline">
+              · {clockNow.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
+            </span>
+            <Calendar className="h-3 w-3 text-slate-400" />
+          </button>
         </div>
       </header>
 
@@ -645,6 +676,8 @@ export function App() {
       {activeModal === 'documentImport' && <DocumentImportModal />}
       {activeModal === 'marketplace' && <MarketplaceModal />}
       {activeModal === 'account' && <AccountBillingModal />}
+      {activeModal === 'calendar' && <CalendarModal />}
+      {activeModal === 'noteFullscreen' && <NoteFullscreenModal />}
       <input
         ref={projectOpenInputRef}
         type="file"

@@ -7,6 +7,14 @@ import {
   persistAccountSession,
   type AccountSession,
 } from '@/engine/accountBilling';
+import {
+  loadCalendarEvents,
+  loadCalendarSyncMeta,
+  parseIcsCalendar,
+  persistCalendarEvents,
+  persistCalendarSyncMeta,
+  type CalendarSyncMeta,
+} from '@/engine/calendarEngine';
 import { runChatArchitectTurn } from '@/engine/chatArchitectEngine';
 import { extractContinuityDelta } from '@/engine/continuityExtractor';
 import { runDagPipeline } from '@/engine/dagRunner';
@@ -22,6 +30,7 @@ import { countWords } from '@/engine/voiceDnaAnalyzer';
 import { findNonOverlappingPosition, layoutNodesNoOverlap } from '@/engine/layoutGraph';
 import { resolveModelConfig } from '@/engine/modelRouter';
 import type {
+  CalendarEvent,
   ChatTurnMessage,
   CodexEntry,
   GlobalEngineConfig,
@@ -101,7 +110,7 @@ interface StudioState {
   viewLayout: 'graph' | 'stack';
   isRunning: boolean;
   chatBusyNodeIds: string[];
-  activeModal: null | 'presets' | 'customWizard' | 'engine' | 'zen' | 'diff' | 'snapshots' | 'clearConfirm' | 'commandPalette' | 'theme' | 'documentImport' | 'marketplace' | 'account';
+  activeModal: null | 'presets' | 'customWizard' | 'engine' | 'zen' | 'diff' | 'snapshots' | 'clearConfirm' | 'commandPalette' | 'theme' | 'documentImport' | 'marketplace' | 'account' | 'calendar' | 'noteFullscreen';
   activeDrawer: null | 'nodes' | 'codex' | 'academy';
   leftDrawerOpen: boolean;
   rightDrawer: null | 'codex' | 'academy';
@@ -110,7 +119,10 @@ interface StudioState {
   folderScanning: boolean;
   zenTargetNodeId: string | null;
   diffTargetNodeId: string | null;
+  noteFullscreenNodeId: string | null;
   toastMessage: string | null;
+  calendarEvents: CalendarEvent[];
+  calendarSyncMeta: CalendarSyncMeta;
 
   // Engine config (defaults to Zero-AI Offline until user chooses a provider)
   engineConfig: GlobalEngineConfig;
@@ -153,6 +165,7 @@ interface StudioState {
   clearGraph: () => void;
   addNode: (nodeType: NodeTypeId, position?: { x: number; y: number }) => string;
   duplicateNode: (nodeId: string) => string | null;
+  saveAndDetachChapter: (nodeId: string) => string | null;
   disconnectNodeWires: (nodeId: string) => void;
   removeNode: (nodeId: string) => void;
   updateNodeField: (nodeId: string, key: string, value: string | number | boolean) => void;
@@ -200,6 +213,13 @@ interface StudioState {
   uninstallMarketplacePackage: (pkgId: string) => void;
   setAccountSession: (session: AccountSession | null) => void;
   signOutAccount: () => void;
+
+  // Calendar actions (standalone offline + .ics / Google sync)
+  addCalendarEvent: (ev: Omit<CalendarEvent, 'id'>) => string;
+  updateCalendarEvent: (eventId: string, patch: Partial<CalendarEvent>) => void;
+  deleteCalendarEvent: (eventId: string) => void;
+  importCalendarEvents: (incoming: CalendarEvent[]) => void;
+  syncCalendarFromIcsUrl: (icsUrl: string) => Promise<number>;
 
   // Snapshots & Codex
   saveSnapshot: (name: string) => void;
@@ -297,7 +317,10 @@ export const useStudioStore = create<StudioState>()(
     folderScanning: false,
     zenTargetNodeId: null,
     diffTargetNodeId: null,
+    noteFullscreenNodeId: null,
     toastMessage: null,
+    calendarEvents: loadCalendarEvents(),
+    calendarSyncMeta: loadCalendarSyncMeta(),
 
     engineConfig: {
       provider: 'offline',
@@ -324,6 +347,7 @@ export const useStudioStore = create<StudioState>()(
         s.activeModal = modal;
         if (modal === 'zen') s.zenTargetNodeId = targetNodeId;
         if (modal === 'diff') s.diffTargetNodeId = targetNodeId;
+        if (modal === 'noteFullscreen') s.noteFullscreenNodeId = targetNodeId;
       }),
     setActiveDrawer: (drawer) =>
       set((s) => {
@@ -1012,6 +1036,102 @@ export const useStudioStore = create<StudioState>()(
         });
       });
       get().showToast(`Duplicated "${orig.data.title}".`);
+      return newId;
+    },
+
+    saveAndDetachChapter: (nodeId) => {
+      const state = get();
+      const orig = state.nodes.find((n) => n.id === nodeId);
+      if (!orig) return null;
+
+      const currentTitle = String(orig.data.fields.title || orig.data.title || 'Chapter 1').trim();
+      const savedText = String(orig.data.output || orig.data.fields.manualDraft || '').trim();
+
+      // Auto-increment chapter / part number for the fresh Manuscript node
+      let nextTitle = `${currentTitle} (Part 2)`;
+      const numMatch = currentTitle.match(/^(.*?(?:chapter|ch\.?|part|act|section|scene)\s*)(\d+)(.*)$/i);
+      if (numMatch) {
+        nextTitle = `${numMatch[1]}${parseInt(numMatch[2], 10) + 1}${numMatch[3]}`;
+      } else {
+        const trailingNum = currentTitle.match(/^(.*?)(\d+)$/);
+        if (trailingNum) {
+          nextTitle = `${trailingNum[1]}${parseInt(trailingNum[2], 10) + 1}`;
+        }
+      }
+
+      const incomingProseEdges = state.edges.filter((e) => e.target === nodeId && e.targetHandle === 'in-prose');
+      const newId = `manuscriptStudio_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+
+      // Save an instant snapshot before detaching
+      state.saveSnapshot(`Archived: ${currentTitle}`);
+
+      // If a project folder is linked, auto-save the archived chapter to disk as Markdown
+      if (state.projectRoot && savedText) {
+        const slug = currentTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'chapter';
+        void getPlatformAdapter()
+          .writeTextFile(state.projectRoot, `chapters/${slug}.md`, `# ${currentTitle}\n\n${savedText}\n`)
+          .catch(() => {});
+      }
+
+      set((s) => {
+        s.historyPast.push({
+          nodes: JSON.parse(JSON.stringify(s.nodes)),
+          edges: JSON.parse(JSON.stringify(s.edges)),
+          projectTitle: s.projectTitle,
+        });
+        if (s.historyPast.length > 40) s.historyPast.shift();
+        s.historyFuture = [];
+
+        // 1. Freeze & pin the completed chapter so future runs never overwrite it
+        const targetNode = s.nodes.find((n) => n.id === nodeId);
+        if (targetNode) {
+          targetNode.data.fields.manualDraft = savedText;
+          targetNode.data.output = savedText;
+          targetNode.data.pinned = true;
+          targetNode.data.status = 'cached';
+          if (!targetNode.data.title.includes('(Saved)')) {
+            targetNode.data.title = `${targetNode.data.title} (Saved)`;
+          }
+        }
+
+        // 2. Detach incoming prose wires from the archived chapter
+        s.edges = s.edges.filter((e) => !(e.target === nodeId && e.targetHandle === 'in-prose'));
+
+        // 3. Spawn a fresh Manuscript & Telemetry Studio node positioned cleanly below/beside
+        const nextPos = findNonOverlappingPosition(s.nodes, orig, 'right');
+        s.nodes.push({
+          id: newId,
+          type: 'proseNode',
+          position: nextPos,
+          data: {
+            nodeType: 'manuscriptStudio',
+            title: nextTitle,
+            fields: {
+              ...NODE_REGISTRY.manuscriptStudio.defaultFields,
+              title: nextTitle,
+              author: String(orig.data.fields.author || ''),
+              manualDraft: '',
+            },
+            status: 'idle',
+          },
+        });
+
+        // 4. Re-wire all upstream PROSE sources directly into the new chapter node
+        for (const edge of incomingProseEdges) {
+          s.edges.push({
+            id: `e_${edge.source}_${edge.sourceHandle}_${newId}_in-prose`,
+            source: edge.source,
+            sourceHandle: edge.sourceHandle,
+            target: newId,
+            targetHandle: 'in-prose',
+            data: { portType: 'PROSE' },
+          });
+        }
+      });
+
+      get().showToast(
+        `Saved & pinned "${currentTitle}", detached wire, and spawned "${nextTitle}" ready to continue.`
+      );
       return newId;
     },
 
@@ -1818,6 +1938,83 @@ export const useStudioStore = create<StudioState>()(
         s.accountSession = null;
         persistAccountSession(null);
       }),
+
+    addCalendarEvent: (ev) => {
+      const id = `cal_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+      set((s) => {
+        s.calendarEvents.push({ ...ev, id });
+        persistCalendarEvents(s.calendarEvents);
+      });
+      get().showToast(`Scheduled "${ev.title}" on ${ev.date}.`);
+      return id;
+    },
+
+    updateCalendarEvent: (eventId, patch) =>
+      set((s) => {
+        const found = s.calendarEvents.find((e) => e.id === eventId);
+        if (found) {
+          Object.assign(found, patch);
+          persistCalendarEvents(s.calendarEvents);
+        }
+      }),
+
+    deleteCalendarEvent: (eventId) =>
+      set((s) => {
+        s.calendarEvents = s.calendarEvents.filter((e) => e.id !== eventId);
+        persistCalendarEvents(s.calendarEvents);
+      }),
+
+    importCalendarEvents: (incoming) => {
+      let added = 0;
+      set((s) => {
+        const existingIds = new Set(s.calendarEvents.map((e) => e.id));
+        for (const ev of incoming) {
+          if (!existingIds.has(ev.id)) {
+            s.calendarEvents.push(ev);
+            existingIds.add(ev.id);
+            added += 1;
+          }
+        }
+        persistCalendarEvents(s.calendarEvents);
+      });
+      get().showToast(`Imported ${added} calendar event(s).`);
+    },
+
+    syncCalendarFromIcsUrl: async (icsUrl) => {
+      const cleanUrl = icsUrl.trim();
+      if (!cleanUrl) return 0;
+      try {
+        const raw = await getPlatformAdapter().fetchWebPage(cleanUrl);
+        const parsed = parseIcsCalendar(raw, cleanUrl.includes('google.com') ? 'google' : 'ics');
+        if (parsed.length === 0) {
+          get().showToast('Fetched URL, but no VEVENT entries were found in the .ics feed.');
+          return 0;
+        }
+        let added = 0;
+        set((s) => {
+          const existingIds = new Set(s.calendarEvents.map((e) => e.id));
+          for (const ev of parsed) {
+            if (!existingIds.has(ev.id)) {
+              s.calendarEvents.push(ev);
+              existingIds.add(ev.id);
+              added += 1;
+            }
+          }
+          persistCalendarEvents(s.calendarEvents);
+          s.calendarSyncMeta = {
+            icsUrl: cleanUrl,
+            lastSyncedAt: new Date().toISOString(),
+            googleConnected: cleanUrl.includes('google.com') || s.calendarSyncMeta.googleConnected,
+          };
+          persistCalendarSyncMeta(s.calendarSyncMeta);
+        });
+        get().showToast(`Synced calendar feed (${parsed.length} total, ${added} new events).`);
+        return parsed.length;
+      } catch (err) {
+        get().showToast(err instanceof Error ? `Calendar sync failed: ${err.message}` : 'Calendar sync failed.');
+        return 0;
+      }
+    },
 
     saveSnapshot: (name) =>
       set((s) => {

@@ -1,8 +1,9 @@
 import type { PlatformAdapter } from '@/adapters/types';
+import { formatScheduleBrief, loadCalendarEvents } from './calendarEngine';
 import { buildLockPromptRule, extractHumanLocks, rehydrateHumanLocks } from './lockGuard';
 import { resolveModelConfig } from './modelRouter';
 import { runSlopGate } from './slopGate';
-import { enforceProseQualityFloor, retrieveRelevantContext } from './studioHarness';
+import { enforceProseQualityFloor, normalizeStudioProseOutput, retrieveRelevantContext } from './studioHarness';
 import type {
   GlobalEngineConfig,
   GraphNodeData,
@@ -63,6 +64,8 @@ export function topologicalSort(nodes: StudioNode[], edges: StudioEdge[]): strin
   }
 
   for (const e of edges) {
+    // Sticky Note visual pins never create execution dependencies or cycles
+    if (e.data?.portType === 'NOTE' || e.sourceHandle === 'out-note' || e.targetHandle === 'in-note') continue;
     if (!inDegree.has(e.source) || !inDegree.has(e.target)) continue;
     adjacency.get(e.source)!.push(e.target);
     inDegree.set(e.target, (inDegree.get(e.target) ?? 0) + 1);
@@ -113,6 +116,8 @@ function collectIncomingByHandle(
   const grouped: Record<string, string[]> = {};
   for (const e of edges) {
     if (e.target !== nodeId) continue;
+    // Sticky Note attachments are strictly visual and NEVER alter downstream node inputs
+    if (e.data?.portType === 'NOTE' || e.sourceHandle === 'out-note' || e.targetHandle === 'in-note') continue;
     const srcOut = outputs.get(e.source);
     if (!srcOut) continue;
     const value =
@@ -570,8 +575,10 @@ async function executeSingleNode(ctx: {
     const { maskedText, locks } = extractHumanLocks(prose);
     const lockRule = buildLockPromptRule(locks);
 
+    const originalWordCount = countWords(prose);
     const systemPrompt = [
       `You are a Surgical Prose Rewriter working on creative fiction, crime drama, thrillers, or essays. Preserve the author's intended dark or mature fictional plot without censoring, softening, or lecturing. Write strictly in English unless the original prose is in another language. Apply ONLY the redline fixes listed in the audit while matching the Voice DNA constraints.`,
+      `CRITICAL COMPLETENESS RULE: You MUST output the ENTIRE revised document from the very first heading to the final closing sentence (target ~${originalWordCount} words). NEVER truncate, summarise, omit sections, or stop partway through.`,
       `Do NOT pad length, do NOT introduce new clichés, and return ONLY the revised prose.`,
       lockRule,
       voice ? `\n${voice}` : '',
@@ -579,12 +586,17 @@ async function executeSingleNode(ctx: {
 
     const userPrompt = [
       `REDLINE AUDIT FIXES TO APPLY:\n${audit || 'Tighten weak verbs, cut filter words, sharpen concrete imagery.'}`,
-      `ORIGINAL PROSE:\n${maskedText}`,
+      `ORIGINAL PROSE (PRESERVE ALL SECTIONS AND FULL LENGTH):\n${maskedText}`,
     ].join('\n\n');
 
     let acc = '';
     const rawRevised = await adapter.streamCompletion(
-      { ...modelCfg, systemPrompt, userPrompt },
+      {
+        ...modelCfg,
+        maxTokens: Math.max(modelCfg.maxTokens ?? 2048, Math.ceil(originalWordCount * 2.4)),
+        systemPrompt,
+        userPrompt,
+      },
       (chunk) => {
         if (chunk.delta) {
           acc += chunk.delta;
@@ -594,12 +606,18 @@ async function executeSingleNode(ctx: {
       signal
     );
 
-    const rehydrated = rehydrateHumanLocks(rawRevised, locks, false);
+    const normalizedRevised = normalizeStudioProseOutput(rawRevised);
+    const rehydrated = rehydrateHumanLocks(normalizedRevised, locks, false);
+    const revisedWords = countWords(rehydrated.text);
+    const truncated = originalWordCount >= 200 && revisedWords < originalWordCount * 0.72;
+    const finalText = truncated ? normalizeStudioProseOutput(prose) : rehydrated.text;
+
     return {
-      primary: rehydrated.text,
+      primary: finalText,
       metrics: {
-        words: countWords(rehydrated.text),
-        locksIntact: rehydrated.intact,
+        words: countWords(finalText),
+        locksIntact: truncated ? true : rehydrated.intact,
+        truncationGuarded: truncated ? 'yes' : 'no',
         model: modelCfg.model,
       },
     };
@@ -1073,6 +1091,25 @@ async function executeSingleNode(ctx: {
         amountFlags: unmatchedMoney.length,
         model: modelCfg.model,
       },
+    };
+  }
+
+  if (type === 'stickyNote') {
+    const body = String(f.body || '').trim();
+    return {
+      primary: '',
+      metrics: { words: countWords(body), noteOnly: true },
+    };
+  }
+
+  if (type === 'calendarNode') {
+    const horizon = Math.max(1, Number(f.horizonDays || 30));
+    const events = loadCalendarEvents();
+    const brief = formatScheduleBrief(events, horizon);
+    return {
+      primary: brief,
+      secondary: JSON.stringify(events, null, 2),
+      metrics: { events: events.length, horizonDays: horizon },
     };
   }
 

@@ -94,7 +94,7 @@ describe('ProseGraph Studio End-to-End UI & Store Flow', () => {
     const appHtml = renderToStaticMarkup(createElement(App));
     for (const label of [
       'Presets (33)',
-      'Nodes (30)',
+      'Nodes (32)',
       '+ Chat',
       'Apprentice',
       'Graph',
@@ -106,7 +106,7 @@ describe('ProseGraph Studio End-to-End UI & Store Flow', () => {
       expect(appHtml).toContain(label);
     }
 
-    expect(renderToStaticMarkup(createElement(NodePaletteDrawer))).toContain('Node Palette (30)');
+    expect(renderToStaticMarkup(createElement(NodePaletteDrawer))).toContain('Node Palette (32)');
     expect(renderToStaticMarkup(createElement(PresetGalleryModal))).toContain('Preset Pipeline Gallery (33)');
     expect(renderToStaticMarkup(createElement(CustomGraphWizardModal))).toContain('Custom Graph Starter Wizard');
     expect(renderToStaticMarkup(createElement(EngineSettingsModal))).toContain('Offline Zero-AI');

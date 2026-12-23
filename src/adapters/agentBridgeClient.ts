@@ -161,6 +161,17 @@ export async function executeAgentAction(
   }
 }
 
+interface GraphiteBridgeGlobals {
+  __GRAPHITE_BRIDGE_UNLISTEN__?: (() => void) | null;
+  __GRAPHITE_BRIDGE_UNSUB__?: (() => void) | null;
+  __GRAPHITE_BRIDGE_HANDLED__?: Set<string>;
+}
+
+const bridgeGlobals = (typeof window !== 'undefined' ? window : globalThis) as unknown as GraphiteBridgeGlobals;
+if (!bridgeGlobals.__GRAPHITE_BRIDGE_HANDLED__) {
+  bridgeGlobals.__GRAPHITE_BRIDGE_HANDLED__ = new Set<string>();
+}
+
 /**
  * Registers `window.__PROSEGRAPH_API__` and, when running inside Tauri Desktop,
  * wires live state sync + command handling with the localhost Agent Bridge (`127.0.0.1:1429`).
@@ -177,6 +188,12 @@ export function initAgentBridgeClient(): () => void {
     return () => {};
   }
 
+  // Tear down any previous HMR / StrictMode listener stored on window before registering a fresh one
+  bridgeGlobals.__GRAPHITE_BRIDGE_UNLISTEN__?.();
+  bridgeGlobals.__GRAPHITE_BRIDGE_UNLISTEN__ = null;
+  bridgeGlobals.__GRAPHITE_BRIDGE_UNSUB__?.();
+  bridgeGlobals.__GRAPHITE_BRIDGE_UNSUB__ = null;
+
   let unlistenFn: (() => void) | null = null;
   let unsubscribeStore: (() => void) | null = null;
   let disposed = false;
@@ -192,9 +209,17 @@ export function initAgentBridgeClient(): () => void {
 
     pushSnapshot();
     unsubscribeStore = useStudioStore.subscribe(pushSnapshot);
+    bridgeGlobals.__GRAPHITE_BRIDGE_UNSUB__ = unsubscribeStore;
 
-    unlistenFn = await listen<BridgeCommand>('agent-bridge-command', async (event) => {
+    const handled = bridgeGlobals.__GRAPHITE_BRIDGE_HANDLED__!;
+    const unlisten = await listen<BridgeCommand>('agent-bridge-command', async (event) => {
       const { requestId, action, payload } = event.payload;
+      if (handled.has(requestId)) return;
+      handled.add(requestId);
+      if (handled.size > 500) {
+        const first = handled.values().next().value;
+        if (first) handled.delete(first);
+      }
       try {
         const result = await executeAgentAction(action, payload ?? {});
         await invoke('resolve_agent_bridge_response', { requestId, result });
@@ -205,11 +230,20 @@ export function initAgentBridgeClient(): () => void {
         });
       }
     });
+
+    if (disposed) {
+      unlisten();
+      return;
+    }
+    unlistenFn = unlisten;
+    bridgeGlobals.__GRAPHITE_BRIDGE_UNLISTEN__ = unlisten;
   })();
 
   return () => {
     disposed = true;
     unlistenFn?.();
     unsubscribeStore?.();
+    if (bridgeGlobals.__GRAPHITE_BRIDGE_UNLISTEN__ === unlistenFn) bridgeGlobals.__GRAPHITE_BRIDGE_UNLISTEN__ = null;
+    if (bridgeGlobals.__GRAPHITE_BRIDGE_UNSUB__ === unsubscribeStore) bridgeGlobals.__GRAPHITE_BRIDGE_UNSUB__ = null;
   };
 }

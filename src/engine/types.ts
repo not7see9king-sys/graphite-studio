@@ -1,6 +1,6 @@
 import type { AIProviderId, ReasoningEffort } from '@/adapters/types';
 
-export type PortType = 'CANON' | 'VOICE' | 'NEGATIVE' | 'BEAT' | 'PROSE' | 'AUDIT' | 'PAYLOAD';
+export type PortType = 'CANON' | 'VOICE' | 'NEGATIVE' | 'BEAT' | 'PROSE' | 'AUDIT' | 'PAYLOAD' | 'NOTE';
 
 export type NodeCategory = 'context' | 'craft' | 'execution' | 'office' | 'output';
 
@@ -36,7 +36,9 @@ export type NodeTypeId =
   | 'officeDoc'
   | 'spreadsheetGrid'
   | 'databaseQuery'
-  | 'legalCrossRef';
+  | 'legalCrossRef'
+  | 'stickyNote'
+  | 'calendarNode';
 
 export interface PortDef {
   id: string;
@@ -158,4 +160,16 @@ export interface CodexEntry {
   kind: 'World' | 'Character' | 'Lore' | 'Item' | 'Faction' | 'Timeline';
   name: string;
   summary: string;
+}
+
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  date: string; // YYYY-MM-DD
+  startTime?: string; // HH:MM
+  endTime?: string; // HH:MM
+  category: 'writing' | 'deadline' | 'meeting' | 'personal' | 'synced';
+  notes?: string;
+  completed?: boolean;
+  source: 'local' | 'ics' | 'google';
 }

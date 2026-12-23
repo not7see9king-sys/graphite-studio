@@ -24,7 +24,7 @@ const CATEGORY_META: Array<{ id: NodeCategory; label: string; dot: string; descr
   { id: 'context', label: 'Context & Canon', dot: 'bg-emerald-400', description: 'Worlds, characters, lore, memory, drafts' },
   { id: 'craft', label: 'Craft & Structure', dot: 'bg-purple-400', description: 'Voice DNA, blacklists, beats, D&D, comics' },
   { id: 'execution', label: 'Execution & Audit', dot: 'bg-sky-400', description: 'Chat Architect, drafters, Slop Gate, Legal Audit' },
-  { id: 'office', label: 'Office, Google, Mail & Web', dot: 'bg-amber-400', description: 'Google Workspace, Email, Web Browser, Word, Excel, SQLite' },
+  { id: 'office', label: 'Office, Notes, Calendar & Web', dot: 'bg-amber-400', description: 'Sticky Notes, Calendar, Google Workspace, Email, Web Browser, Word, Excel, SQLite' },
   { id: 'output', label: 'Output & Bridges', dot: 'bg-slate-300', description: 'Manuscript Studio & webhooks' },
 ];
 

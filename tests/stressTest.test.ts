@@ -22,7 +22,7 @@ import { useStudioStore } from '@/store/useStudioStore';
 import { generateThemeFromSpectrum, type ThemeSpectrum } from '@/theme/themeEngine';
 
 describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
-  it('instantiates and executes all 30 node types cleanly in Zero-AI Offline mode', async () => {
+  it('instantiates and executes all 32 node types cleanly in Zero-AI Offline mode', async () => {
     const store = useStudioStore.getState();
     store.setEngineConfig({ provider: 'offline' });
     store.clearGraph();
@@ -37,7 +37,7 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
       createdIds.push(id);
     }
 
-    expect(createdIds.length).toBe(30);
+    expect(createdIds.length).toBe(32);
     await store.runPipeline(undefined, true);
 
     const state = useStudioStore.getState();

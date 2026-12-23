@@ -141,14 +141,55 @@ pub fn spawn_agent_bridge_server(app: AppHandle, state: Arc<AgentBridgeState>) {
             let state_clone = Arc::clone(&state);
 
             tauri::async_runtime::spawn(async move {
-                let mut buf = vec![0u8; 65536];
-                let Ok(n) = socket.read(&mut buf).await else {
-                    return;
-                };
-                if n == 0 {
+                let mut raw_bytes = Vec::with_capacity(8192);
+                let mut chunk = [0u8; 8192];
+                let mut expected_total: Option<usize> = None;
+                loop {
+                    let read_res = tokio::time::timeout(
+                        std::time::Duration::from_secs(3),
+                        socket.read(&mut chunk),
+                    )
+                    .await;
+                    let Ok(Ok(n)) = read_res else {
+                        break;
+                    };
+                    if n == 0 {
+                        break;
+                    }
+                    raw_bytes.extend_from_slice(&chunk[..n]);
+                    if expected_total.is_none() {
+                        if let Some(pos) = raw_bytes
+                            .windows(4)
+                            .position(|w| w == b"\r\n\r\n")
+                        {
+                            let header_str = String::from_utf8_lossy(&raw_bytes[..pos]);
+                            let content_len = header_str
+                                .lines()
+                                .find_map(|line| {
+                                    let (k, v) = line.split_once(':')?;
+                                    if k.trim().eq_ignore_ascii_case("content-length") {
+                                        v.trim().parse::<usize>().ok()
+                                    } else {
+                                        None
+                                    }
+                                })
+                                .unwrap_or(0);
+                            expected_total = Some(pos + 4 + content_len);
+                        }
+                    }
+                    if let Some(total) = expected_total {
+                        if raw_bytes.len() >= total {
+                            break;
+                        }
+                    }
+                    if raw_bytes.len() >= 1_048_576 {
+                        break;
+                    }
+                }
+                if raw_bytes.is_empty() {
                     return;
                 }
-                let raw = String::from_utf8_lossy(&buf[..n]);
+                let raw = String::from_utf8_lossy(&raw_bytes);
                 let mut lines = raw.lines();
                 let first_line = lines.next().unwrap_or("");
                 let mut parts = first_line.split_whitespace();

@@ -481,7 +481,7 @@ describe('Graphite High-Leverage Features', () => {
         onDeleteNode: () => {},
       })
     );
-    expect(ctxHtml).toContain('Add Node (30)');
+    expect(ctxHtml).toContain('Add Node (32)');
     expect(ctxHtml).toContain('Quick Add: Web Browser Node');
   });
 
@@ -544,5 +544,74 @@ describe('Graphite High-Leverage Features', () => {
     store.loadPreset(dmPreset!);
     const chat = useStudioStore.getState().nodes.find((n) => n.data.nodeType === 'chatArchitect');
     expect(chat?.data.fields.activeSkill).toBe('dnd-session-master');
+  });
+
+  it('supports Save & Next Chapter detachment, zero-effect Sticky Notes, and Calendar .ics round-trip', async () => {
+    const { isPortCompatible } = await import('@/engine/portRules');
+    const { exportEventsToIcs, parseIcsCalendar, formatScheduleBrief } = await import('@/engine/calendarEngine');
+
+    // 1. Save & Next Chapter freezes Chapter 1, detaches wire, and wires Chapter 2
+    const store = useStudioStore.getState();
+    store.setEngineConfig({ provider: 'offline' });
+    store.clearGraph();
+    const synthId = store.addNode('aiSynthesizer');
+    store.updateNodeField(synthId, 'offlineManualDraft', 'Chapter 1 final text.');
+    const ch1Id = store.addNode('manuscriptStudio');
+    store.updateNodeField(ch1Id, 'title', 'Chapter 1: The Anchor');
+    store.updateNodeData(ch1Id, { title: 'Chapter 1: The Anchor', output: 'Chapter 1 final text.' });
+    store.connectEdge({
+      source: synthId,
+      sourceHandle: 'out-prose',
+      target: ch1Id,
+      targetHandle: 'in-prose',
+      portType: 'PROSE',
+    });
+
+    const ch2Id = store.saveAndDetachChapter(ch1Id);
+    expect(ch2Id).toBeTruthy();
+    const afterDetach = useStudioStore.getState();
+    const ch1 = afterDetach.nodes.find((n) => n.id === ch1Id);
+    const ch2 = afterDetach.nodes.find((n) => n.id === ch2Id);
+    expect(ch1?.data.pinned).toBe(true);
+    expect(ch1?.data.fields.manualDraft).toBe('Chapter 1 final text.');
+    expect(ch2?.data.title).toContain('Chapter 2');
+    expect(afterDetach.edges.some((e) => e.target === ch1Id && e.targetHandle === 'in-prose')).toBe(false);
+    expect(afterDetach.edges.some((e) => e.source === synthId && e.target === ch2Id && e.targetHandle === 'in-prose')).toBe(true);
+
+    // 2. Sticky Note attaches visually to any node without polluting downstream prose
+    expect(isPortCompatible('NOTE', 'PROSE')).toBe(true);
+    expect(isPortCompatible('NOTE', 'CANON')).toBe(true);
+    const noteId = store.addNode('stickyNote');
+    store.updateNodeField(noteId, 'body', 'PRIVATE REMINDER DO NOT LEAK INTO PROSE');
+    store.connectEdge({
+      source: noteId,
+      sourceHandle: 'out-note',
+      target: ch2Id!,
+      targetHandle: 'in-prose',
+      portType: 'NOTE',
+    });
+    await store.runPipeline(undefined, true);
+    const ch2Out = useStudioStore.getState().nodes.find((n) => n.id === ch2Id)?.data.output ?? '';
+    expect(ch2Out).not.toContain('PRIVATE REMINDER DO NOT LEAK');
+
+    // 3. Calendar .ics export/parse round-trip & schedule brief
+    const today = new Date().toISOString().slice(0, 10);
+    const ics = exportEventsToIcs([
+      {
+        id: 'ev_test_1',
+        title: 'Finish Chapter 2 Draft',
+        date: today,
+        startTime: '09:00',
+        endTime: '11:00',
+        category: 'writing',
+        notes: 'Hit 1,500 words',
+        source: 'local',
+      },
+    ]);
+    const parsed = parseIcsCalendar(ics, 'ics');
+    expect(parsed.length).toBe(1);
+    expect(parsed[0].title).toBe('Finish Chapter 2 Draft');
+    expect(parsed[0].date).toBe(today);
+    expect(formatScheduleBrief(parsed, 7)).toContain('Finish Chapter 2 Draft');
   });
 });

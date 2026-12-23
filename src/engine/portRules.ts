@@ -8,10 +8,13 @@ export const PORT_COLORS: Record<PortType, { hex: string; tailwind: string; labe
   PROSE: { hex: '#38bdf8', tailwind: 'text-sky-400 border-sky-500/40 bg-sky-500/15', label: 'Prose' },
   AUDIT: { hex: '#fb923c', tailwind: 'text-orange-400 border-orange-500/40 bg-orange-500/15', label: 'Audit' },
   PAYLOAD: { hex: '#94a3b8', tailwind: 'text-slate-300 border-slate-500/40 bg-slate-500/15', label: 'Payload' },
+  NOTE: { hex: '#eab308', tailwind: 'text-yellow-300 border-yellow-500/40 bg-yellow-500/15', label: 'Note' },
 };
 
 export function isPortCompatible(sourceType: PortType, targetType: PortType): boolean {
   if (sourceType === targetType) return true;
+  // Sticky Notes can attach visually to ANY node without affecting downstream AI or DAG execution
+  if (sourceType === 'NOTE' || targetType === 'NOTE') return true;
   // PAYLOAD inputs accept PROSE, AUDIT, CANON, or BEAT for flexible Zero-AI ComfyUI & external app dispatch
   if (
     targetType === 'PAYLOAD' &&

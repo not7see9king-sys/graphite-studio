@@ -713,6 +713,47 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
     },
     supportsModelOverride: true,
   },
+
+  stickyNote: {
+    type: 'stickyNote',
+    label: 'Sticky Note',
+    category: 'office',
+    accent: 'amber',
+    craftTip: 'Freeform sticky note for reminders, scratch ideas, or editorial thoughts. You can attach its yellow Note wire to ANY node for visual organisation - it never affects or alters the connected node.',
+    inputs: [{ id: 'in-note', label: 'Visual Pin', type: 'NOTE', multiple: true }],
+    outputs: [{ id: 'out-note', label: 'Attach Note', type: 'NOTE' }],
+    fields: [
+      { key: 'noteColor', label: 'Note Colour', kind: 'select', options: ['Amber', 'Emerald', 'Sky', 'Rose', 'Slate'] },
+      { key: 'body', label: 'Note Text', kind: 'textarea', placeholder: 'Jot reminders, scene thoughts, or to-dos... Click Full Screen for long notes.' },
+    ],
+    defaultFields: {
+      noteColor: 'Amber',
+      body: '',
+    },
+  },
+
+  calendarNode: {
+    type: 'calendarNode',
+    label: 'Calendar & Schedule',
+    category: 'office',
+    accent: 'sky',
+    craftTip: 'Fully functional offline & syncable calendar right on your canvas. Track chapter deadlines, writing sprints, and meetings, sync via .ics or Google Calendar, and optionally wire upcoming dates into downstream nodes.',
+    inputs: [],
+    outputs: [
+      { id: 'out-canon', label: 'Schedule Brief', type: 'CANON' },
+      { id: 'out-payload', label: 'Calendar Data', type: 'PAYLOAD' },
+    ],
+    fields: [
+      { key: 'calendarTitle', label: 'Calendar Name', kind: 'text', placeholder: 'Writing & Production Schedule' },
+      { key: 'horizonDays', label: 'Upcoming Days in Brief', kind: 'number' },
+      { key: 'icsFeedUrl', label: 'Optional Sync URL (.ics / Google Calendar)', kind: 'text', placeholder: 'https://calendar.google.com/calendar/ical/.../basic.ics' },
+    ],
+    defaultFields: {
+      calendarTitle: 'Studio Schedule',
+      horizonDays: 30,
+      icsFeedUrl: '',
+    },
+  },
 };
 
 export const NODE_LIST: NodeDefinition[] = Object.values(NODE_REGISTRY);
