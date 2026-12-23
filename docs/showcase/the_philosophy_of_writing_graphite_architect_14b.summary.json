@@ -1,0 +1,19 @@
+{
+  "model": "graphite-architect:14b",
+  "slug": "graphite_architect_14b",
+  "environment": "Clean Isolated Docker Container LIVE ON SCREEN (graphite-studio:0.9.0-beta -> http://127.0.0.1:4173)",
+  "uploadLockVerifiedOnScreen": true,
+  "totalSec": 848.8,
+  "draftWords": 0,
+  "draftSlopScore": -1,
+  "draftSlopPassed": false,
+  "draftSlopViolations": 0,
+  "draftSlopReport": "",
+  "auditorOutput": "",
+  "rewriterStatus": "idle",
+  "finalWords": 0,
+  "snapshotPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/the_philosophy_of_writing_graphite_architect_14b.graphite.json",
+  "essayPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/the_philosophy_of_writing_graphite_architect_14b.md",
+  "videoPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/docker_graphite_architect_14b_recording.mp4",
+  "capturedFrames": 41388
+}

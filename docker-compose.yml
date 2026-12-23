@@ -1,0 +1,12 @@
+services:
+  graphite-studio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: graphite-studio:0.9.0-beta
+    container_name: graphite-studio-clean
+    network_mode: host
+    environment:
+      - NGINX_PORT=4173
+      - OLLAMA_UPSTREAM=http://127.0.0.1:11434
+    restart: unless-stopped

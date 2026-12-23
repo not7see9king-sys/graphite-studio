@@ -1,0 +1,360 @@
+{
+  "format": "graphite-project",
+  "version": 1,
+  "savedAt": "2026-12-23T21:38:21.837Z",
+  "projectTitle": "The Philosophy of Writing (graphite-architect:14b)",
+  "activePresetId": null,
+  "nodes": [
+    {
+      "id": "researchFileLock_my0n4dh0_4hf",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "researchFileLock",
+        "title": "Eras of Writing Archive",
+        "fields": {
+          "label": "Comparative History of Writing Media",
+          "filePath": "",
+          "content": "ERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf."
+        },
+        "output": "[CANON / RESEARCH LOCK: Comparative History of Writing Media]\nERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+        "status": "done",
+        "metrics": {
+          "words": 366
+        }
+      }
+    },
+    {
+      "id": "voiceRules_my0n4dh7_x39",
+      "type": "proseNode",
+      "position": {
+        "x": 460,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "voiceRules",
+        "title": "Essay Voice & Restraint",
+        "fields": {
+          "pov": "Authoritative analytical essay, present and historical past tense",
+          "syntaxRules": "Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs.",
+          "sensoryRule": "Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires."
+        },
+        "output": "[VOICE & POV RULES]\nPOV & Tense: Authoritative analytical essay, present and historical past tense\nSyntax Rules: Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs.\nSensory Rule: Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+        "status": "done"
+      }
+    },
+    {
+      "id": "antiSlopBlacklist_my0n4dhc_9jm",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "antiSlopBlacklist",
+        "title": "Anti-Slop Blacklist",
+        "fields": {
+          "bannedTerms": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon"
+        },
+        "output": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon",
+        "status": "done"
+      }
+    },
+    {
+      "id": "beatSheet_my0n4dhe_51y",
+      "type": "proseNode",
+      "position": {
+        "x": 1260,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "beatSheet",
+        "title": "The Philosophy of Writing Beats",
+        "fields": {
+          "templateName": "Comparative Historical Essay",
+          "sceneGoal": "Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.",
+          "beats": "1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry."
+        },
+        "output": "[BEAT SHEET — Comparative Historical Essay]\nScene Goal: Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.\nBeats:\n1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+        "status": "done"
+      }
+    },
+    {
+      "id": "memoryBank_my0n4dhh_20l",
+      "type": "proseNode",
+      "position": {
+        "x": 1660,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "memoryBank",
+        "title": "Essay Thesis Memory",
+        "fields": {
+          "bankName": "Philosophy of Writing Memory",
+          "rollingSummary": "Comparative essay tracing writing from two heavy stone tablets to Graphite Studio.",
+          "lockedFacts": "- Title: The Philosophy of Writing\n- Core contrast: Two stone tablets were heavy to carry everywhere yet publicly authoritative; modern devices put words in every pocket yet not all choose to follow them.\n- Cover all 6 eras with concrete benefits and drawbacks.",
+          "styleDirectives": "Dry, concrete, tactile prose; South African spelling; plain hyphens; never use 'sovereign' (use 'foundational').",
+          "openThreads": "Ensure Graphite Studio is presented honestly as structured craft architecture with real human responsibility.",
+          "autoAbsorb": true
+        },
+        "output": "[MEMORY BANK: Philosophy of Writing Memory]\n\nRolling Summary:\nComparative essay tracing writing from two heavy stone tablets to Graphite Studio.\n\nLocked Facts & Canon:\n- Title: The Philosophy of Writing\n- Core contrast: Two stone tablets were heavy to carry everywhere yet publicly authoritative; modern devices put words in every pocket yet not all choose to follow them.\n- Cover all 6 eras with concrete benefits and drawbacks.\n\nOpen Threads:\nEnsure Graphite Studio is presented honestly as structured craft architecture with real human responsibility.",
+        "status": "done",
+        "metrics": {
+          "words": 83,
+          "approxTokens": 113
+        }
+      }
+    },
+    {
+      "id": "aiSynthesizer_my0n4dhk_cte",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 420
+      },
+      "data": {
+        "nodeType": "aiSynthesizer",
+        "title": "Essay Drafter (graphite-architect:14b)",
+        "fields": {
+          "targetWords": 1200,
+          "instruction": "Write a complete, publication-grade comparative essay titled '# The Philosophy of Writing'. Follow all 6 beats in order with clear section headings, comparing and contrasting each era's tangible benefits and problems. Make the central parallel vivid: two heavy stone tablets carried everywhere so all can see the rules, contrasted against words carried everywhere on every modern device where abundance makes them easy to ignore or disobey, culminating in Graphite Studio as deliberate visual writing architecture. Output ONLY the finished Markdown essay - zero preamble, zero meta-commentary.",
+          "offlineManualDraft": ""
+        },
+        "status": "error"
+      }
+    },
+    {
+      "id": "slopGate_my0n4dhn_qkf",
+      "type": "proseNode",
+      "position": {
+        "x": 460,
+        "y": 420
+      },
+      "data": {
+        "nodeType": "slopGate",
+        "title": "Zero-AI Slop Gate",
+        "fields": {
+          "threshold": 20,
+          "manualText": ""
+        },
+        "status": "idle"
+      }
+    },
+    {
+      "id": "hostileAuditor_my0n4dhq_sbh",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 420
+      },
+      "data": {
+        "nodeType": "hostileAuditor",
+        "title": "Comparative Craft Auditor",
+        "fields": {
+          "focus": "Check that every era from stone tablets to Graphite Studio has concrete benefits AND drawbacks, verify the pocket-device vs stone-tablet contrast lands sharply, and flag any clichés, em dashes, or filler."
+        },
+        "status": "idle"
+      }
+    },
+    {
+      "id": "surgicalRewriter_my0n4dhw_d6g",
+      "type": "proseNode",
+      "position": {
+        "x": 1260,
+        "y": 420
+      },
+      "data": {
+        "nodeType": "surgicalRewriter",
+        "title": "Surgical Line Polisher",
+        "fields": {
+          "strictness": "Surgical (Minimal)"
+        },
+        "status": "idle"
+      }
+    },
+    {
+      "id": "manuscriptStudio_my0n4dhz_ybe",
+      "type": "proseNode",
+      "position": {
+        "x": 1660,
+        "y": 420
+      },
+      "data": {
+        "nodeType": "manuscriptStudio",
+        "title": "The Philosophy of Writing",
+        "fields": {
+          "title": "The Philosophy of Writing",
+          "author": "Graphite Studio (graphite-architect:14b) [Clean Docker]",
+          "manualDraft": ""
+        },
+        "status": "idle"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_researchFileLock_my0n4dh0_4hf_out-canon_aiSynthesizer_my0n4dhk_cte_in-canon",
+      "source": "researchFileLock_my0n4dh0_4hf",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my0n4dhk_cte",
+      "targetHandle": "in-canon",
+      "data": {
+        "portType": "CANON"
+      }
+    },
+    {
+      "id": "e_memoryBank_my0n4dhh_20l_out-canon_aiSynthesizer_my0n4dhk_cte_in-canon",
+      "source": "memoryBank_my0n4dhh_20l",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my0n4dhk_cte",
+      "targetHandle": "in-canon",
+      "data": {
+        "portType": "CANON"
+      }
+    },
+    {
+      "id": "e_voiceRules_my0n4dh7_x39_out-voice_aiSynthesizer_my0n4dhk_cte_in-voice",
+      "source": "voiceRules_my0n4dh7_x39",
+      "sourceHandle": "out-voice",
+      "target": "aiSynthesizer_my0n4dhk_cte",
+      "targetHandle": "in-voice",
+      "data": {
+        "portType": "VOICE"
+      }
+    },
+    {
+      "id": "e_antiSlopBlacklist_my0n4dhc_9jm_out-negative_aiSynthesizer_my0n4dhk_cte_in-negative",
+      "source": "antiSlopBlacklist_my0n4dhc_9jm",
+      "sourceHandle": "out-negative",
+      "target": "aiSynthesizer_my0n4dhk_cte",
+      "targetHandle": "in-negative",
+      "data": {
+        "portType": "NEGATIVE"
+      }
+    },
+    {
+      "id": "e_beatSheet_my0n4dhe_51y_out-beat_aiSynthesizer_my0n4dhk_cte_in-beat",
+      "source": "beatSheet_my0n4dhe_51y",
+      "sourceHandle": "out-beat",
+      "target": "aiSynthesizer_my0n4dhk_cte",
+      "targetHandle": "in-beat",
+      "data": {
+        "portType": "BEAT"
+      }
+    },
+    {
+      "id": "e_aiSynthesizer_my0n4dhk_cte_out-prose_slopGate_my0n4dhn_qkf_in-prose",
+      "source": "aiSynthesizer_my0n4dhk_cte",
+      "sourceHandle": "out-prose",
+      "target": "slopGate_my0n4dhn_qkf",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    },
+    {
+      "id": "e_antiSlopBlacklist_my0n4dhc_9jm_out-negative_slopGate_my0n4dhn_qkf_in-negative",
+      "source": "antiSlopBlacklist_my0n4dhc_9jm",
+      "sourceHandle": "out-negative",
+      "target": "slopGate_my0n4dhn_qkf",
+      "targetHandle": "in-negative",
+      "data": {
+        "portType": "NEGATIVE"
+      }
+    },
+    {
+      "id": "e_voiceRules_my0n4dh7_x39_out-voice_slopGate_my0n4dhn_qkf_in-voice",
+      "source": "voiceRules_my0n4dh7_x39",
+      "sourceHandle": "out-voice",
+      "target": "slopGate_my0n4dhn_qkf",
+      "targetHandle": "in-voice",
+      "data": {
+        "portType": "VOICE"
+      }
+    },
+    {
+      "id": "e_slopGate_my0n4dhn_qkf_out-prose_hostileAuditor_my0n4dhq_sbh_in-prose",
+      "source": "slopGate_my0n4dhn_qkf",
+      "sourceHandle": "out-prose",
+      "target": "hostileAuditor_my0n4dhq_sbh",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    },
+    {
+      "id": "e_researchFileLock_my0n4dh0_4hf_out-canon_hostileAuditor_my0n4dhq_sbh_in-canon",
+      "source": "researchFileLock_my0n4dh0_4hf",
+      "sourceHandle": "out-canon",
+      "target": "hostileAuditor_my0n4dhq_sbh",
+      "targetHandle": "in-canon",
+      "data": {
+        "portType": "CANON"
+      }
+    },
+    {
+      "id": "e_voiceRules_my0n4dh7_x39_out-voice_hostileAuditor_my0n4dhq_sbh_in-voice",
+      "source": "voiceRules_my0n4dh7_x39",
+      "sourceHandle": "out-voice",
+      "target": "hostileAuditor_my0n4dhq_sbh",
+      "targetHandle": "in-voice",
+      "data": {
+        "portType": "VOICE"
+      }
+    },
+    {
+      "id": "e_slopGate_my0n4dhn_qkf_out-prose_surgicalRewriter_my0n4dhw_d6g_in-prose",
+      "source": "slopGate_my0n4dhn_qkf",
+      "sourceHandle": "out-prose",
+      "target": "surgicalRewriter_my0n4dhw_d6g",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    },
+    {
+      "id": "e_slopGate_my0n4dhn_qkf_out-audit_surgicalRewriter_my0n4dhw_d6g_in-audit",
+      "source": "slopGate_my0n4dhn_qkf",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my0n4dhw_d6g",
+      "targetHandle": "in-audit",
+      "data": {
+        "portType": "AUDIT"
+      }
+    },
+    {
+      "id": "e_hostileAuditor_my0n4dhq_sbh_out-audit_surgicalRewriter_my0n4dhw_d6g_in-audit",
+      "source": "hostileAuditor_my0n4dhq_sbh",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my0n4dhw_d6g",
+      "targetHandle": "in-audit",
+      "data": {
+        "portType": "AUDIT"
+      }
+    },
+    {
+      "id": "e_voiceRules_my0n4dh7_x39_out-voice_surgicalRewriter_my0n4dhw_d6g_in-voice",
+      "source": "voiceRules_my0n4dh7_x39",
+      "sourceHandle": "out-voice",
+      "target": "surgicalRewriter_my0n4dhw_d6g",
+      "targetHandle": "in-voice",
+      "data": {
+        "portType": "VOICE"
+      }
+    },
+    {
+      "id": "e_surgicalRewriter_my0n4dhw_d6g_out-prose_manuscriptStudio_my0n4dhz_ybe_in-prose",
+      "source": "surgicalRewriter_my0n4dhw_d6g",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my0n4dhz_ybe",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    }
+  ],
+  "savedMemoryBanks": []
+}

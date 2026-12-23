@@ -1,11 +1,9 @@
-import { useRef, useState } from 'react';
-import { Check, Download, Package, Palette, Plus, ShieldAlert, ShieldCheck, Sparkles, Store, Upload, X } from 'lucide-react';
-import { pickStudioFile } from '@/adapters';
+import { useState } from 'react';
+import { Check, Download, Package, Plus, ShieldAlert, ShieldCheck, Sparkles, Store, Upload, X } from 'lucide-react';
 import { MARKETPLACE_CATALOG, type MarketplaceItemKind, type MarketplacePackage } from '@/engine/pluginRegistry';
-import { scanPluginPackageForThreats } from '@/engine/pluginSandbox';
 import { useStudioStore } from '@/store/useStudioStore';
-import { resolveEffectiveStyle, type StudioStylePreset } from '@/theme/styleEngine';
-import { resolveEffectiveTheme, type ThemePreset } from '@/theme/themeEngine';
+import { resolveEffectiveStyle } from '@/theme/styleEngine';
+import { resolveEffectiveTheme } from '@/theme/themeEngine';
 
 type MarketTab = 'all' | MarketplaceItemKind | 'publish';
 
@@ -15,13 +13,10 @@ export function MarketplaceModal() {
   const styleState = useStudioStore((s) => s.styleState);
   const installMarketplacePackage = useStudioStore((s) => s.installMarketplacePackage);
   const uninstallMarketplacePackage = useStudioStore((s) => s.uninstallMarketplacePackage);
-  const importThemePreset = useStudioStore((s) => s.importThemePreset);
-  const importStylePreset = useStudioStore((s) => s.importStylePreset);
   const setActiveModal = useStudioStore((s) => s.setActiveModal);
   const showToast = useStudioStore((s) => s.showToast);
 
   const [tab, setTab] = useState<MarketTab>('all');
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const filtered = MARKETPLACE_CATALOG.filter((pkg) => tab === 'all' || pkg.kind === tab);
 
@@ -47,36 +42,6 @@ export function MarketplaceModal() {
       downloadJson(`${style.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.graphite-style.json`, bundle);
       showToast(`Exported shareable Studio Style package "${style.name}".`);
     }
-  };
-
-  const handleImportPackageFile = (file: File | undefined) => {
-    if (!file) return;
-    void file.text().then((raw) => {
-      try {
-        const scan = scanPluginPackageForThreats(raw);
-        if (!scan.safe) {
-          showToast(
-            `SECURITY BLOCKED (${scan.riskScore}/100): ${scan.findings.map((f) => f.rule).join('; ')}`
-          );
-          return;
-        }
-        const parsed = JSON.parse(raw) as {
-          kind?: string;
-          payload?: ThemePreset | StudioStylePreset;
-        };
-        if (parsed.kind === 'theme' && parsed.payload) {
-          importThemePreset(parsed.payload as ThemePreset);
-          showToast(`Security scan passed (0 threats). Imported Theme "${parsed.payload.name}".`);
-        } else if (parsed.kind === 'style' && parsed.payload) {
-          importStylePreset(parsed.payload as StudioStylePreset);
-          showToast(`Security scan passed (0 threats). Imported Studio Style "${parsed.payload.name}".`);
-        } else {
-          showToast('Unrecognised Graphite package format.');
-        }
-      } catch {
-        showToast('Invalid JSON package file.');
-      }
-    });
   };
 
   const renderCard = (pkg: MarketplacePackage) => {
@@ -226,34 +191,28 @@ export function MarketplaceModal() {
 
           <button
             type="button"
-            onClick={() =>
-              void pickStudioFile(
-                { title: 'Import Graphite Marketplace Package (.json)', extensions: ['json'] },
-                fileInputRef.current,
-                (file) => handleImportPackageFile(file)
-              )
-            }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25"
+            disabled
+            title="External package uploads and community publishing are disabled during Beta (unlocks at v1.0)"
+            className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-400"
           >
             <Upload className="h-3.5 w-3.5" />
-            Import `.json` Package
+            Uploads Locked in Beta
           </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            onChange={(e) => {
-              handleImportPackageFile(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
         </div>
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6">
           {tab === 'publish' ? (
             <div className="mx-auto max-w-2xl space-y-4">
+              <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-4 text-xs text-amber-100">
+                <div className="flex items-center gap-2 font-semibold text-amber-300">
+                  <ShieldAlert className="h-4 w-4 shrink-0" />
+                  Beta Restriction: Marketplace Uploads &amp; Publishing Locked Until v1.0
+                </div>
+                <p className="mt-1.5 leading-relaxed text-amber-100/85">
+                  During **Graphite Studio v0.9.0-beta**, users cannot upload or publish packages to the Marketplace (both UI and `api.sudobot.work` reject uploads with HTTP `403`). You can still export your own Theme or Style `.json` locally for backup and prepare it for v1.0 launch.
+                </p>
+              </div>
               <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-5">
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
                   <Package className="h-4 w-4 text-sky-400" />

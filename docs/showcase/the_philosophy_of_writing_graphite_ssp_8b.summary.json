@@ -1,0 +1,19 @@
+{
+  "model": "graphite-ssp:8b",
+  "slug": "graphite_ssp_8b",
+  "environment": "Clean Isolated Docker Container LIVE ON SCREEN (graphite-studio:0.9.0-beta -> http://127.0.0.1:4173)",
+  "uploadLockVerifiedOnScreen": true,
+  "totalSec": 24.7,
+  "draftWords": 319,
+  "draftSlopScore": 0,
+  "draftSlopPassed": true,
+  "draftSlopViolations": 0,
+  "draftSlopReport": "ZERO-AI SLOP GATE PASSED (Score: 0/100, threshold <= 20). No structural or lexical slop detected.",
+  "auditorOutput": "**Strengths:**\n- Concrete historical eras with tangible material constraints (stone tablets, clay codices, movable type) grounded in sensory and institutional detail.\n- Direct engagement with a core human question about writing’s purpose across millennia without pulpit antitheses.\n- Uses physical transport cost as an exact, measurable standard for comparing eras.\n\n**Improvements:**\n- Tighten the opening hook. Remove the preamble about \"a single question repeated across six centuries\" and start from the 1400 BCE scene immediately under the canon header.\n- Replace *stone-age desk* on line 93 with *physical drafting desk* for exactness (era 4 is called the graphite studio in the locked canon).",
+  "rewriterStatus": "done",
+  "finalWords": 270,
+  "snapshotPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/the_philosophy_of_writing_graphite_ssp_8b.graphite.json",
+  "essayPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/the_philosophy_of_writing_graphite_ssp_8b.md",
+  "videoPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/docker_graphite_ssp_8b_recording.mp4",
+  "capturedFrames": 1831
+}

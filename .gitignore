@@ -11,5 +11,7 @@ src-tauri/target/
 backend/sudobot-api/.wrangler/
 *.gguf
 training/gguf_export/
+training/open_weights/gguf_local/
 training/*.jsonl
+docs/showcase/*.mp4
 exports/

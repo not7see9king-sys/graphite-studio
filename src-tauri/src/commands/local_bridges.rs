@@ -875,29 +875,95 @@ pub fn list_system_fonts() -> Result<Vec<String>, String> {
     Ok(set.into_iter().take(600).collect())
 }
 
-/// Uses KDE Plasma's native Dolphin/KDialog picker on Linux when `kdialog` is installed,
-/// returning `Ok(None)` when unavailable so the caller falls back cleanly to tauri-plugin-dialog.
+#[cfg(target_os = "linux")]
+fn linux_default_file_manager() -> String {
+    Command::new("xdg-mime")
+        .args(["query", "default", "inode/directory"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_ascii_lowercase())
+        .unwrap_or_default()
+}
+
+#[cfg(target_os = "linux")]
+fn linux_preferred_dialog_backend() -> &'static str {
+    let default_fm = linux_default_file_manager();
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP")
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+
+    // Respect user's configured KDE/Dolphin default when kdialog is available
+    if (default_fm.contains("dolphin") || desktop.contains("kde") || desktop.contains("plasma"))
+        && resolve_binary("kdialog").is_some()
+    {
+        return "kdialog";
+    }
+    // Respect GTK/GNOME/XFCE/Cinnamon/MATE desktops when zenity is available
+    if (desktop.contains("gnome")
+        || desktop.contains("xfce")
+        || desktop.contains("cinnamon")
+        || desktop.contains("mate")
+        || desktop.contains("budgie")
+        || default_fm.contains("nautilus")
+        || default_fm.contains("nemo")
+        || default_fm.contains("thunar"))
+        && resolve_binary("zenity").is_some()
+    {
+        return "zenity";
+    }
+    // Fall back to system XDG Desktop Portal via tauri-plugin-dialog
+    "portal"
+}
+
+/// OS-specific native folder picker:
+/// - Linux: respects user's configured desktop/default file manager (`kdialog` on KDE/Dolphin,
+///   `zenity` on GNOME/XFCE/Cinnamon, or XDG Desktop Portal via tauri-plugin-dialog).
+/// - Windows & macOS: returns `Ok(None)` so `tauri-plugin-dialog` opens native Windows Explorer / macOS Finder.
 #[tauri::command]
 pub fn pick_native_folder(title: Option<String>, start_dir: Option<String>) -> Result<Option<String>, String> {
     #[cfg(target_os = "linux")]
-    if let Some(kdialog) = resolve_binary("kdialog") {
+    {
         let initial = start_dir
             .filter(|s| !s.trim().is_empty())
             .or_else(|| std::env::var("HOME").ok())
             .unwrap_or_else(|| "/".to_string());
-        let mut cmd = Command::new(kdialog);
-        cmd.arg("--getexistingdirectory").arg(&initial);
-        if let Some(t) = title {
-            cmd.arg("--title").arg(t);
+        match linux_preferred_dialog_backend() {
+            "kdialog" => {
+                if let Some(kdialog) = resolve_binary("kdialog") {
+                    let mut cmd = Command::new(kdialog);
+                    cmd.arg("--getexistingdirectory").arg(&initial);
+                    if let Some(t) = title {
+                        cmd.arg("--title").arg(t);
+                    }
+                    let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
+                    if out.status.success() {
+                        let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        return Ok(Some(picked));
+                    }
+                    return Ok(Some(String::new()));
+                }
+            }
+            "zenity" => {
+                if let Some(zenity) = resolve_binary("zenity") {
+                    let mut cmd = Command::new(zenity);
+                    cmd.args(["--file-selection", "--directory"])
+                        .arg(format!("--filename={}/", initial.trim_end_matches('/')));
+                    if let Some(t) = title {
+                        cmd.arg(format!("--title={}", t));
+                    }
+                    let out = cmd.output().map_err(|e| format!("zenity failed: {}", e))?;
+                    if out.status.success() {
+                        let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        return Ok(Some(picked));
+                    }
+                    return Ok(Some(String::new()));
+                }
+            }
+            _ => {}
         }
-        let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
-        if out.status.success() {
-            let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            return Ok(if picked.is_empty() { Some(String::new()) } else { Some(picked) });
-        }
-        // User cancelled kdialog (exit code 1) -> return empty sentinel so we don't pop a second dialog
-        return Ok(Some(String::new()));
     }
+    #[cfg(not(target_os = "linux"))]
     let _ = (title, start_dir);
     Ok(None)
 }
@@ -909,34 +975,69 @@ pub fn pick_native_file(
     start_dir: Option<String>,
 ) -> Result<Option<String>, String> {
     #[cfg(target_os = "linux")]
-    if let Some(kdialog) = resolve_binary("kdialog") {
+    {
         let initial = start_dir
             .filter(|s| !s.trim().is_empty())
             .or_else(|| std::env::var("HOME").ok())
             .unwrap_or_else(|| "/".to_string());
-        let filter = match extensions {
-            Some(exts) if !exts.is_empty() => {
-                let globs = exts
-                    .iter()
-                    .map(|e| format!("*.{}", e.trim_start_matches('.')))
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                format!("Supported Files ({}) | All Files (*)", globs)
+        match linux_preferred_dialog_backend() {
+            "kdialog" => {
+                if let Some(kdialog) = resolve_binary("kdialog") {
+                    let filter = match extensions {
+                        Some(exts) if !exts.is_empty() => {
+                            let globs = exts
+                                .iter()
+                                .map(|e| format!("*.{}", e.trim_start_matches('.')))
+                                .collect::<Vec<_>>()
+                                .join(" ");
+                            format!("Supported Files ({}) | All Files (*)", globs)
+                        }
+                        _ => "All Files (*)".to_string(),
+                    };
+                    let mut cmd = Command::new(kdialog);
+                    cmd.arg("--getopenfilename").arg(&initial).arg(&filter);
+                    if let Some(t) = title {
+                        cmd.arg("--title").arg(t);
+                    }
+                    let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
+                    if out.status.success() {
+                        let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        return Ok(Some(picked));
+                    }
+                    return Ok(Some(String::new()));
+                }
             }
-            _ => "All Files (*)".to_string(),
-        };
-        let mut cmd = Command::new(kdialog);
-        cmd.arg("--getopenfilename").arg(&initial).arg(&filter);
-        if let Some(t) = title {
-            cmd.arg("--title").arg(t);
+            "zenity" => {
+                if let Some(zenity) = resolve_binary("zenity") {
+                    let mut cmd = Command::new(zenity);
+                    cmd.arg("--file-selection")
+                        .arg(format!("--filename={}/", initial.trim_end_matches('/')));
+                    if let Some(t) = title {
+                        cmd.arg(format!("--title={}", t));
+                    }
+                    if let Some(exts) = extensions {
+                        if !exts.is_empty() {
+                            let globs = exts
+                                .iter()
+                                .map(|e| format!("*.{}", e.trim_start_matches('.')))
+                                .collect::<Vec<_>>()
+                                .join(" ");
+                            cmd.arg(format!("--file-filter=Supported Files | {}", globs));
+                        }
+                    }
+                    cmd.arg("--file-filter=All Files | *");
+                    let out = cmd.output().map_err(|e| format!("zenity failed: {}", e))?;
+                    if out.status.success() {
+                        let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        return Ok(Some(picked));
+                    }
+                    return Ok(Some(String::new()));
+                }
+            }
+            _ => {}
         }
-        let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
-        if out.status.success() {
-            let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            return Ok(Some(picked));
-        }
-        return Ok(Some(String::new()));
     }
+    #[cfg(not(target_os = "linux"))]
     let _ = (title, extensions, start_dir);
     Ok(None)
 }
@@ -948,7 +1049,7 @@ pub fn save_native_file(
     start_dir: Option<String>,
 ) -> Result<Option<String>, String> {
     #[cfg(target_os = "linux")]
-    if let Some(kdialog) = resolve_binary("kdialog") {
+    {
         let base_dir = start_dir
             .filter(|s| !s.trim().is_empty())
             .or_else(|| std::env::var("HOME").ok())
@@ -957,20 +1058,44 @@ pub fn save_native_file(
             Some(n) if !n.trim().is_empty() => PathBuf::from(&base_dir).join(n.trim()),
             _ => PathBuf::from(&base_dir).join("project.graphite.json"),
         };
-        let mut cmd = Command::new(kdialog);
-        cmd.arg("--getsavefilename")
-            .arg(suggested.to_string_lossy().as_ref())
-            .arg("Graphite Project (*.graphite.json *.json) | All Files (*)");
-        if let Some(t) = title {
-            cmd.arg("--title").arg(t);
+        match linux_preferred_dialog_backend() {
+            "kdialog" => {
+                if let Some(kdialog) = resolve_binary("kdialog") {
+                    let mut cmd = Command::new(kdialog);
+                    cmd.arg("--getsavefilename")
+                        .arg(suggested.to_string_lossy().as_ref())
+                        .arg("Graphite Project (*.graphite.json *.json) | All Files (*)");
+                    if let Some(t) = title {
+                        cmd.arg("--title").arg(t);
+                    }
+                    let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
+                    if out.status.success() {
+                        let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        return Ok(Some(picked));
+                    }
+                    return Ok(Some(String::new()));
+                }
+            }
+            "zenity" => {
+                if let Some(zenity) = resolve_binary("zenity") {
+                    let mut cmd = Command::new(zenity);
+                    cmd.args(["--file-selection", "--save", "--confirm-overwrite"])
+                        .arg(format!("--filename={}", suggested.to_string_lossy()));
+                    if let Some(t) = title {
+                        cmd.arg(format!("--title={}", t));
+                    }
+                    let out = cmd.output().map_err(|e| format!("zenity failed: {}", e))?;
+                    if out.status.success() {
+                        let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        return Ok(Some(picked));
+                    }
+                    return Ok(Some(String::new()));
+                }
+            }
+            _ => {}
         }
-        let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
-        if out.status.success() {
-            let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            return Ok(Some(picked));
-        }
-        return Ok(Some(String::new()));
     }
+    #[cfg(not(target_os = "linux"))]
     let _ = (title, default_name, start_dir);
     Ok(None)
 }
@@ -983,19 +1108,55 @@ pub fn reveal_in_file_manager(path: String) -> Result<(), String> {
     }
     #[cfg(target_os = "linux")]
     {
-        if let Some(dolphin) = resolve_binary("dolphin") {
-            Command::new(dolphin)
-                .arg("--select")
-                .arg(&target)
-                .spawn()
-                .map_err(|e| format!("Failed to open Dolphin: {}", e))?;
-            return Ok(());
+        // 1. Standard Freedesktop FileManager1 D-Bus call respects EVERY Linux desktop's default file manager
+        if let (Some(dbus_send), Ok(canon)) = (resolve_binary("dbus-send"), fs::canonicalize(&target)) {
+            let file_uri = format!("file://{}", canon.to_string_lossy());
+            let status = Command::new(dbus_send)
+                .args([
+                    "--session",
+                    "--dest=org.freedesktop.FileManager1",
+                    "--type=method_call",
+                    "/org/freedesktop/FileManager1",
+                    "org.freedesktop.FileManager1.ShowItems",
+                    &format!("array:string:{}", file_uri),
+                    "string:",
+                ])
+                .status();
+            if let Ok(st) = status {
+                if st.success() {
+                    return Ok(());
+                }
+            }
         }
+        // 2. Fall back to the user's configured default inode/directory handler
+        let default_fm = linux_default_file_manager();
+        if default_fm.contains("dolphin") {
+            if let Some(bin) = resolve_binary("dolphin") {
+                let _ = Command::new(bin).arg("--select").arg(&target).spawn();
+                return Ok(());
+            }
+        } else if default_fm.contains("nautilus") {
+            if let Some(bin) = resolve_binary("nautilus") {
+                let _ = Command::new(bin).arg("--select").arg(&target).spawn();
+                return Ok(());
+            }
+        } else if default_fm.contains("nemo") {
+            if let Some(bin) = resolve_binary("nemo") {
+                let _ = Command::new(bin).arg(&target).spawn();
+                return Ok(());
+            }
+        } else if default_fm.contains("thunar") {
+            if let Some(bin) = resolve_binary("thunar") {
+                let _ = Command::new(bin).arg(&target).spawn();
+                return Ok(());
+            }
+        }
+        // 3. Universal XDG fallback
         let open_dir = if target.is_dir() { &target } else { target.parent().unwrap_or(&target) };
         Command::new("xdg-open")
             .arg(open_dir)
             .spawn()
-            .map_err(|e| format!("Failed to open file manager: {}", e))?;
+            .map_err(|e| format!("Failed to open system file manager: {}", e))?;
         return Ok(());
     }
     #[cfg(target_os = "macos")]
@@ -1009,10 +1170,14 @@ pub fn reveal_in_file_manager(path: String) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
-        Command::new("explorer")
-            .arg(&target)
-            .spawn()
-            .map_err(|e| format!("Failed to open Explorer: {}", e))?;
+        let mut cmd = Command::new("explorer");
+        if target.is_file() {
+            cmd.arg(format!("/select,{}", target.to_string_lossy()));
+        } else {
+            cmd.arg(&target);
+        }
+        cmd.spawn()
+            .map_err(|e| format!("Failed to open Windows Explorer: {}", e))?;
         return Ok(());
     }
     #[allow(unreachable_code)]

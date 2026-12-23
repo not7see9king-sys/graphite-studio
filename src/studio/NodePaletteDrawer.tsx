@@ -277,7 +277,7 @@ export function NodePaletteDrawer() {
               <button
                 type="button"
                 onClick={() => void handleRevealInFileManager(entry.relPath)}
-                title="Open folder in Dolphin / File Manager"
+                title="Open folder in system file manager"
                 className="hidden rounded p-0.5 text-slate-400 hover:bg-slate-700 hover:text-sky-300 group-hover:inline-flex"
               >
                 <ExternalLink className="h-3 w-3" />
@@ -340,10 +340,10 @@ export function NodePaletteDrawer() {
             <button
               type="button"
               onClick={() => void handleRevealInFileManager(entry.relPath)}
-              title="Reveal in Dolphin / File Manager"
+              title="Reveal in system file manager"
               className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-700"
             >
-              Dolphin
+              Reveal
             </button>
           </div>
         </div>
@@ -359,7 +359,7 @@ export function NodePaletteDrawer() {
             {tab === 'nodes' ? `Node Palette (${NODE_LIST.length})` : 'File Explorer Binder'}
           </h2>
           <p className="text-[11px] text-slate-500">
-            {tab === 'nodes' ? 'Click or drag onto canvas' : 'Lazy folder tree + Dolphin integration'}
+            {tab === 'nodes' ? 'Click or drag onto canvas' : 'Lazy folder tree + system file manager'}
           </p>
         </div>
         <button
@@ -491,7 +491,7 @@ export function NodePaletteDrawer() {
               <FolderOpen className="h-8 w-8 text-emerald-400/80" />
               <p className="mt-2 text-xs font-semibold text-slate-200">No Project Folder Linked</p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-                Open any folder with Dolphin / native file picker to browse chapters, canon notes, and exhibits in a fast tree explorer.
+                Open any folder with your system file picker to browse chapters, canon notes, and exhibits in a fast tree explorer.
               </p>
               <button
                 type="button"
@@ -499,7 +499,7 @@ export function NodePaletteDrawer() {
                 className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
               >
                 <FolderOpen className="h-3.5 w-3.5" />
-                Open Folder (Dolphin)
+                Open Project Folder
               </button>
             </div>
           ) : (
@@ -514,7 +514,7 @@ export function NodePaletteDrawer() {
                       type="button"
                       onClick={() => void handleRevealInFileManager()}
                       className="rounded p-1 hover:bg-slate-800 hover:text-sky-300"
-                      title="Open folder in Dolphin"
+                      title="Open folder in system file manager"
                     >
                       <ExternalLink className="h-3 w-3" />
                     </button>

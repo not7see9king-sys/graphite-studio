@@ -15,6 +15,7 @@ interface Env {
   DB: D1Database;
   APP_ORIGIN: string;
   GOOGLE_REDIRECT_URI: string;
+  BETA_UPLOADS_DISABLED?: string;
   JWT_SECRET: string;
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
@@ -114,6 +115,27 @@ export default {
 
     if (request.method === 'OPTIONS') {
       return jsonResp({ ok: true }, 200, origin);
+    }
+
+    // --- BETA UPLOAD RESTRICTION GUARD ---
+    const betaUploadsLocked = env.BETA_UPLOADS_DISABLED !== 'false';
+    const contentType = (request.headers.get('Content-Type') || '').toLowerCase();
+    const isUploadRoute =
+      url.pathname.startsWith('/api/upload') ||
+      url.pathname.startsWith('/api/files') ||
+      url.pathname.startsWith('/api/marketplace/publish') ||
+      url.pathname.startsWith('/api/creators/onboard') ||
+      request.method === 'PUT' ||
+      contentType.includes('multipart/form-data');
+    if (betaUploadsLocked && isUploadRoute) {
+      return jsonResp(
+        {
+          error:
+            'Uploads and community package publishing are disabled during Graphite Studio v0.9.0-beta and will unlock at v1.0.',
+        },
+        403,
+        origin
+      );
     }
 
     // --- EMAIL SIGN UP ---

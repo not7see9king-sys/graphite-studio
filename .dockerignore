@@ -1,0 +1,11 @@
+node_modules
+dist
+src-tauri/target
+.git
+.github
+exports
+training
+backend
+*.log
+*.gguf
+*.zip

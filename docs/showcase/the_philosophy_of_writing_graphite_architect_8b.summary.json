@@ -1,0 +1,19 @@
+{
+  "model": "graphite-architect:8b",
+  "slug": "graphite_architect_8b",
+  "environment": "Clean Isolated Docker Container LIVE ON SCREEN (graphite-studio:0.9.0-beta -> http://127.0.0.1:4173)",
+  "uploadLockVerifiedOnScreen": true,
+  "totalSec": 112.1,
+  "draftWords": 688,
+  "draftSlopScore": 9,
+  "draftSlopPassed": true,
+  "draftSlopViolations": 1,
+  "draftSlopReport": "ZERO-AI SLOP GATE PASSED WITH NOTES — Slop Score: 9/100 (Threshold <= 20)\nMANDATORY SURGICAL FIXES:\n1. [CLICHE] Banned blacklist term \"unyielding\" -> \"unyielding\" | FIX: Remove forbidden term \"unyielding\" completely.",
+  "auditorOutput": "**STRENGTHS:**\n1. Opens with a visceral physical image (two limestone slabs held before an assembly) that anchors the entire essay in tactile history.\n2. Maintains calm, exact prose throughout without lecturing or clichés, varying sentence rhythm cleanly while hitting every spelling and register rule.\n3. Closes with a clear, grounded declaration (delivered zero-abstraction, no antithesis) stating exactly what Graphite Studio achieves in plain terms.\n\n**IMPROVEMENTS:**\n1. Cut filter verb 'In the beginning' (remove while keeping the exact opening sentence intact for rhythm and memory hook).\n2. Remove repeated antithesis 'We solved the physical burden of carrying words forever, yet the exact opposite problem remains' - cut one instance to leave a clean, varied cadence.\n3. In the closing paragraph, change 'We locked every fact, every beat, every canon hard before opening the first page' to 'We locked every fact, every beat, every canon before opening the first page' for tighter, tactile prose.",
+  "rewriterStatus": "done",
+  "finalWords": 638,
+  "snapshotPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/the_philosophy_of_writing_graphite_architect_8b.graphite.json",
+  "essayPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/the_philosophy_of_writing_graphite_architect_8b.md",
+  "videoPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/docker_graphite_architect_8b_recording.mp4",
+  "capturedFrames": 8404
+}
