@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Moon, Palette, Plus, RotateCcw, Sliders, Sparkles, Sun, Trash2, X, Zap } from 'lucide-react';
+import { getPlatformAdapter } from '@/adapters';
 import { useStudioStore } from '@/store/useStudioStore';
 import {
   BUILT_IN_STYLES,
@@ -57,6 +58,15 @@ export function ThemeStudioModal() {
   const [spectrum, setSpectrum] = useState<ThemeSpectrum>('metallic');
   const [spectrumHue, setSpectrumHue] = useState(205);
   const [newStyleName, setNewStyleName] = useState('');
+  const [systemFonts, setSystemFonts] = useState<string[]>([]);
+
+  useEffect(() => {
+    void getPlatformAdapter()
+      .listSystemFonts()
+      .then((fonts) => {
+        if (fonts.length > 0) setSystemFonts(fonts);
+      });
+  }, []);
 
   // Theme resolution
   const allThemes: ThemePreset[] = [...BUILT_IN_THEMES, ...themeState.customPresets];
@@ -507,27 +517,41 @@ export function ThemeStudioModal() {
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="mb-1 block text-[11px] text-slate-300">Custom System Font</label>
-                      <input
-                        type="text"
+                      <label className="mb-1 block text-[11px] text-slate-300">
+                        PC Installed Fonts ({systemFonts.length || 'default'})
+                      </label>
+                      <select
                         value={activeStyleTokens.customFontName ?? ''}
                         onChange={(e) => tuneActiveStyle({ customFontName: e.target.value })}
-                        placeholder="e.g. EB Garamond, Cinzel"
-                        className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100 placeholder:text-slate-500"
-                      />
+                        className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
+                      >
+                        <option value="">Use Stack Default</option>
+                        {systemFonts.map((f) => (
+                          <option key={f} value={f} style={{ fontFamily: `"${f}", sans-serif` }}>
+                            {f}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] text-slate-300">Surface Finish</label>
+                      <label className="mb-1 block text-[11px] text-slate-300">Node Material Finish</label>
                       <select
                         value={activeStyleTokens.surfaceFinish ?? 'matte'}
                         onChange={(e) => tuneActiveStyle({ surfaceFinish: e.target.value as SurfaceFinish })}
                         className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
                       >
                         <option value="matte">Matte Clean</option>
+                        <option value="machined-graphite">Machined Graphite</option>
+                        <option value="frosted-glass">Frosted Glass</option>
+                        <option value="obsidian-crystal">Obsidian Crystal</option>
+                        <option value="brushed-metal">Brushed Metal</option>
+                        <option value="walnut-wood">Walnut Wood</option>
+                        <option value="honed-stone">Honed Stone</option>
+                        <option value="saddle-leather">Saddle Leather</option>
+                        <option value="paper-grain">Archival Paper</option>
                         <option value="metallic">Metallic Sheen</option>
                         <option value="pastel-soft">Pastel Soft</option>
-                        <option value="neon-glass">Neon Cyber</option>
-                        <option value="paper-grain">Archival Paper</option>
+                        <option value="neon-glass">Neon Glass</option>
                       </select>
                     </div>
                   </div>

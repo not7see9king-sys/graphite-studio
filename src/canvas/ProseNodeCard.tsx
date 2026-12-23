@@ -186,6 +186,7 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
   const [calMonthOffset, setCalMonthOffset] = useState(0);
   const [calSelectedDate, setCalSelectedDate] = useState(() => toIsoDate(new Date()));
   const [calQuickTitle, setCalQuickTitle] = useState('');
+  const [workTimerStart, setWorkTimerStart] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const draftFileInputRef = useRef<HTMLInputElement | null>(null);
   const sheetFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -867,7 +868,10 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
         data.nodeType === 'googleWorkspace' ||
         data.nodeType === 'spreadsheetGrid' ||
         data.nodeType === 'stickyNote' ||
-        data.nodeType === 'calendarNode') && (
+        data.nodeType === 'calendarNode' ||
+        data.nodeType === 'workTracker' ||
+        data.nodeType === 'invoiceNode' ||
+        data.nodeType === 'messagingHub') && (
         <div className="nodrag flex flex-wrap items-center gap-2 rounded-b-xl border-t border-slate-800 bg-slate-950/80 px-3 py-2">
           {data.nodeType === 'spreadsheetGrid' && (
             <>
@@ -1056,10 +1060,125 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
             <button
               type="button"
               onClick={() => setActiveModal('zen', id)}
+              title="Open in Zen Focus Editor"
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-sky-500/20 px-2.5 py-1.5 text-xs font-medium text-sky-200 border border-sky-500/35 hover:bg-sky-500/30"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              Open Zen Editor
+              Zen
+            </button>
+          )}
+          {data.nodeType === 'workTracker' && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  if (workTimerStart === null) {
+                    setWorkTimerStart(Date.now());
+                    showToast('Billable timer started.');
+                  } else {
+                    const elapsedMin = Math.max(1, Math.round((Date.now() - workTimerStart) / 60000));
+                    const prevMin = Math.max(0, Number(data.fields.minutesWorked || 0));
+                    updateNodeField(id, 'minutesWorked', prevMin + elapsedMin);
+                    setWorkTimerStart(null);
+                    showToast(`Logged +${elapsedMin} min (total: ${prevMin + elapsedMin} min).`);
+                  }
+                }}
+                className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium ${
+                  workTimerStart !== null
+                    ? 'border-rose-500/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30'
+                    : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {workTimerStart !== null ? 'Stop & Log' : 'Start Timer'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const now = new Date();
+                  const mins = Math.max(1, Number(data.fields.minutesWorked || 0));
+                  const pages = Math.max(0, Number(data.fields.pagesReviewed || 0));
+                  const rate = Math.max(0, Number(data.fields.hourlyRate || 0));
+                  const hrs = Math.ceil(mins / 6) / 10;
+                  const curr = String(data.fields.currency || '$');
+                  const client = String(data.fields.clientName || data.title || 'Client Matter');
+                  const summary = String(data.fields.workSummary || 'Billable work session').trim();
+                  const endStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                  const startDate = new Date(now.getTime() - mins * 60000);
+                  const startStr = `${String(startDate.getHours()).padStart(2, '0')}:${String(startDate.getMinutes()).padStart(2, '0')}`;
+                  addCalendarEvent({
+                    title: `[Billable ${hrs.toFixed(1)}h] ${client}`,
+                    date: toIsoDate(now),
+                    startTime: startStr,
+                    endTime: endStr,
+                    category: 'writing',
+                    notes: `${summary} | ${mins} min (${hrs.toFixed(1)}h @ ${curr}${rate}/hr), ${pages} page(s).`,
+                    source: 'local',
+                  });
+                }}
+                title="Upload logged work time, pages, and summary directly to the Studio Calendar"
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25"
+              >
+                <Calendar className="h-3.5 w-3.5" />
+                Push to Calendar
+              </button>
+            </>
+          )}
+          {data.nodeType === 'invoiceNode' && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  const body = String(data.output || 'Run this node to generate the itemized invoice first.');
+                  const invNum = String(data.fields.invoiceNumber || 'INV-001');
+                  const bytes = buildDocxBytes(`Invoice ${invNum}`, String(data.fields.issuerName || ''), body);
+                  const blob = new Blob([bytes.slice().buffer as ArrayBuffer], {
+                    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `${invNum.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.docx`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  showToast(`Exported Invoice "${invNum}.docx".`);
+                }}
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export .docx
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const body = String(data.output || 'Run this node to generate the itemized invoice first.');
+                  const invNum = String(data.fields.invoiceNumber || 'INV-001');
+                  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${invNum}</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 24px;color:#111;line-height:1.6}pre{white-space:pre-wrap;font-family:inherit}</style></head><body><pre>${body.replace(/</g, '&lt;')}</pre></body></html>`;
+                  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `${invNum.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  showToast(`Exported printable invoice "${invNum}.html" (open & Print to PDF).`);
+                }}
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Print HTML
+              </button>
+            </>
+          )}
+          {data.nodeType === 'messagingHub' && (
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={() => void runPipeline(id, true)}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/20 px-2.5 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/30 disabled:opacity-40"
+            >
+              <Zap className="h-3.5 w-3.5" />
+              {data.fields.dryRun ? 'Preview Message' : 'Send Message'}
             </button>
           )}
           {data.nodeType === 'surgicalRewriter' && (

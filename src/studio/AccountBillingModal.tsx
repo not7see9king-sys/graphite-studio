@@ -122,12 +122,12 @@ export function AccountBillingModal() {
             <CreditCard className="h-5 w-5 text-sky-400" />
             <div>
               <h2 className="text-base font-semibold text-slate-100">
-                Graphite Account &amp; Stripe Billing (`sudobot.work`)
+                Graphite Beta Account &amp; Plans (`sudobot.work`)
               </h2>
               <p className="text-xs text-slate-400">
                 {accountSession
                   ? `Signed in as ${accountSession.email} - Active Plan: ${accountSession.plan}`
-                  : 'Sign in with Email or Google to sync across Desktop, Web, and Mobile PWA, or upgrade via Stripe.'}
+                  : 'Google & Email Sign-In active for Beta. Paid plan checkout unlocks at v1.0 launch.'}
               </p>
             </div>
           </div>
@@ -358,22 +358,18 @@ export function AccountBillingModal() {
 
                     <div className="mt-4 border-t border-slate-800 pt-3">
                       {plan.id === 'free' ? (
-                        <div className="rounded-lg border border-slate-700 bg-slate-900 py-1.5 text-center text-xs text-slate-300">
-                          Included Free
+                        <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 py-1.5 text-center text-xs font-semibold text-emerald-200">
+                          Included Free (Active in Beta)
                         </div>
                       ) : (
                         <button
                           type="button"
-                          disabled={busy || isActive}
-                          onClick={() => void handleCheckout(plan.id)}
-                          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-sky-500 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40"
+                          disabled
+                          title="Paid purchases are locked during Beta and unlock at v1.0 launch"
+                          className="flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 py-2 text-xs font-semibold text-slate-400"
                         >
                           <CreditCard className="h-3.5 w-3.5" />
-                          {isActive
-                            ? 'Current Plan'
-                            : plan.stripeMode === 'payment'
-                            ? 'Buy Lifetime via Stripe'
-                            : 'Subscribe via Stripe'}
+                          {isActive ? 'Current Plan' : 'Purchasing Opens at v1.0 (Beta)'}
                         </button>
                       )}
                     </div>

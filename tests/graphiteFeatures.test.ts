@@ -481,8 +481,9 @@ describe('Graphite High-Leverage Features', () => {
         onDeleteNode: () => {},
       })
     );
-    expect(ctxHtml).toContain('Add Node (32)');
-    expect(ctxHtml).toContain('Quick Add: Web Browser Node');
+    expect(ctxHtml).toContain('Add Node (35)');
+    expect(ctxHtml).toContain('Add Sticky Note');
+    expect(ctxHtml).toContain('Quick Add: Web Browser');
   });
 
   it('executes Legal Contradiction Auditor, Spreadsheet Totals, Database Query, and Email Drafter deterministically offline', async () => {
@@ -613,5 +614,44 @@ describe('Graphite High-Leverage Features', () => {
     expect(parsed[0].title).toBe('Finish Chapter 2 Draft');
     expect(parsed[0].date).toBe(today);
     expect(formatScheduleBrief(parsed, 7)).toContain('Finish Chapter 2 Draft');
+
+    // 4. Work Tracker -> Invoice Generator billing pipeline + Messaging Hub dry run + Graphite Beta Exclusive pack
+    store.clearGraph();
+    const workId = store.addNode('workTracker');
+    store.updateNodeField(workId, 'clientName', 'Northbridge Holdings');
+    store.updateNodeField(workId, 'hourlyRate', 400);
+    store.updateNodeField(workId, 'minutesWorked', 30);
+    store.updateNodeField(workId, 'pagesReviewed', 6);
+    store.updateNodeField(workId, 'perPageRate', 10);
+    const invId = store.addNode('invoiceNode');
+    store.updateNodeField(invId, 'invoiceNumber', 'INV-2026-099');
+    store.connectEdge({
+      source: workId,
+      sourceHandle: 'out-payload',
+      target: invId,
+      targetHandle: 'in-payload',
+      portType: 'PAYLOAD',
+    });
+    const msgId = store.addNode('messagingHub');
+    store.updateNodeField(msgId, 'platform', 'Slack Webhook');
+    store.connectEdge({
+      source: invId,
+      sourceHandle: 'out-prose',
+      target: msgId,
+      targetHandle: 'in-prose',
+      portType: 'PROSE',
+    });
+    await store.runPipeline(undefined, true);
+    const invOut = useStudioStore.getState().nodes.find((n) => n.id === invId)?.data.output ?? '';
+    expect(invOut).toContain('INVOICE INV-2026-099');
+    expect(invOut).toContain('Northbridge Holdings');
+    expect(invOut).toContain('$260.00');
+    const msgOut = useStudioStore.getState().nodes.find((n) => n.id === msgId)?.data.output ?? '';
+    expect(msgOut).toContain('MESSAGING DRY RUN - Slack Webhook');
+
+    const betaPack = MARKETPLACE_CATALOG.find((p) => p.id === 'pkg-graphite-beta-exclusive');
+    expect(betaPack?.tier).toBe('free');
+    expect(betaPack?.betaExclusive).toBe(true);
+    expect(betaPack?.stylePayload?.tokens.surfaceFinish).toBe('machined-graphite');
   });
 });

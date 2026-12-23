@@ -121,7 +121,10 @@ function collectIncomingByHandle(
     const srcOut = outputs.get(e.source);
     if (!srcOut) continue;
     const value =
-      e.sourceHandle === 'out-branch-b' || e.sourceHandle === 'out-prose' || e.sourceHandle === 'out-voice'
+      e.sourceHandle === 'out-branch-b' ||
+      e.sourceHandle === 'out-prose' ||
+      e.sourceHandle === 'out-voice' ||
+      e.sourceHandle === 'out-payload'
         ? srcOut.secondary ?? srcOut.primary
         : srcOut.primary;
     if (!value) continue;
@@ -1110,6 +1113,244 @@ async function executeSingleNode(ctx: {
       primary: brief,
       secondary: JSON.stringify(events, null, 2),
       metrics: { events: events.length, horizonDays: horizon },
+    };
+  }
+
+  if (type === 'workTracker') {
+    const clientName = String(f.clientName || 'Client Matter');
+    const role = String(f.billingRole || 'Principal');
+    const currency = String(f.currency || '$');
+    const hourlyRate = Math.max(0, Number(f.hourlyRate || 0));
+    const perPageRate = Math.max(0, Number(f.perPageRate || 0));
+    const minutes = Math.max(0, Number(f.minutesWorked || 0));
+    // Standard legal 0.1-hour (6-minute) billing increments
+    const billableHours = Math.ceil(minutes / 6) / 10;
+
+    const incomingProse = (incoming['in-prose'] ?? []).join('\n\n');
+    const incomingCanon = (incoming['in-canon'] ?? []).join('\n\n');
+    const wiredWords = countWords(`${incomingProse}\n${incomingCanon}`);
+    const autoPages = wiredWords > 0 ? Math.max(1, Math.ceil(wiredWords / 250)) : 0;
+    const pages = Math.max(autoPages, Math.max(0, Number(f.pagesReviewed || 0)));
+
+    let loggedItems: Array<{ date: string; minutes: number; pages: number; description: string }> = [];
+    try {
+      const parsed = JSON.parse(String(f.timeLogJson || '[]'));
+      if (Array.isArray(parsed)) loggedItems = parsed;
+    } catch {
+      loggedItems = [];
+    }
+    const loggedMinutes = loggedItems.reduce((acc, it) => acc + (Number(it.minutes) || 0), 0);
+    const totalMinutes = minutes + loggedMinutes;
+    const totalHours = Math.ceil(totalMinutes / 6) / 10;
+    const timeAmount = Number((totalHours * hourlyRate).toFixed(2));
+    const pageAmount = Number((pages * perPageRate).toFixed(2));
+    const grandTotal = Number((timeAmount + pageAmount).toFixed(2));
+    const workSummary = String(f.workSummary || 'Document drafting, review, and analysis').trim();
+
+    const payload = {
+      kind: 'graphite-work-ledger',
+      clientName,
+      billingRole: role,
+      currency,
+      hourlyRate,
+      perPageRate,
+      minutesWorked: totalMinutes,
+      billableHours: totalHours,
+      pagesReviewed: pages,
+      wiredWords,
+      workSummary,
+      lineItems: [
+        ...(totalHours > 0 && hourlyRate > 0
+          ? [{ description: `${role} - ${workSummary} (${totalMinutes} min / ${totalHours.toFixed(1)}h)`, qty: totalHours, unitPrice: hourlyRate, amount: timeAmount }]
+          : []),
+        ...(pages > 0 && perPageRate > 0
+          ? [{ description: `Document review & production (${pages} pages)`, qty: pages, unitPrice: perPageRate, amount: pageAmount }]
+          : []),
+      ],
+      totalAmount: grandTotal,
+      loggedSessions: loggedItems,
+    };
+
+    const brief = [
+      `[WORK & BILLABLE LEDGER: ${clientName}]`,
+      `Timekeeper: ${role}`,
+      `Time Logged: ${totalMinutes} min (${totalHours.toFixed(1)} billable hrs @ ${currency}${hourlyRate}/hr = ${currency}${timeAmount.toFixed(2)})`,
+      `Pages Reviewed / Created: ${pages} (~${wiredWords.toLocaleString()} wired words)${perPageRate > 0 ? ` @ ${currency}${perPageRate}/pg = ${currency}${pageAmount.toFixed(2)}` : ''}`,
+      `Work Performed: ${workSummary}`,
+      `Estimated Billable Total: ${currency}${grandTotal.toFixed(2)}`,
+    ].join('\n');
+
+    return {
+      primary: brief,
+      secondary: JSON.stringify(payload, null, 2),
+      metrics: {
+        minutes: totalMinutes,
+        hours: totalHours,
+        pages,
+        total: `${currency}${grandTotal.toFixed(2)}`,
+      },
+    };
+  }
+
+  if (type === 'invoiceNode') {
+    const invNum = String(f.invoiceNumber || 'INV-2026-001');
+    const issuer = String(f.issuerName || 'Graphite Practice Desk');
+    let client = String(f.clientName || '').trim();
+    let currency = String(f.currency || '$');
+    const dueDate = String(f.dueDate || 'Net 15');
+    const taxPct = Math.max(0, Number(f.taxRatePct || 0));
+    const paymentNotes = String(f.paymentNotes || '').trim();
+
+    const items: Array<{ description: string; qty: number; unitPrice: number; amount: number }> = [];
+
+    for (const rawPayload of incoming['in-payload'] ?? []) {
+      try {
+        const parsed = JSON.parse(rawPayload) as {
+          kind?: string;
+          clientName?: string;
+          currency?: string;
+          lineItems?: Array<{ description: string; qty: number; unitPrice: number; amount: number }>;
+        };
+        if (parsed.clientName && !client) client = parsed.clientName;
+        if (parsed.currency) currency = parsed.currency;
+        if (Array.isArray(parsed.lineItems)) {
+          items.push(...parsed.lineItems);
+        }
+      } catch {
+        // Ignore non-JSON payloads
+      }
+    }
+
+    // Parse optional extra CSV line items (Description, Qty, UnitPrice)
+    const extraLines = String(f.extraItemsCsv || '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    for (const line of extraLines) {
+      const parts = line.split(',').map((p) => p.trim());
+      if (parts.length >= 3) {
+        const qty = Number(parts[1]) || 1;
+        const unitPrice = Number(parts[2]) || 0;
+        items.push({
+          description: parts[0],
+          qty,
+          unitPrice,
+          amount: Number((qty * unitPrice).toFixed(2)),
+        });
+      }
+    }
+
+    const subtotal = Number(items.reduce((s, it) => s + it.amount, 0).toFixed(2));
+    const taxAmount = Number(((subtotal * taxPct) / 100).toFixed(2));
+    const total = Number((subtotal + taxAmount).toFixed(2));
+    const dateStr = new Date().toISOString().slice(0, 10);
+
+    const tableRows =
+      items.length > 0
+        ? items
+            .map(
+              (it) =>
+                `| ${it.description} | ${it.qty} | ${currency}${it.unitPrice.toFixed(2)} | ${currency}${it.amount.toFixed(2)} |`
+            )
+            .join('\n')
+        : `| Professional Services (wire a Work Tracker node for itemized hours & pages) | 1 | ${currency}0.00 | ${currency}0.00 |`;
+
+    const invoiceMd = [
+      `# INVOICE ${invNum}`,
+      ``,
+      `**From:** ${issuer}`,
+      `**Bill To:** ${client || 'Client Name'}`,
+      `**Issue Date:** ${dateStr} | **Terms / Due:** ${dueDate}`,
+      ``,
+      `| Description | Qty | Unit Rate | Amount |`,
+      `| --- | ---: | ---: | ---: |`,
+      tableRows,
+      ``,
+      `**Subtotal:** ${currency}${subtotal.toFixed(2)}`,
+      ...(taxPct > 0 ? [`**Tax (${taxPct}%):** ${currency}${taxAmount.toFixed(2)}`] : []),
+      `**TOTAL DUE:** ${currency}${total.toFixed(2)}`,
+      ``,
+      paymentNotes ? `> ${paymentNotes}` : '',
+    ]
+      .filter((l) => l !== '')
+      .join('\n');
+
+    return {
+      primary: invoiceMd,
+      secondary: JSON.stringify(
+        { invoiceNumber: invNum, issuer, client, date: dateStr, dueDate, currency, subtotal, taxAmount, total, items },
+        null,
+        2
+      ),
+      metrics: {
+        items: items.length,
+        total: `${currency}${total.toFixed(2)}`,
+      },
+    };
+  }
+
+  if (type === 'messagingHub') {
+    const platform = String(f.platform || 'Discord Webhook');
+    const url = String(f.endpointUrl || '').trim();
+    const channel = String(f.recipientOrChannel || '#general').trim();
+    const token = String(f.authTokenRef || '').trim();
+    const dryRun = Boolean(f.dryRun);
+    const wiredText = [
+      ...(incoming['in-prose'] ?? []),
+      ...(incoming['in-canon'] ?? []),
+      ...(incoming['in-payload'] ?? []),
+    ]
+      .filter(Boolean)
+      .join('\n\n')
+      .trim();
+    const template = String(f.messageTemplate || '{{INPUT}}');
+    const messageText = template.includes('{{INPUT}}')
+      ? template.replaceAll('{{INPUT}}', wiredText || '(no upstream content wired)')
+      : `${template}${wiredText ? `\n\n${wiredText}` : ''}`;
+
+    // Build platform-appropriate JSON body
+    let bodyObj: Record<string, unknown> = { content: messageText };
+    if (platform.startsWith('Slack') || platform.startsWith('Microsoft Teams')) {
+      bodyObj = { text: messageText, channel };
+    } else if (platform.startsWith('Telegram')) {
+      bodyObj = { chat_id: channel, text: messageText };
+    } else if (platform.startsWith('WhatsApp')) {
+      bodyObj = { messaging_product: 'whatsapp', to: channel, type: 'text', text: { body: messageText } };
+    } else if (platform.startsWith('Signal')) {
+      bodyObj = { message: messageText, recipients: [channel] };
+    } else if (platform.startsWith('Matrix')) {
+      bodyObj = { msgtype: 'm.text', body: messageText };
+    } else if (platform.startsWith('Twilio')) {
+      bodyObj = { To: channel, Body: messageText };
+    }
+
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
+    const bodyJson = JSON.stringify(bodyObj, null, 2);
+
+    if (dryRun || !url) {
+      const preview = [
+        `[MESSAGING DRY RUN - ${platform}]`,
+        `Target: ${url || '(set Webhook / Bot API URL)'} | Channel: ${channel}`,
+        `Payload:\n${bodyJson}`,
+      ].join('\n');
+      return {
+        primary: preview,
+        secondary: messageText,
+        metrics: { platform, dryRun: true, chars: messageText.length },
+      };
+    }
+
+    const res = await adapter.dispatchWebhook({
+      url,
+      method: 'POST',
+      headers,
+      body: bodyJson,
+    });
+    return {
+      primary: `SENT via ${platform} -> HTTP ${res.status}\n${res.body.slice(0, 600)}`,
+      secondary: messageText,
+      metrics: { platform, status: res.status, chars: messageText.length },
     };
   }
 

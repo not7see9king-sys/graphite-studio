@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Check, Download, Package, Palette, Plus, ShieldAlert, ShieldCheck, Sparkles, Store, Upload, X } from 'lucide-react';
+import { pickStudioFile } from '@/adapters';
 import { MARKETPLACE_CATALOG, type MarketplaceItemKind, type MarketplacePackage } from '@/engine/pluginRegistry';
 import { scanPluginPackageForThreats } from '@/engine/pluginSandbox';
 import { useStudioStore } from '@/store/useStudioStore';
@@ -137,16 +138,27 @@ export function MarketplaceModal() {
           ) : (
             <button
               type="button"
+              disabled={pkg.tier !== 'free'}
               onClick={() => {
-                if (pkg.tier !== 'free') {
-                  showToast(`Installed "${pkg.name}" preview - open Account & Stripe Billing to manage commercial licences.`);
-                }
+                if (pkg.tier !== 'free') return;
                 installMarketplacePackage(pkg.id);
               }}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+              className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                pkg.tier !== 'free'
+                  ? 'cursor-not-allowed border border-slate-700 bg-slate-800/80 text-slate-400'
+                  : pkg.betaExclusive
+                  ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                  : 'bg-sky-500 text-slate-950 hover:bg-sky-400'
+              }`}
             >
               <Plus className="h-3.5 w-3.5" />
-              {pkg.themePayload
+              {pkg.tier !== 'free'
+                ? 'Available at v1.0 Launch'
+                : pkg.betaExclusive
+                ? 'Claim Free in Beta & Apply'
+                : pkg.themePayload && pkg.stylePayload
+                ? 'Install & Apply Combo'
+                : pkg.themePayload
                 ? 'Install & Apply Theme'
                 : pkg.stylePayload
                 ? 'Install & Apply Style'
@@ -214,7 +226,13 @@ export function MarketplaceModal() {
 
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() =>
+              void pickStudioFile(
+                { title: 'Import Graphite Marketplace Package (.json)', extensions: ['json'] },
+                fileInputRef.current,
+                (file) => handleImportPackageFile(file)
+              )
+            }
             className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25"
           >
             <Upload className="h-3.5 w-3.5" />

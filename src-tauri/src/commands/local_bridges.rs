@@ -771,3 +771,73 @@ pub fn append_hermes_memory(target: String, entry: String) -> Result<bool, Strin
     writeln!(file, "\n§ [ProseGraph] {}", cleaned).map_err(|e| e.to_string())?;
     Ok(true)
 }
+
+#[tauri::command]
+pub fn list_system_fonts() -> Result<Vec<String>, String> {
+    let mut set = std::collections::BTreeSet::<String>::new();
+
+    // Linux / Unix: use fc-list if installed (fast, exact family names)
+    if let Some(fc_list) = resolve_binary("fc-list") {
+        if let Ok(out) = Command::new(fc_list).args([":", "family"]).output() {
+            if out.status.success() {
+                let text = String::from_utf8_lossy(&out.stdout);
+                for line in text.lines() {
+                    for part in line.split(',') {
+                        let cleaned = part.trim().trim_matches('"').to_string();
+                        if cleaned.len() >= 2 && cleaned.len() <= 80 && !cleaned.starts_with('.') {
+                            set.insert(cleaned);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Cross-platform fallback: scan standard font directories for .ttf/.otf/.woff2 filenames
+    if set.is_empty() {
+        let mut dirs: Vec<PathBuf> = vec![
+            PathBuf::from("/usr/share/fonts"),
+            PathBuf::from("/usr/local/share/fonts"),
+            PathBuf::from("/Library/Fonts"),
+            PathBuf::from("/System/Library/Fonts"),
+            PathBuf::from("C:\\Windows\\Fonts"),
+        ];
+        if let Ok(home) = std::env::var("HOME") {
+            dirs.push(PathBuf::from(&home).join(".local/share/fonts"));
+            dirs.push(PathBuf::from(&home).join(".fonts"));
+            dirs.push(PathBuf::from(&home).join("Library/Fonts"));
+        }
+        fn walk_fonts(dir: &std::path::Path, out: &mut std::collections::BTreeSet<String>, depth: usize) {
+            if depth > 4 || !dir.is_dir() {
+                return;
+            }
+            if let Ok(entries) = fs::read_dir(dir) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    if p.is_dir() {
+                        walk_fonts(&p, out, depth + 1);
+                    } else if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
+                        if matches!(ext.to_ascii_lowercase().as_str(), "ttf" | "otf" | "ttc" | "woff2") {
+                            if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
+                                let name = stem
+                                    .split(['-', '_'])
+                                    .next()
+                                    .unwrap_or(stem)
+                                    .trim()
+                                    .to_string();
+                                if name.len() >= 2 && name.len() <= 60 {
+                                    out.insert(name);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for d in dirs {
+            walk_fonts(&d, &mut set, 0);
+        }
+    }
+
+    Ok(set.into_iter().take(600).collect())
+}

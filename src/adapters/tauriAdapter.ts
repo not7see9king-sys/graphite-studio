@@ -113,6 +113,15 @@ export class TauriAdapter implements PlatformAdapter {
     await invoke<void>('open_external_url', { url });
   }
 
+  async listSystemFonts(): Promise<string[]> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    try {
+      return await invoke<string[]>('list_system_fonts');
+    } catch {
+      return [];
+    }
+  }
+
   async readHermesMemory(): Promise<{ userMd: string; memoryMd: string } | null> {
     const { invoke } = await import('@tauri-apps/api/core');
     return invoke<{ userMd: string; memoryMd: string } | null>('read_hermes_memory');
@@ -151,7 +160,11 @@ export class TauriAdapter implements PlatformAdapter {
 
     try {
       const result = await invoke<string>('stream_ai_completion', {
-        payload: { ...payload, streamId },
+        payload: {
+          ...payload,
+          timeoutSec: payload.requestTimeoutSec ?? 180,
+          streamId,
+        },
       });
       return result;
     } finally {

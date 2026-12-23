@@ -1,24 +1,32 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BookOpen,
   Bot,
+  Calendar,
+  ChevronLeft,
   ChevronRight,
+  Clock,
   Command,
   Copy,
   Database,
   Globe,
   LayoutGrid,
   Maximize2,
+  MessageSquare,
   Palette,
   Pin,
   Play,
   Plus,
+  Receipt,
   Redo2,
+  Star,
+  StickyNote,
   Store,
   Trash2,
   Undo2,
   Unlink,
   Upload,
+  Zap,
 } from 'lucide-react';
 import type { NodeCategory, NodeTypeId } from '@/engine/types';
 import { NODE_LIST, NODE_REGISTRY } from '@/nodes/registry';
@@ -55,11 +63,43 @@ interface CanvasContextMenuProps {
   nodePinned?: boolean;
 }
 
-const GROUPS: Array<{ id: NodeCategory; label: string; dot: string }> = [
+type CategoryTabId = 'favorites' | NodeCategory;
+
+const FAVORITES_KEY = 'graphite_favorite_nodes_v1';
+const QUICK_ADD_KEY = 'graphite_quick_add_nodes_v1';
+
+const DEFAULT_FAVORITES: NodeTypeId[] = ['stickyNote', 'chatArchitect', 'manuscriptStudio', 'slopGate'];
+const DEFAULT_QUICK_ADD: NodeTypeId[] = ['stickyNote', 'chatArchitect', 'memoryBank', 'webBrowser'];
+
+function loadNodeListPref(key: string, fallback: NodeTypeId[]): NodeTypeId[] {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return fallback;
+    const valid = parsed.filter((id): id is NodeTypeId => typeof id === 'string' && id in NODE_REGISTRY);
+    return valid.length > 0 ? valid : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveNodeListPref(key: string, list: NodeTypeId[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(list));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const GROUPS: Array<{ id: CategoryTabId; label: string; dot: string }> = [
+  { id: 'favorites', label: 'Favorites', dot: 'bg-amber-400' },
   { id: 'context', label: 'Context & Memory', dot: 'bg-emerald-400' },
   { id: 'craft', label: 'Craft & Structure', dot: 'bg-purple-400' },
   { id: 'execution', label: 'Execution, Chat & Audit', dot: 'bg-sky-400' },
-  { id: 'office', label: 'Office, Google, Mail & Web', dot: 'bg-amber-400' },
+  { id: 'office', label: 'Office, Notes, Work & Web', dot: 'bg-amber-400' },
   { id: 'output', label: 'Output & Webhooks', dot: 'bg-slate-300' },
 ];
 
@@ -73,19 +113,78 @@ const ZEN_COMPAT = new Set<NodeTypeId>([
   'emailClient',
 ]);
 
+function quickAddIcon(nodeType: NodeTypeId) {
+  switch (nodeType) {
+    case 'stickyNote':
+      return <StickyNote className="h-3.5 w-3.5 text-amber-400" />;
+    case 'chatArchitect':
+      return <Bot className="h-3.5 w-3.5 text-sky-400" />;
+    case 'memoryBank':
+      return <Database className="h-3.5 w-3.5 text-purple-400" />;
+    case 'webBrowser':
+      return <Globe className="h-3.5 w-3.5 text-emerald-400" />;
+    case 'calendarNode':
+      return <Calendar className="h-3.5 w-3.5 text-sky-400" />;
+    case 'workTracker':
+      return <Clock className="h-3.5 w-3.5 text-amber-400" />;
+    case 'invoiceNode':
+      return <Receipt className="h-3.5 w-3.5 text-emerald-400" />;
+    case 'messagingHub':
+      return <MessageSquare className="h-3.5 w-3.5 text-sky-400" />;
+    default:
+      return <Zap className="h-3.5 w-3.5 text-sky-400" />;
+  }
+}
+
 export function CanvasContextMenu(props: CanvasContextMenuProps) {
   const { menu, onClose } = props;
   const [addSubmenuOpen, setAddSubmenuOpen] = useState(false);
-  const [activeCat, setActiveCat] = useState<NodeCategory>('context');
+  const [activeCat, setActiveCat] = useState<CategoryTabId>('favorites');
+  const [favoriteNodes, setFavoriteNodes] = useState<NodeTypeId[]>(() =>
+    loadNodeListPref(FAVORITES_KEY, DEFAULT_FAVORITES)
+  );
+  const [quickAddNodes, setQuickAddNodes] = useState<NodeTypeId[]>(() =>
+    loadNodeListPref(QUICK_ADD_KEY, DEFAULT_QUICK_ADD)
+  );
 
-  // Keep menu cleanly inside viewport
-  const left = typeof window !== 'undefined' ? Math.min(menu.screenX, window.innerWidth - 260) : menu.screenX;
-  const top = typeof window !== 'undefined' ? Math.min(menu.screenY, window.innerHeight - 360) : menu.screenY;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const toggleFavorite = (nodeType: NodeTypeId) => {
+    setFavoriteNodes((prev) => {
+      const next = prev.includes(nodeType) ? prev.filter((id) => id !== nodeType) : [nodeType, ...prev];
+      saveNodeListPref(FAVORITES_KEY, next);
+      return next;
+    });
+  };
+
+  const toggleQuickAdd = (nodeType: NodeTypeId) => {
+    setQuickAddNodes((prev) => {
+      const next = prev.includes(nodeType)
+        ? prev.filter((id) => id !== nodeType)
+        : [nodeType, ...prev].slice(0, 6);
+      saveNodeListPref(QUICK_ADD_KEY, next);
+      return next;
+    });
+  };
+
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+  const margin = 12;
 
   if (menu.kind === 'node' && menu.nodeId) {
     const nid = menu.nodeId;
     const label = props.nodeType ? NODE_REGISTRY[props.nodeType].label : 'Node';
     const canZen = Boolean(props.nodeType && ZEN_COMPAT.has(props.nodeType));
+    const nodeMenuW = 224;
+    const nodeMenuH = 290;
+    const left = Math.max(margin, Math.min(menu.screenX, vw - nodeMenuW - margin));
+    const top = Math.max(margin, Math.min(menu.screenY, vh - nodeMenuH - margin));
 
     return (
       <div className="fixed inset-0 z-50" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }}>
@@ -153,17 +252,34 @@ export function CanvasContextMenu(props: CanvasContextMenuProps) {
     );
   }
 
-  const categoryNodes = NODE_LIST.filter((n) => n.category === activeCat);
+  // Strictly keep main menu AND Add Node flyout inside viewport boundaries!
+  const mainW = 248;
+  const flyoutW = 440; // 176px categories + 260px node list + gap
+  const menuH = Math.min(440, vh - margin * 2);
+  const clampedMainLeft = Math.max(margin, Math.min(menu.screenX, vw - mainW - margin));
+  const openFlyoutLeft = clampedMainLeft + mainW + 6 + flyoutW > vw - margin;
+  const containerLeft =
+    addSubmenuOpen && openFlyoutLeft
+      ? Math.max(margin, clampedMainLeft - flyoutW - 6)
+      : clampedMainLeft;
+  const top = Math.max(margin, Math.min(menu.screenY, vh - menuH - margin));
+
+  const categoryNodes =
+    activeCat === 'favorites'
+      ? favoriteNodes.map((id) => NODE_REGISTRY[id]).filter(Boolean)
+      : NODE_LIST.filter((n) => n.category === activeCat);
+
+  const quickItems = quickAddNodes.length > 0 ? quickAddNodes : DEFAULT_QUICK_ADD;
 
   return (
     <div className="fixed inset-0 z-50" onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }}>
       <div
-        style={{ left, top }}
+        style={{ left: containerLeft, top }}
         onClick={(e) => e.stopPropagation()}
-        className="fixed flex items-start gap-1"
+        className={`fixed flex items-start gap-1.5 ${addSubmenuOpen && openFlyoutLeft ? 'flex-row-reverse' : 'flex-row'}`}
       >
         {/* Main Canvas Context Menu */}
-        <div className="w-60 rounded-xl border border-slate-700 bg-slate-900 p-1.5 text-xs text-slate-100 shadow-2xl">
+        <div className="w-[248px] max-h-[calc(100vh-24px)] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-1.5 text-xs text-slate-100 shadow-2xl">
           <div className="border-b border-slate-800 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Canvas Menu
           </div>
@@ -181,34 +297,31 @@ export function CanvasContextMenu(props: CanvasContextMenuProps) {
               <Plus className="h-3.5 w-3.5 text-sky-400" />
               Add Node ({NODE_LIST.length})
             </span>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+            {openFlyoutLeft ? (
+              <ChevronLeft className="h-3.5 w-3.5 text-slate-400" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+            )}
           </button>
 
-          {/* Quick-Add High-Frequency Nodes */}
-          <button
-            type="button"
-            onClick={() => { props.onAddNodeAt('chatArchitect', menu.flowPos); onClose(); }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
-          >
-            <Bot className="h-3.5 w-3.5 text-sky-400" />
-            Quick Add: AI Chat Architect
-          </button>
-          <button
-            type="button"
-            onClick={() => { props.onAddNodeAt('memoryBank', menu.flowPos); onClose(); }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
-          >
-            <Database className="h-3.5 w-3.5 text-purple-400" />
-            Quick Add: Memory Bank
-          </button>
-          <button
-            type="button"
-            onClick={() => { props.onAddNodeAt('webBrowser', menu.flowPos); onClose(); }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
-          >
-            <Globe className="h-3.5 w-3.5 text-emerald-400" />
-            Quick Add: Web Browser Node
-          </button>
+          {/* Customisable Quick-Add High-Frequency Nodes (Sticky Note on top by default) */}
+          {quickItems.map((qType) => {
+            const def = NODE_REGISTRY[qType];
+            if (!def) return null;
+            return (
+              <button
+                key={qType}
+                type="button"
+                onClick={() => { props.onAddNodeAt(qType, menu.flowPos); onClose(); }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+              >
+                {quickAddIcon(qType)}
+                <span className="truncate">
+                  {qType === 'stickyNote' ? 'Add Sticky Note' : `Quick Add: ${def.label}`}
+                </span>
+              </button>
+            );
+          })}
 
           <div className="my-1 border-t border-slate-800" />
 
@@ -296,9 +409,9 @@ export function CanvasContextMenu(props: CanvasContextMenuProps) {
           </button>
         </div>
 
-        {/* Categorised Add Node Flyout */}
+        {/* Categorised Add Node Flyout (Always inside window bounds!) */}
         {addSubmenuOpen && (
-          <div className="flex overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
+          <div className="flex max-h-[calc(100vh-24px)] overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
             <div className="w-44 border-r border-slate-800 bg-slate-950/70 p-1.5 text-xs">
               {GROUPS.map((g) => (
                 <button
@@ -311,29 +424,85 @@ export function CanvasContextMenu(props: CanvasContextMenuProps) {
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${g.dot}`} />
-                    <span className="truncate">{g.label}</span>
+                    {g.id === 'favorites' ? (
+                      <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />
+                    ) : (
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${g.dot}`} />
+                    )}
+                    <span className="truncate">
+                      {g.id === 'favorites' ? `Favorites (${favoriteNodes.length})` : g.label}
+                    </span>
                   </span>
                   <ChevronRight className="h-3 w-3 shrink-0 text-slate-500" />
                 </button>
               ))}
             </div>
 
-            <div className="max-h-80 w-60 overflow-y-auto p-1.5 text-xs">
-              {categoryNodes.map((def) => (
-                <button
-                  key={def.type}
-                  type="button"
-                  onClick={() => {
-                    props.onAddNodeAt(def.type, menu.flowPos);
-                    onClose();
-                  }}
-                  className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-sky-500/20"
-                >
-                  <span className="font-medium text-slate-100">{def.label}</span>
-                  <span className="line-clamp-1 text-[10px] text-slate-400">{def.craftTip}</span>
-                </button>
-              ))}
+            <div className="max-h-96 w-64 overflow-y-auto p-1.5 text-xs">
+              <div className="mb-1 flex items-center justify-between border-b border-slate-800 px-2 pb-1 text-[10px] text-slate-400">
+                <span>Click to add</span>
+                <span>★ Fav · ⚡ Quick</span>
+              </div>
+              {categoryNodes.length === 0 ? (
+                <div className="px-2.5 py-4 text-center text-[11px] text-slate-500">
+                  No favorites yet. Click ★ next to any node in another category.
+                </div>
+              ) : (
+                categoryNodes.map((def) => {
+                  const isFav = favoriteNodes.includes(def.type);
+                  const isQuick = quickAddNodes.includes(def.type);
+                  return (
+                    <div
+                      key={def.type}
+                      className="group flex items-start justify-between gap-1 rounded-lg px-2 py-1.5 hover:bg-sky-500/15"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          props.onAddNodeAt(def.type, menu.flowPos);
+                          onClose();
+                        }}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <div className="truncate font-medium text-slate-100">{def.label}</div>
+                        <div className="line-clamp-1 text-[10px] text-slate-400">{def.craftTip}</div>
+                      </button>
+                      <div className="flex shrink-0 items-center gap-0.5 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFavorite(def.type);
+                          }}
+                          title={isFav ? 'Remove from Favorites' : 'Add to Favorites'}
+                          className={`rounded p-1 transition-colors ${
+                            isFav
+                              ? 'text-amber-400 hover:bg-amber-500/20'
+                              : 'text-slate-600 hover:bg-slate-800 hover:text-amber-300'
+                          }`}
+                        >
+                          <Star className={`h-3 w-3 ${isFav ? 'fill-current' : ''}`} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleQuickAdd(def.type);
+                          }}
+                          title={isQuick ? 'Remove from Quick Add' : 'Pin to Quick Add menu'}
+                          className={`rounded p-1 transition-colors ${
+                            isQuick
+                              ? 'text-sky-400 hover:bg-sky-500/20'
+                              : 'text-slate-600 hover:bg-slate-800 hover:text-sky-300'
+                          }`}
+                        >
+                          <Zap className={`h-3 w-3 ${isQuick ? 'fill-current' : ''}`} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         )}

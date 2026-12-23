@@ -24,6 +24,8 @@ import {
   Store,
   Trash2,
   Upload,
+  Volume2,
+  VolumeX,
   Wand2,
   X,
 } from 'lucide-react';
@@ -40,6 +42,11 @@ import {
   recordRecentProject,
   writeAutosaveBundle,
 } from '@/engine/projectFile';
+import {
+  loadNotificationSettings,
+  playStudioSound,
+  saveNotificationSettings,
+} from '@/engine/soundEngine';
 import { NODE_LIST } from '@/nodes/registry';
 import { ALL_PRESETS, getDefaultPreset } from '@/presets';
 import { useStudioStore } from '@/store/useStudioStore';
@@ -98,6 +105,7 @@ export function App() {
   const wasMobileRef = useRef<boolean>(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
   const [studioMenuOpen, setStudioMenuOpen] = useState(false);
   const [clockNow, setClockNow] = useState(() => new Date());
+  const [soundEnabled, setSoundEnabled] = useState(() => loadNotificationSettings().soundEnabled);
   const projectOpenInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -141,12 +149,11 @@ export function App() {
     return () => disposeBridge();
   }, [loadPreset, nodes.length, refreshLocalEnvironment, setActiveDrawer, setViewLayout]);
 
-  // 30-second crash-safe autosave (localStorage + Desktop project folder backup when linked)
+  // Instant debounced persistence + immediate flush on app close so the canvas ALWAYS reopens exactly as closed
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const timer = window.setInterval(() => {
+    const flushNow = () => {
       const st = useStudioStore.getState();
-      if (st.nodes.length === 0) return;
       const bundle = buildProjectBundle({
         projectTitle: st.projectTitle,
         activePresetId: st.activePresetId,
@@ -155,13 +162,36 @@ export function App() {
         savedMemoryBanks: st.savedMemoryBanks,
       });
       writeAutosaveBundle(bundle);
-      if (st.projectRoot) {
+      if (st.projectRoot && st.nodes.length > 0) {
         void getPlatformAdapter()
           .writeTextFile(st.projectRoot, '.graphite-autosave.json', JSON.stringify(bundle, null, 2))
           .catch(() => {});
       }
-    }, 30000);
-    return () => window.clearInterval(timer);
+    };
+
+    let debounceTimer: number | null = null;
+    const unsub = useStudioStore.subscribe((state, prev) => {
+      if (
+        state.nodes !== prev.nodes ||
+        state.edges !== prev.edges ||
+        state.projectTitle !== prev.projectTitle ||
+        state.savedMemoryBanks !== prev.savedMemoryBanks
+      ) {
+        if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+        debounceTimer = window.setTimeout(flushNow, 650);
+      }
+    });
+
+    const intervalTimer = window.setInterval(flushNow, 30000);
+    window.addEventListener('beforeunload', flushNow);
+    window.addEventListener('pagehide', flushNow);
+    return () => {
+      unsub();
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      window.clearInterval(intervalTimer);
+      window.removeEventListener('beforeunload', flushNow);
+      window.removeEventListener('pagehide', flushNow);
+    };
   }, []);
 
   const handleSaveProjectFile = () => {
@@ -590,7 +620,23 @@ export function App() {
             {isRunning ? 'Running...' : 'Queue Graph'}
           </button>
 
-          {/* Far-Right Live Clock -> Click to pop open Full Functional Calendar */}
+          {/* Quick Sound Toggle + Far-Right Live Clock -> Click Clock for Full Functional Calendar */}
+          <button
+            type="button"
+            onClick={() => {
+              const curr = loadNotificationSettings();
+              const next = { ...curr, soundEnabled: !curr.soundEnabled };
+              saveNotificationSettings(next);
+              setSoundEnabled(next.soundEnabled);
+              if (next.soundEnabled) playStudioSound('chime', true);
+              showToast(next.soundEnabled ? 'Notification sounds enabled.' : 'Notification sounds muted.');
+            }}
+            title={soundEnabled ? 'Mute notification sounds' : 'Enable notification sounds'}
+            className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-300 hover:border-sky-500/50 hover:text-sky-200"
+          >
+            {soundEnabled ? <Volume2 className="h-3.5 w-3.5 text-sky-400" /> : <VolumeX className="h-3.5 w-3.5 text-slate-500" />}
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveModal(activeModal === 'calendar' ? null : 'calendar')}

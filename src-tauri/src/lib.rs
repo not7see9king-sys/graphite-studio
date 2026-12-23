@@ -37,6 +37,7 @@ pub fn run() {
             commands::local_bridges::open_external_url,
             commands::local_bridges::read_hermes_memory,
             commands::local_bridges::append_hermes_memory,
+            commands::local_bridges::list_system_fonts,
             commands::agent_bridge::sync_agent_bridge_state,
             commands::agent_bridge::resolve_agent_bridge_response,
         ])

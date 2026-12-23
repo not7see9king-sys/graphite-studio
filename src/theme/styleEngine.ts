@@ -1,5 +1,17 @@
 export type StudioFontFamily = 'sans' | 'serif' | 'mono' | 'humanist' | 'geometric';
-export type SurfaceFinish = 'matte' | 'metallic' | 'pastel-soft' | 'neon-glass' | 'paper-grain';
+export type SurfaceFinish =
+  | 'matte'
+  | 'machined-graphite'
+  | 'frosted-glass'
+  | 'obsidian-crystal'
+  | 'brushed-metal'
+  | 'walnut-wood'
+  | 'honed-stone'
+  | 'saddle-leather'
+  | 'metallic'
+  | 'pastel-soft'
+  | 'neon-glass'
+  | 'paper-grain';
 export type ButtonShape = 'rounded' | 'pill' | 'sharp' | 'outlined';
 export type WireIdlePattern = 'solid' | 'glow' | 'dashed' | 'dotted' | 'pulse';
 export type WireActivePattern = 'packets' | 'fast-dash' | 'pulse-surge' | 'laser';

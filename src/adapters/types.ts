@@ -35,6 +35,7 @@ export interface AIRequestPayload {
   temperature: number;
   effort?: ReasoningEffort;
   maxTokens?: number;
+  requestTimeoutSec?: number;
   apiKeyRef?: string;
 }
 
@@ -98,6 +99,7 @@ export interface PlatformAdapter {
   querySqliteReadonly(dbPath: string, sql: string): Promise<string>;
   openBrowserWindow(url: string, title?: string): Promise<void>;
   openExternalUrl(url: string): Promise<void>;
+  listSystemFonts(): Promise<string[]>;
 
   readHermesMemory(): Promise<{ userMd: string; memoryMd: string } | null>;
   appendHermesMemory(target: 'user' | 'memory', entry: string): Promise<boolean>;

@@ -38,7 +38,10 @@ export type NodeTypeId =
   | 'databaseQuery'
   | 'legalCrossRef'
   | 'stickyNote'
-  | 'calendarNode';
+  | 'calendarNode'
+  | 'workTracker'
+  | 'invoiceNode'
+  | 'messagingHub';
 
 export interface PortDef {
   id: string;
@@ -115,6 +118,7 @@ export interface GlobalEngineConfig {
   model: string;
   temperature: number;
   effort?: ReasoningEffort;
+  requestTimeoutSec?: number;
   apiKeyRef: string;
 }
 

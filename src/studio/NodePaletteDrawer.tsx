@@ -14,7 +14,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { getPlatformAdapter } from '@/adapters';
+import { getPlatformAdapter, pickStudioFile } from '@/adapters';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
 import type { NodeCategory, NodeTypeId } from '@/engine/types';
 import { NODE_LIST } from '@/nodes/registry';
@@ -238,7 +238,16 @@ export function NodePaletteDrawer() {
           <div className="space-y-2 border-b border-slate-800/80 p-3">
             <button
               type="button"
-              onClick={() => importFileRef.current?.click()}
+              onClick={() =>
+                void pickStudioFile(
+                  {
+                    title: 'Import Draft (.md, .docx, .txt, .pdf, .fountain)',
+                    extensions: ['md', 'markdown', 'docx', 'txt', 'pdf', 'fountain'],
+                  },
+                  importFileRef.current,
+                  (file) => void handleImportDraftFile(file)
+                )
+              }
               className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
             >
               <Upload className="h-3.5 w-3.5" />

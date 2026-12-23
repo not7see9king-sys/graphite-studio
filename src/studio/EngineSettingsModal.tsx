@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Cpu, ExternalLink, KeyRound, LogIn, RefreshCw, ShieldCheck, Terminal, Upload, X } from 'lucide-react';
-import { getPlatformAdapter } from '@/adapters';
+import { Bell, CheckCircle2, Clock, Cpu, ExternalLink, KeyRound, LogIn, RefreshCw, ShieldCheck, Terminal, Upload, Volume2, X } from 'lucide-react';
+import { getPlatformAdapter, pickStudioFile } from '@/adapters';
 import type { AIProviderId, ReasoningEffort } from '@/adapters/types';
 import { EFFORT_LEVELS, PROVIDER_DEFAULTS } from '@/engine/modelRouter';
+import {
+  loadNotificationSettings,
+  playStudioSound,
+  requestDesktopNotificationPermission,
+  saveNotificationSettings,
+} from '@/engine/soundEngine';
 import { useStudioStore } from '@/store/useStudioStore';
 
 const ALL_PROVIDER_KEYS = Object.keys(PROVIDER_DEFAULTS) as Array<Exclude<AIProviderId, 'offline'>>;
@@ -20,6 +26,8 @@ export function EngineSettingsModal() {
   const [model, setModel] = useState(engineConfig.model);
   const [temperature, setTemperature] = useState(engineConfig.temperature);
   const [effort, setEffort] = useState<ReasoningEffort>(engineConfig.effort ?? 'medium');
+  const [requestTimeoutSec, setRequestTimeoutSec] = useState<number>(engineConfig.requestTimeoutSec ?? 180);
+  const [notifSettings, setNotifSettings] = useState(() => loadNotificationSettings());
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [hasStoredKey, setHasStoredKey] = useState(false);
   const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
@@ -184,8 +192,10 @@ export function EngineSettingsModal() {
       model: model.trim(),
       temperature,
       effort,
+      requestTimeoutSec: Math.max(15, Math.min(1200, Number(requestTimeoutSec) || 180)),
       apiKeyRef: activeKeyRef,
     });
+    saveNotificationSettings(notifSettings);
     setActiveModal(null);
     showToast(
       provider === 'offline'
@@ -643,7 +653,13 @@ export function EngineSettingsModal() {
                 )}
                 <button
                   type="button"
-                  onClick={() => googleJsonRef.current?.click()}
+                  onClick={() =>
+                    void pickStudioFile(
+                      { title: 'Load Google client_secret.json', extensions: ['json'] },
+                      googleJsonRef.current,
+                      (file) => handleLoadGoogleClientJson(file)
+                    )
+                  }
                   className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-200 hover:bg-slate-800"
                 >
                   <Upload className="h-3 w-3" />
@@ -686,6 +702,79 @@ export function EngineSettingsModal() {
                 <LogIn className="h-3.5 w-3.5" />
                 {googleBusy ? 'Waiting for Google...' : 'Sign In with Google'}
               </button>
+            </div>
+          </div>
+
+          {/* Request Timeout & Studio Notification Sounds */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-100">
+                  <Clock className="h-3.5 w-3.5 text-sky-400" />
+                  Request Timeout ({requestTimeoutSec}s)
+                </span>
+                <span className="text-[10px] text-slate-400">15s - 900s</span>
+              </div>
+              <input
+                type="range"
+                min={30}
+                max={900}
+                step={15}
+                value={requestTimeoutSec}
+                onChange={(e) => setRequestTimeoutSec(Number(e.target.value))}
+                className="w-full accent-sky-400"
+              />
+              <p className="text-[11px] text-slate-400">
+                Raise to `300s-600s` for large local models (12B-35B) running long Surgical Rewrites or high-effort thinking.
+              </p>
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-100">
+                  <Bell className="h-3.5 w-3.5 text-amber-400" />
+                  Notifications &amp; Chimes
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveNotificationSettings(notifSettings);
+                    playStudioSound('complete', true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-medium text-sky-200 hover:bg-sky-500/25"
+                >
+                  <Volume2 className="h-3 w-3" />
+                  Test Sound
+                </button>
+              </div>
+              <label className="flex items-center gap-2 text-[11px] text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={notifSettings.soundEnabled}
+                  onChange={(e) => setNotifSettings((prev) => ({ ...prev, soundEnabled: e.target.checked }))}
+                  className="accent-sky-400"
+                />
+                Play acoustic chimes on pipeline complete &amp; alerts
+              </label>
+              <label className="flex items-center gap-2 text-[11px] text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={notifSettings.desktopNotifications}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    if (checked) {
+                      void requestDesktopNotificationPermission().then((granted) => {
+                        setNotifSettings((prev) => ({ ...prev, desktopNotifications: granted }));
+                        if (!granted) showToast('OS notification permission was not granted.');
+                      });
+                    } else {
+                      setNotifSettings((prev) => ({ ...prev, desktopNotifications: false }));
+                    }
+                  }}
+                  className="accent-sky-400"
+                />
+                Enable OS desktop notifications
+              </label>
             </div>
           </div>
 

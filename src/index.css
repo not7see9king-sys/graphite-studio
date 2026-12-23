@@ -260,6 +260,64 @@ html[data-theme="light"] {
   padding: 0 2px;
 }
 
+/* Architectural Node Material Finishes (Refined, Non-Tacky) */
+html[data-surface-finish="machined-graphite"] [data-node-id] {
+  background-image: linear-gradient(155deg, rgba(148, 163, 184, 0.08) 0%, rgba(15, 23, 42, 0.28) 55%, rgba(2, 6, 23, 0.45) 100%);
+  box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.16), 0 10px 28px -8px rgba(0, 0, 0, 0.65);
+}
+
+html[data-surface-finish="frosted-glass"] [data-node-id] {
+  background-color: color-mix(in srgb, var(--color-slate-900) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px -10px rgba(0, 0, 0, 0.45);
+}
+
+html[data-surface-finish="obsidian-crystal"] [data-node-id] {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(56, 189, 248, 0.04) 28%, rgba(15, 23, 42, 0.35) 60%, rgba(168, 85, 247, 0.05) 100%);
+  box-shadow: inset 0 1px 1px rgba(248, 250, 252, 0.22), inset 0 -1px 0 rgba(56, 189, 248, 0.12), 0 14px 34px -8px rgba(0, 0, 0, 0.72);
+}
+
+html[data-surface-finish="brushed-metal"] [data-node-id] {
+  background-image: repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, rgba(226, 232, 240, 0.08) 0%, transparent 45%, rgba(0, 0, 0, 0.18) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 24px -6px rgba(0, 0, 0, 0.55);
+}
+
+html[data-surface-finish="walnut-wood"] [data-node-id] {
+  background-image: repeating-linear-gradient(
+      172deg,
+      rgba(120, 74, 42, 0.07) 0px,
+      rgba(120, 74, 42, 0.07) 2px,
+      rgba(68, 41, 22, 0.04) 2px,
+      rgba(68, 41, 22, 0.04) 7px
+    ),
+    linear-gradient(180deg, rgba(146, 98, 58, 0.08) 0%, rgba(30, 18, 10, 0.18) 100%);
+  box-shadow: inset 0 1px 0 rgba(217, 179, 130, 0.14), 0 10px 26px -8px rgba(0, 0, 0, 0.55);
+}
+
+html[data-surface-finish="honed-stone"] [data-node-id] {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0),
+    linear-gradient(160deg, rgba(148, 163, 184, 0.05) 0%, rgba(15, 23, 42, 0.16) 100%);
+  background-size: 6px 6px, 100% 100%;
+  box-shadow: inset 0 1px 0 rgba(203, 213, 225, 0.1), 0 8px 22px -6px rgba(0, 0, 0, 0.5);
+}
+
+html[data-surface-finish="saddle-leather"] [data-node-id] {
+  background-image: radial-gradient(rgba(245, 208, 169, 0.03) 0.75px, transparent 0.75px),
+    linear-gradient(180deg, rgba(120, 68, 36, 0.09) 0%, rgba(28, 15, 8, 0.22) 100%);
+  background-size: 5px 5px, 100% 100%;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--color-slate-900) 80%, transparent),
+    inset 0 0 0 4px rgba(217, 160, 102, 0.18),
+    0 12px 28px -8px rgba(0, 0, 0, 0.6);
+}
+
 .xray-long {
   border-bottom: 2px dashed #38bdf8;
   background: rgba(56, 189, 248, 0.1);

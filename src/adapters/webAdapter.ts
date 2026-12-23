@@ -146,6 +146,43 @@ export class WebAdapter implements PlatformAdapter {
     }
   }
 
+  async listSystemFonts(): Promise<string[]> {
+    try {
+      const q = (window as unknown as { queryLocalFonts?: () => Promise<Array<{ family: string }>> }).queryLocalFonts;
+      if (typeof q === 'function') {
+        const list = await q();
+        return Array.from(new Set(list.map((f) => f.family))).sort();
+      }
+    } catch {
+      // Fallback when browser blocks or lacks Local Font Access API
+    }
+    return [
+      'Inter',
+      'Georgia',
+      'Garamond',
+      'Palatino Linotype',
+      'Cambria',
+      'Book Antiqua',
+      'Times New Roman',
+      'Helvetica Neue',
+      'Avenir Next',
+      'Segoe UI',
+      'Noto Sans',
+      'Noto Serif',
+      'Liberation Sans',
+      'Liberation Serif',
+      'DejaVu Sans',
+      'DejaVu Serif',
+      'JetBrains Mono',
+      'Fira Code',
+      'IBM Plex Sans',
+      'IBM Plex Serif',
+      'Merriweather',
+      'Lora',
+      'Courier New',
+    ];
+  }
+
   async readHermesMemory(): Promise<{ userMd: string; memoryMd: string } | null> {
     return null;
   }

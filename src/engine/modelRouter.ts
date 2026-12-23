@@ -12,6 +12,7 @@ export function resolveModelConfig(
       model: override.model,
       temperature: override.temperature,
       effort: override.effort ?? globalConfig.effort ?? 'medium',
+      requestTimeoutSec: globalConfig.requestTimeoutSec ?? 180,
       apiKeyRef: override.apiKeyRef ?? PROVIDER_DEFAULTS[override.provider].apiKeyRef,
     };
   }
@@ -24,6 +25,7 @@ export function resolveModelConfig(
     model: globalConfig.model,
     temperature: globalConfig.temperature,
     effort: globalConfig.effort ?? 'medium',
+    requestTimeoutSec: globalConfig.requestTimeoutSec ?? 180,
     apiKeyRef: globalConfig.apiKeyRef || PROVIDER_DEFAULTS[globalConfig.provider].apiKeyRef,
   };
 }

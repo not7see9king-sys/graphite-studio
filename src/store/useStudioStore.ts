@@ -54,6 +54,7 @@ import {
   MARKETPLACE_CATALOG,
   saveInstalledPackageIds,
 } from '@/engine/pluginRegistry';
+import { playStudioSound, sendDesktopNotification } from '@/engine/soundEngine';
 import {
   applyStyleToDocument,
   BUILT_IN_STYLES,
@@ -328,6 +329,7 @@ export const useStudioStore = create<StudioState>()(
       model: 'qwen4',
       temperature: 0.7,
       effort: 'medium',
+      requestTimeoutSec: 180,
       apiKeyRef: '',
     },
     localEnv: null,
@@ -1251,13 +1253,18 @@ export const useStudioStore = create<StudioState>()(
           },
         });
         await get().autoAbsorbMemoryBanks();
-        get().showToast(
+        const doneMsg =
           get().engineConfig.provider === 'offline'
             ? 'Pipeline finished in Zero-AI Offline Mode.'
-            : 'Pipeline execution complete.'
-        );
+            : 'Pipeline execution complete.';
+        get().showToast(doneMsg);
+        playStudioSound('complete');
+        sendDesktopNotification('Graphite Studio', doneMsg);
       } catch (err) {
-        get().showToast(err instanceof Error ? err.message : 'Pipeline error');
+        const errMsg = err instanceof Error ? err.message : 'Pipeline error';
+        get().showToast(errMsg);
+        playStudioSound('alert');
+        sendDesktopNotification('Graphite Studio Alert', errMsg);
       } finally {
         set((s) => { s.isRunning = false; });
       }

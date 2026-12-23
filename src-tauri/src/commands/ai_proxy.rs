@@ -18,6 +18,7 @@ pub struct AIProxyPayload {
     pub temperature: f64,
     pub effort: Option<String>,
     pub max_tokens: Option<u32>,
+    pub timeout_sec: Option<u64>,
     pub api_key_ref: Option<String>,
 }
 
@@ -310,7 +311,11 @@ pub async fn stream_ai_completion(
         return Ok(full_text);
     }
 
-    let client = reqwest::Client::new();
+    let timeout_secs = payload.timeout_sec.unwrap_or(180).clamp(15, 1200);
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(timeout_secs))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
     let effort = payload.effort.as_deref().unwrap_or("medium");
     let mut full_text = String::new();
 
