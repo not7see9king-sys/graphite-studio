@@ -189,7 +189,7 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
       model: preferredModel,
       apiKeyRef: spec.apiKeyRef,
     });
-    if (prov === 'nous-portal' || prov === 'openrouter') {
+    if (prov === 'magnitude' || prov === 'nous-portal' || prov === 'openrouter') {
       void getPlatformAdapter()
         .listProviderModels(prov, spec.baseUrl)
         .then((models) => {
@@ -451,7 +451,7 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
                 <div className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] text-emerald-300">
                   Offline Guided Skill
                 </div>
-              ) : activeProvider === 'nous-portal' || activeProvider === 'ollama' ? (
+              ) : activeProvider === 'nous-portal' || activeProvider === 'ollama' || activeProvider === 'magnitude' ? (
                 <select
                   value={activeModel}
                   onChange={(e) => patchOverride({ enabled: true, model: e.target.value })}

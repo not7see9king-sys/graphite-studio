@@ -601,7 +601,7 @@ pub async fn list_provider_models(
 
     if matches!(
         provider.as_str(),
-        "openai-compatible" | "openai" | "openrouter" | "huggingface"
+        "magnitude" | "openai-compatible" | "openai" | "openrouter" | "huggingface"
     ) {
         let url = format!("{}/models", base_url.trim_end_matches('/'));
         let mut req = client.get(&url);

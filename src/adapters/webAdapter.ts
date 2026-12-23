@@ -57,7 +57,12 @@ export class WebAdapter implements PlatformAdapter {
         const data = (await res.json()) as { models?: Array<{ name?: string }> };
         return (data.models ?? []).map((m) => m.name).filter((n): n is string => Boolean(n));
       }
-      if (provider === 'openai-compatible' || provider === 'nous-portal' || provider === 'openrouter') {
+      if (
+        provider === 'magnitude' ||
+        provider === 'openai-compatible' ||
+        provider === 'nous-portal' ||
+        provider === 'openrouter'
+      ) {
         const res = await fetch(`${baseUrl.replace(/\/$/, '')}/models`);
         if (!res.ok) return [];
         const data = (await res.json()) as { data?: Array<{ id?: string }> };

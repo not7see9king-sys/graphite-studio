@@ -3,6 +3,7 @@ export type RuntimeTarget = 'desktop' | 'web';
 export type AIProviderId =
   | 'offline'
   | 'ollama'
+  | 'magnitude'
   | 'nous-portal'
   | 'openai'
   | 'anthropic'

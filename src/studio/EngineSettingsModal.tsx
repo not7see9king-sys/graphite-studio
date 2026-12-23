@@ -475,6 +475,7 @@ export function EngineSettingsModal() {
                   <div className="mb-1 flex items-center justify-between">
                     <label className="text-xs font-medium text-slate-300">Model ID</label>
                     {(provider === 'ollama' ||
+                      provider === 'magnitude' ||
                       provider === 'nous-portal' ||
                       provider === 'openrouter' ||
                       provider === 'openai-compatible') && (
