@@ -701,7 +701,11 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
 
   // --- MODE A: LIVE LLM (Ollama Qwen4, ChatGPT, Claude, Gemini, GitHub, Hermes CLI, etc.) ---
   if (modelCfg) {
-    const memoryBlock = formatMemoriesForPrompt(memories, hermesUserMd);
+    const activeContextHint = [
+      userMessage,
+      ...connected.map((n) => `${n.data.title} ${String(n.data.fields.title || '')}`),
+    ].join(' ');
+    const memoryBlock = formatMemoriesForPrompt(memories, hermesUserMd, activeContextHint);
     const ragTraces: string[] = [];
     const connectedBlock = formatConnectedNodesForPrompt(connected, userMessage, ragTraces);
     for (const rt of ragTraces) {
@@ -837,10 +841,13 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
         }
       }
       if (learnMemory && Array.isArray(plan.remember)) {
+        const portableCats = new Set(['style', 'preference', 'anti-slop', 'workflow', 'genre']);
         for (const mem of plan.remember) {
-          if (mem.fact && mem.fact.trim()) {
+          const cat = String(mem.category || 'preference').toLowerCase();
+          // Keep project/plot/character/world facts out of global User Memory (they belong in the per-project Memory Bank node)
+          if (mem.fact && mem.fact.trim() && portableCats.has(cat)) {
             learnedMemories.push({
-              category: mem.category || 'preference',
+              category: cat as MemoryCategory,
               fact: mem.fact.trim(),
             });
           }

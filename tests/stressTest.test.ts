@@ -12,6 +12,7 @@ import {
   normalizeStudioProseOutput,
   retrieveRelevantContext,
 } from '@/engine/studioHarness';
+import { formatMemoriesForPrompt, type UserMemoryEntry } from '@/engine/userMemory';
 import { scanPluginPackageForThreats, renderSandboxedTemplate, type DeclarativeCustomNodeSpec } from '@/engine/pluginSandbox';
 import { buildProjectBundle, parseProjectBundle } from '@/engine/projectFile';
 import { buildXlsxBytes, extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
@@ -372,5 +373,40 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     expect(enforced.initialScore).toBeGreaterThan(25);
     expect(enforced.finalScore).toBeLessThan(enforced.initialScore);
     expect(enforced.prose).toBe(cleanDraft);
+  });
+
+  it('prevents cross-project memory bleed by filtering unrelated D&D/plot memories from historical manuscript reviews', () => {
+    const polluted: UserMemoryEntry[] = [
+      {
+        id: 'm1',
+        category: 'style',
+        fact: 'Prefers terse, tactile prose in D&D descriptions. Starts scenes with concrete artifacts (water drop, gas flame).',
+        source: 'auto-learned',
+        createdAt: '2026-12-22T00:00:00Z',
+      },
+      {
+        id: 'm2',
+        category: 'project',
+        fact: 'Session focus: The Blood-Stained Ledger - Urban Heist/Political Mystery.',
+        source: 'auto-learned',
+        createdAt: '2026-12-22T00:00:00Z',
+      },
+      {
+        id: 'm3',
+        category: 'anti-slop',
+        fact: 'Dislikes generic corporate AI transitions and empty abstractions.',
+        source: 'auto-learned',
+        createdAt: '2026-12-22T00:00:00Z',
+      },
+    ];
+
+    const promptBlock = formatMemoriesForPrompt(
+      polluted,
+      null,
+      'Review Chapter 1 of BEFORE THE KISS Vol I Historical Fairy Tales Manuscript'
+    );
+    expect(promptBlock).not.toContain('water drop');
+    expect(promptBlock).not.toContain('Blood-Stained Ledger');
+    expect(promptBlock).toContain('Dislikes generic corporate AI transitions');
   });
 });
