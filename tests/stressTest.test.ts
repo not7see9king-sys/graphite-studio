@@ -7,6 +7,11 @@ import { routeAllEdges, type EdgeEndpointSpec, type NodeRect } from '@/engine/ed
 import { detectNodeOverlaps, layoutNodesNoOverlap } from '@/engine/layoutGraph';
 import { inspectLicenseKey } from '@/engine/licenseVerifier';
 import { compressIntoMemoryBank } from '@/engine/memoryBank';
+import {
+  enforceProseQualityFloor,
+  normalizeStudioProseOutput,
+  retrieveRelevantContext,
+} from '@/engine/studioHarness';
 import { scanPluginPackageForThreats, renderSandboxedTemplate, type DeclarativeCustomNodeSpec } from '@/engine/pluginSandbox';
 import { buildProjectBundle, parseProjectBundle } from '@/engine/projectFile';
 import { buildXlsxBytes, extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
@@ -308,5 +313,64 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     expect(mem.rollingSummary).not.toContain('🎉🥳🎉🥳🎉🥳');
     expect(mem.rollingSummary).not.toContain('and and and and');
     expect(mem.lockedFacts).toContain('Chapter 2 happens at midnight');
+  });
+
+  it('retrieves relevant passages via BM25 on 60K-word manuscripts and enforces model-agnostic prose quality floor', async () => {
+    const filler = 'Stone arches lined the harbour quay while tide bells rang every quarter hour. '.repeat(450);
+    const chapters = Array.from({ length: 10 }, (_, idx) => {
+      const num = idx + 1;
+      const needle =
+        num === 8
+          ? 'Inside the locked cellar, Vera hid the silver astrolabe beside the customs manifest.'
+          : '';
+      return `# Chapter ${num}: Section ${num}\n\n${filler}\n\n${needle}`;
+    }).join('\n\n');
+
+    const rag = retrieveRelevantContext(chapters, 'Where did Vera hide the silver astrolabe?', {
+      maxChars: 5000,
+      maxChunks: 3,
+    });
+    expect(rag.totalWords).toBeGreaterThan(50000);
+    expect(rag.summaryText.length).toBeLessThan(7000);
+    expect(rag.summaryText).toContain('silver astrolabe');
+    expect(rag.selectedChunks.some((c) => c.heading.includes('Chapter 8'))).toBe(true);
+
+    // Output normalizer strips preamble, code fences, sign-off, CJK leaks, and repetition loops
+    const dirty = '```markdown\nSure! Here is your draft:\n\nRain hammered the iron roof 测试 and and and and and and and.\n\nLet me know if you want changes!\n```';
+    const clean = normalizeStudioProseOutput(dirty);
+    expect(clean).toBe('Rain hammered the iron roof and.');
+
+    // Quality floor triggers 1 surgical repair pass when initial slop score > 25 and keeps cleaner prose
+    const sloppyDraft =
+      "It wasn't just rain; it was a symphony of unspoken truth. A chill ran down her spine as she felt the weight of the silence and couldn't help but delve into the tapestry of haunting shadows. She let out a breath she didn't know she was holding as the palpable dread resonated.";
+    const cleanDraft =
+      'Cold rain hammered the corrugated roof while Vera unlatched the iron crate. Rust flaked onto her knuckles. She lifted the salt-warped ledger under the bare work lamp and checked the dock manifest against the customs stamp. Three container numbers were missing.';
+
+    let repairCalled = false;
+    const mockAdapter = {
+      ...getPlatformAdapter(),
+      streamCompletion: async () => {
+        repairCalled = true;
+        return cleanDraft;
+      },
+    };
+
+    const enforced = await enforceProseQualityFloor({
+      prose: sloppyDraft,
+      threshold: 25,
+      modelCfg: {
+        provider: 'ollama',
+        baseUrl: 'http://127.0.0.1:11434',
+        model: 'granite4.2-abliterated:8b-q5',
+        temperature: 0.6,
+      },
+      adapter: mockAdapter,
+    });
+
+    expect(repairCalled).toBe(true);
+    expect(enforced.repaired).toBe(true);
+    expect(enforced.initialScore).toBeGreaterThan(25);
+    expect(enforced.finalScore).toBeLessThan(enforced.initialScore);
+    expect(enforced.prose).toBe(cleanDraft);
   });
 });

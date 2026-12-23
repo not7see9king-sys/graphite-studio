@@ -4,6 +4,7 @@ import { NODE_REGISTRY } from '@/nodes/registry';
 import { detectSkillForMessage } from './builtInSkills';
 import { findNonOverlappingPosition } from './layoutGraph';
 import { isPortCompatible } from './portRules';
+import { normalizeStudioProseOutput, retrieveRelevantContext } from './studioHarness';
 import type { ChatTurnMessage, ChoiceGroup, NodeTypeId, PortType, StudioEdge, StudioNode } from './types';
 import { extractLearnedPreferences, formatMemoriesForPrompt, type MemoryCategory, type UserMemoryEntry } from './userMemory';
 
@@ -69,64 +70,11 @@ function sanitizeRepetitionGarbage(text: string): string {
     .trim();
 }
 
-function summarizeLargeDocumentForPrompt(raw: string, userMessage: string, maxExcerptChars = 3400): string {
-  const words = raw.split(/\s+/).filter(Boolean).length;
-  const headingRegex = /^#{1,3}\s+(.+)$/gm;
-  const headings: Array<{ title: string; index: number }> = [];
-  let m: RegExpExecArray | null;
-  while ((m = headingRegex.exec(raw)) !== null) {
-    headings.push({ title: m[1].trim(), index: m.index });
-  }
-
-  const toc =
-    headings.length > 0
-      ? headings
-          .slice(0, 24)
-          .map((h, i) => {
-            const nextIdx = headings[i + 1]?.index ?? raw.length;
-            const secWords = raw.slice(h.index, nextIdx).split(/\s+/).filter(Boolean).length;
-            return `  ${i + 1}. ${h.title} (~${secWords}w)`;
-          })
-          .join('\n')
-      : '  (No markdown headings found)';
-
-  // Check if user requested a specific chapter/section by number or title keyword
-  let excerptLabel = 'OPENING EXCERPT';
-  let excerpt = raw.slice(0, maxExcerptChars);
-  const chapNumMatch = userMessage.match(/\b(?:chapter|ch\.?|part|section)\s+(\d{1,2})\b/i);
-  if (chapNumMatch && headings.length > 0) {
-    const targetNum = parseInt(chapNumMatch[1], 10);
-    const matched =
-      headings.find((h) => new RegExp(`\\b(?:chapter|ch\\.?|part)?\\s*0?${targetNum}\\b`, 'i').test(h.title)) ??
-      headings[targetNum - 1];
-    if (matched) {
-      const idx = headings.indexOf(matched);
-      const end = headings[idx + 1]?.index ?? raw.length;
-      excerptLabel = `REQUESTED SECTION (${matched.title})`;
-      excerpt = raw.slice(matched.index, Math.min(end, matched.index + maxExcerptChars + 800));
-    }
-  } else if (headings.length > 0) {
-    const lowerMsg = userMessage.toLowerCase();
-    const matchedByTitle = headings.find((h) => {
-      const clean = h.title.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
-      return clean.length >= 5 && lowerMsg.includes(clean);
-    });
-    if (matchedByTitle) {
-      const idx = headings.indexOf(matchedByTitle);
-      const end = headings[idx + 1]?.index ?? raw.length;
-      excerptLabel = `REQUESTED SECTION (${matchedByTitle.title})`;
-      excerpt = raw.slice(matchedByTitle.index, Math.min(end, matchedByTitle.index + maxExcerptChars + 800));
-    }
-  }
-
-  return [
-    `[LARGE DOCUMENT: ${words} words / ${raw.length} chars - summarised to protect model context window]`,
-    `TABLE OF CONTENTS:\n${toc}`,
-    `${excerptLabel}:\n${excerpt.trim()}${excerpt.length < raw.length ? '\n... [truncated - ask for any specific chapter by number or title]' : ''}`,
-  ].join('\n');
-}
-
-export function formatConnectedNodesForPrompt(connected: StudioNode[], userMessage: string): string {
+export function formatConnectedNodesForPrompt(
+  connected: StudioNode[],
+  userMessage: string,
+  ragTracesOut?: string[]
+): string {
   if (connected.length === 0) return '(No nodes connected to this chat window yet.)';
   const parts: string[] = [];
   let budgetRemaining = 9500;
@@ -135,7 +83,12 @@ export function formatConnectedNodesForPrompt(connected: StudioNode[], userMessa
     const compactFields: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(n.data.fields ?? {})) {
       if (typeof v === 'string' && v.length > 2200) {
-        compactFields[k] = summarizeLargeDocumentForPrompt(v, userMessage, Math.min(3400, Math.max(1200, budgetRemaining - 1200)));
+        const retrieved = retrieveRelevantContext(v, userMessage, {
+          maxChars: Math.min(4400, Math.max(1600, budgetRemaining - 1200)),
+          maxChunks: 3,
+        });
+        compactFields[k] = retrieved.summaryText;
+        ragTracesOut?.push(`${n.data.title}: ${retrieved.traceLine}`);
       } else if (typeof v === 'string' && v.length > 0) {
         compactFields[k] = sanitizeRepetitionGarbage(v);
       } else if (v !== '' && v !== undefined) {
@@ -146,7 +99,7 @@ export function formatConnectedNodesForPrompt(connected: StudioNode[], userMessa
     if (line.length > budgetRemaining && parts.length > 0) {
       parts.push(`- id="${n.id}" (${n.data.nodeType}) "${n.data.title}": [omitted due to context budget]`);
     } else {
-      parts.push(line.slice(0, Math.max(800, budgetRemaining)));
+      parts.push(line.slice(0, Math.max(900, budgetRemaining)));
       budgetRemaining = Math.max(0, budgetRemaining - line.length);
     }
   }
@@ -749,7 +702,11 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
   // --- MODE A: LIVE LLM (Ollama Qwen4, ChatGPT, Claude, Gemini, GitHub, Hermes CLI, etc.) ---
   if (modelCfg) {
     const memoryBlock = formatMemoriesForPrompt(memories, hermesUserMd);
-    const connectedBlock = formatConnectedNodesForPrompt(connected, userMessage);
+    const ragTraces: string[] = [];
+    const connectedBlock = formatConnectedNodesForPrompt(connected, userMessage, ragTraces);
+    for (const rt of ragTraces) {
+      pushActivity(rt);
+    }
 
     const validTypes = Object.keys(NODE_REGISTRY)
       .filter((k) => k !== 'chatArchitect')
@@ -948,7 +905,7 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
         bodyParagraphs.shift();
       }
 
-      const extractedDraft = bodyParagraphs.join('\n\n').trim();
+      const extractedDraft = normalizeStudioProseOutput(bodyParagraphs.join('\n\n'));
       const draftWords = extractedDraft.split(/\s+/).filter(Boolean).length;
       if (draftWords >= 70) {
         const existingMs =

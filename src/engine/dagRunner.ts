@@ -2,6 +2,7 @@ import type { PlatformAdapter } from '@/adapters/types';
 import { buildLockPromptRule, extractHumanLocks, rehydrateHumanLocks } from './lockGuard';
 import { resolveModelConfig } from './modelRouter';
 import { runSlopGate } from './slopGate';
+import { enforceProseQualityFloor, retrieveRelevantContext } from './studioHarness';
 import type {
   GlobalEngineConfig,
   GraphNodeData,
@@ -453,8 +454,13 @@ async function executeSingleNode(ctx: {
       negative ? `\nBANNED TERMS & TROPES (STRICTLY FORBIDDEN):\n${negative}` : '',
     ].filter(Boolean).join('\n');
 
+    const boundedCanon =
+      canon.length > 9000
+        ? retrieveRelevantContext(canon, `${beats}\n${String(f.instruction || '')}`, { maxChars: 6500, maxChunks: 4 }).summaryText
+        : canon;
+
     const userPrompt = [
-      canon ? `AUTHORITATIVE CANON & CONTEXT:\n${canon}` : '',
+      boundedCanon ? `AUTHORITATIVE CANON & CONTEXT:\n${boundedCanon}` : '',
       beats ? `SCENE / DOCUMENT BEATS:\n${beats}` : '',
       f.instruction ? `EXTRA INSTRUCTION:\n${f.instruction}` : '',
       `Target length: ~${f.targetWords || 500} words. Output ONLY the finished draft with zero meta-commentary.`,
@@ -474,7 +480,30 @@ async function executeSingleNode(ctx: {
     if (!text.trim()) {
       throw new Error(`Model ${modelCfg.model} returned empty output. Lower Effort to Low/Medium or check Ollama.`);
     }
-    return { primary: text, metrics: { words: countWords(text), model: modelCfg.model } };
+
+    // Model-agnostic Studio Harness: normalize formatting + auto-repair if Zero-AI Slop Gate > 25
+    const customBlacklist = negative
+      ? negative.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean)
+      : undefined;
+    const enforced = await enforceProseQualityFloor({
+      prose: text,
+      threshold: 25,
+      customBlacklist,
+      voiceTarget: upstreamVoiceMetrics,
+      modelCfg,
+      adapter,
+      onStream,
+      signal,
+    });
+    return {
+      primary: enforced.prose,
+      metrics: {
+        words: countWords(enforced.prose),
+        model: modelCfg.model,
+        slopScore: enforced.finalScore,
+        harnessRepaired: enforced.repaired ? 'yes' : 'no',
+      },
+    };
   }
 
   if (type === 'hostileAuditor') {
@@ -498,7 +527,12 @@ async function executeSingleNode(ctx: {
     const localTelemetry = runSlopGate(prose, { threshold: 25, voiceTarget: upstreamVoiceMetrics });
     const boundedProse =
       prose.length > 14000
-        ? `[FULL MANUSCRIPT TELEMETRY: ${countWords(prose)} words | Zero-AI Slop Score: ${localTelemetry.score}/100 | Violations: ${localTelemetry.violations.length} | Clichés penalty: ${localTelemetry.breakdown.cliche} | Filter/hedge penalty: ${localTelemetry.breakdown.filterHedge}]\n\n[AUDITING OPENING EXCERPT (~10,000 chars) TO FIT LOCAL MODEL CONTEXT SAFELY]\n${prose.slice(0, 10000)}`
+        ? `[FULL MANUSCRIPT TELEMETRY: ${countWords(prose)} words | Zero-AI Slop Score: ${localTelemetry.score}/100 | Violations: ${localTelemetry.violations.length} | Clichés penalty: ${localTelemetry.breakdown.cliche} | Filter/hedge penalty: ${localTelemetry.breakdown.filterHedge}]\n\n${
+            retrieveRelevantContext(prose, String(f.focus || 'voice discipline pacing opening chapter'), {
+              maxChars: 9000,
+              maxChunks: 4,
+            }).summaryText
+          }`
         : prose;
 
     const userPrompt = [
