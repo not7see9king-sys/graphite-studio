@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { getPlatformAdapter } from '@/adapters';
+import { analyzeCraftDiagnostics, normalizeManuscriptText } from '@/engine/craftDiagnostics';
 import { computeWordDiff } from '@/engine/diffEngine';
 import { buildDocxBytes, buildPrintableHtml } from '@/engine/docxExporter';
 import { exportFountain, exportMarkdown, exportPlainText } from '@/engine/exporters';
@@ -238,7 +239,8 @@ export function ZenEditorModal() {
   }, []);
 
   const report = useMemo(() => runSlopGate(text, { threshold: 25 }), [text]);
-  const words = useMemo(() => countWords(text), [text]);
+  const diagnostics = useMemo(() => analyzeCraftDiagnostics(text), [text]);
+  const words = diagnostics.words;
   const sprintDelta = Math.max(0, words - sprintStartWords);
 
   const docTitle = String(targetNode?.data.fields.title || projectTitle || 'Untitled');
@@ -369,8 +371,14 @@ export function ZenEditorModal() {
             <h2 className="text-sm font-semibold text-slate-100">
               Zen Focus Editor - {targetNode?.data.title ?? 'Manuscript'}
             </h2>
-            <div className="flex items-center gap-3 text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
               <span>{words} words</span>
+              <span>Grade {diagnostics.fleschKincaidGrade}</span>
+              <span>Passive: {diagnostics.passiveHits}</span>
+              <span>Dialogue: {diagnostics.dialoguePct}%</span>
+              <span>
+                Read ~{diagnostics.silentReadMins}m (Audio ~{diagnostics.audiobookMins}m)
+              </span>
               <span className={`font-semibold ${report.passed ? 'text-emerald-400' : 'text-orange-400'}`}>
                 Craft X-Ray Slop Score: {report.score}/100 ({report.violations.length} flags)
               </span>
@@ -556,10 +564,49 @@ export function ZenEditorModal() {
             </button>
           ))}
           {polishBusy && <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />}
+          <span className="mx-1 h-3.5 w-px bg-slate-800" />
+          <button
+            type="button"
+            onClick={() => {
+              const res = normalizeManuscriptText(text, { replaceEmDashes: false });
+              if (res.changes === 0) {
+                showToast('Formatting is already clean (Zero-AI normaliser).');
+                return;
+              }
+              persistText(res.text);
+              showToast(`Cleaned spacing & quote formatting (${res.changes} pass${res.changes === 1 ? '' : 'es'}, [[LOCK]] spans preserved).`);
+            }}
+            className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-200 hover:bg-emerald-500/20"
+            title="Zero-AI normaliser: clean double spaces, smart quotes, and blank lines without touching [[LOCK]] spans"
+          >
+            Clean Format
+          </button>
+          {diagnostics.emDashCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = normalizeManuscriptText(text, { replaceEmDashes: true });
+                persistText(res.text);
+                showToast(`Replaced ${diagnostics.emDashCount} em dash(es) with plain hyphens ([[LOCK]] spans preserved).`);
+              }}
+              className="rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-200 hover:bg-amber-500/20"
+            >
+              Em-Dash -&gt; Hyphen ({diagnostics.emDashCount})
+            </button>
+          )}
         </div>
-        <span className="text-[10px] text-slate-500">
-          Highlight text in the editor, then choose a surgical pass (never alters the rest of the page)
-        </span>
+        <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
+          {diagnostics.topRepeatedWords.length > 0 ? (
+            <span>
+              Crutch repeats:{' '}
+              {diagnostics.topRepeatedWords.map((r) => `${r.word} (${r.count}x)`).join(' · ')}
+            </span>
+          ) : (
+            <span className="text-slate-500">
+              Highlight text for surgical polish (never alters the rest of the page)
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Inline Polish Diff Review Banner */}

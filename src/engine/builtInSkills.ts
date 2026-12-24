@@ -177,6 +177,97 @@ export const BUILT_IN_SKILLS: BuiltInSkill[] = [
       },
     ],
   },
+  {
+    id: 'legal-discovery',
+    name: 'Legal & Discovery Analyst',
+    shortLabel: 'Legal / Discovery',
+    triggerKeywords: ['legal', 'contract', 'deposition', 'affidavit', 'exhibit', 'brief', 'discovery', 'litigation', 'statute', 'billable', 'clause', 'contradiction'],
+    recommendedNodes: ['researchFileLock', 'legalCrossRef', 'workTracker', 'invoiceNode', 'manuscriptStudio'],
+    systemDirective:
+      'Operate as a disciplined legal analyst. Anchor every claim to exhibit numbers, dates, and exact figures. Flag timeline or clause contradictions immediately, keep billing notes tight, and never invent case citations.',
+    workflowStages: [
+      {
+        stage: 'Primary Filing & Exhibit Lock',
+        nodeType: 'researchFileLock',
+        question: 'Which primary filing, contract, or deposition transcript is the baseline exhibit?',
+        nextPrompt: 'Wire a Legal / Financial Cross-Ref Auditor to surface conflicting dates and figures',
+      },
+      {
+        stage: 'Cross-Reference & Contradiction Matrix',
+        nodeType: 'legalCrossRef',
+        question: 'What opposing exhibits or billing records should be cross-checked against the baseline?',
+        nextPrompt: 'Attach a Work & Billable Timer and Invoice Generator for client docket export',
+      },
+    ],
+  },
+  {
+    id: 'academic-research',
+    name: 'Academic & Thesis Researcher',
+    shortLabel: 'Academic Research',
+    triggerKeywords: ['thesis', 'dissertation', 'literature review', 'citation', 'peer review', 'methodology', 'journal', 'abstract', 'bibliography', 'research paper'],
+    recommendedNodes: ['researchFileLock', 'webBrowser', 'beatSheet', 'voiceRules', 'slopGate', 'manuscriptStudio'],
+    systemDirective:
+      'Maintain rigorous academic precision: separate primary evidence from interpretation, state methodology limitations plainly, keep every claim grounded in locked sources, and strip vague journalistic hype.',
+    workflowStages: [
+      {
+        stage: 'Source & Citation Lock',
+        nodeType: 'researchFileLock',
+        question: 'What core research question and verified primary sources define your literature scope?',
+        nextPrompt: 'Build a structured Methods & Argument Beat Sheet wired to the Zero-AI Slop Gate',
+      },
+    ],
+  },
+  {
+    id: 'screenplay-director',
+    name: 'Screenplay & Film Director',
+    shortLabel: 'Screenplay / Film',
+    triggerKeywords: ['screenplay', 'script', 'fountain', 'scene heading', 'int.', 'ext.', 'act two', 'dialogue', 'pilot', 'feature film', 'short film'],
+    recommendedNodes: ['deepCharacter', 'beatSheet', 'voiceRules', 'aiSynthesizer', 'slopGate', 'manuscriptStudio'],
+    systemDirective:
+      'Write strictly playable visual action in present tense (no unfilmable internal monologues). Keep action blocks to 3 lines max, give every character a distinct spoken rhythm, and format cleanly for Fountain export.',
+    workflowStages: [
+      {
+        stage: 'Visual Beat & Subtext',
+        nodeType: 'beatSheet',
+        question: 'Where does the scene enter late, what physical action starts on frame one, and what is the unspoken conflict?',
+        nextPrompt: 'Lock character dialogue cadence and draft in Fountain-ready format',
+      },
+    ],
+  },
+  {
+    id: 'copywriting-strategist',
+    name: 'Copywriting & Launch Strategist',
+    shortLabel: 'Copywriting / Launch',
+    triggerKeywords: ['copywriting', 'landing page', 'sales page', 'product launch', 'pitch deck', 'headline', 'marketing', 'campaign copy', 'press release'],
+    recommendedNodes: ['voiceDna', 'antiSlopBlacklist', 'beatSheet', 'aiSynthesizer', 'slopGate', 'manuscriptStudio'],
+    systemDirective:
+      'Write high-trust, concrete product copy. Lead with real buyer friction and measurable proof, ban hype clichés ("game-changer", "revolutionary", "elevate"), and end with one clear call to action.',
+    workflowStages: [
+      {
+        stage: 'Proof & Anti-Hype Guardrails',
+        nodeType: 'antiSlopBlacklist',
+        question: 'Who is the skeptical buyer, what specific pain costs them time today, and what verifiable proof do you have?',
+        nextPrompt: 'Wire Voice DNA and Beat Sheet to draft a hype-free launch page',
+      },
+    ],
+  },
+  {
+    id: 'memoir-biographer',
+    name: 'Memoir & Narrative Biographer',
+    shortLabel: 'Memoir / Biography',
+    triggerKeywords: ['memoir', 'biography', 'autobiography', 'oral history', 'family history', 'personal essay', 'life story', 'archive'],
+    recommendedNodes: ['researchFileLock', 'timelineState', 'deepCharacter', 'voiceDna', 'memoryBank', 'manuscriptStudio'],
+    systemDirective:
+      'Preserve authentic human voice and verified dates. Anchor memories in tactile objects, places, and exact dialogue fragments without melodramatic hindsight lecturing.',
+    workflowStages: [
+      {
+        stage: 'Chronology & Memory Anchors',
+        nodeType: 'timelineState',
+        question: 'What exact year, room, or physical object anchors this memory before we reconstruct the scene?',
+        nextPrompt: 'Lock your natural cadence in Voice DNA and archive facts in a Memory Bank',
+      },
+    ],
+  },
 ];
 
 export function detectSkillForMessage(message: string, selectedSkill: string): BuiltInSkill {
@@ -188,6 +279,11 @@ export function detectSkillForMessage(message: string, selectedSkill: string): B
 
   // Explicit format intent beats incidental words (e.g. "an essay on how AI will change the world" -> Non-Fiction, not Worldbuilding)
   const formatPriority: Array<{ regex: RegExp; skillId: string }> = [
+    { regex: /\b(legal brief|deposition|affidavit|discovery|contract audit|contradiction matrix|litigation|billable)\b/, skillId: 'legal-discovery' },
+    { regex: /\b(thesis|dissertation|literature review|peer review|research paper|bibliography)\b/, skillId: 'academic-research' },
+    { regex: /\b(screenplay|fountain script|feature film|short film|tv pilot|film script)\b/, skillId: 'screenplay-director' },
+    { regex: /\b(landing page|sales page|copywriting|product launch|pitch deck|press release)\b/, skillId: 'copywriting-strategist' },
+    { regex: /\b(memoir|biography|autobiography|oral history|family history)\b/, skillId: 'memoir-biographer' },
     { regex: /\b(essay|article|blog post|academic paper|newsletter|whitepaper|non-?fiction|op-?ed)\b/, skillId: 'nonfiction-strategist' },
     { regex: /\b(d&d|dnd|ttrpg|dungeon|encounter|campaign session)\b/, skillId: 'dnd-session-master' },
     { regex: /\b(comic book|comic script|graphic novel|manga|panel layout)\b/, skillId: 'comic-script-director' },

@@ -195,3 +195,120 @@ export const ACADEMY_LESSONS: AcademyLesson[] = [
       'You find the ledger wedged behind the cistern pipe - and your crowbar rings against iron. Down the tunnel, lantern light swings toward the grate. Clock ticks to 2/4.',
   },
 ];
+
+export interface PhilosophyBenchmarkEntry {
+  id: string;
+  model: string;
+  tier: 'Cloud Frontier' | 'Local 12B' | 'Local 8B' | 'Local 4B' | 'Local 14B';
+  words: string;
+  slopScore: string;
+  runtime: string;
+  verdict: string;
+  whatWorked: string;
+  honestFlaws: string;
+  excerpt: string;
+}
+
+export const ACADEMY_HONEST_EXPECTATION = {
+  headline: 'Honest Craft Reality Check: No Day-One Stephen King Button',
+  body:
+    'Graphite Studio will not turn a first-time writer into Stephen King on day one, and no honest writing tool should promise that. Publishable mastery comes from hours on the page, cutting weak habits, locking real Voice DNA, and surviving blunt editorial redlines. What Graphite gives you is visible craft architecture - canon locks, Zero-AI Slop Gate telemetry, and separate audit passes - so steady practice and deliberate refinement can carry you toward King-calibre work over time.',
+  pillars: [
+    'Day 1: You stop staring at a blank white rectangle and see exactly why a paragraph feels flat or robotic.',
+    'Month 1: Your Voice DNA, Anti-Slop Blacklist, and Memory Banks strip out filler habits before they reach your manuscript.',
+    'Year 1+: With persistent drafting, rewriting, and honest revision, you build genuine command of pacing, subtext, and voice.',
+  ],
+};
+
+export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
+  {
+    id: 'gemini-neon',
+    model: 'Gemini Neon (Cloud Frontier)',
+    tier: 'Cloud Frontier',
+    words: '1,239 words',
+    slopScore: '0 / 100 (PASS)',
+    runtime: 'Full 10/10 pipeline',
+    verdict: 'Publication-ready benchmark - full 6-era material arc and disciplined South African register.',
+    whatWorked:
+      'Held every constraint simultaneously: concrete hardware across all six eras (40 kg limestone vs 200 g pocket glass), zero banned terms, zero em dashes, varied sentence rhythm (FK Grade 9.2), and a subtle, earned Graphite Studio close.',
+    honestFlaws:
+      'Requires cloud API access rather than 100% air-gapped local inference, and still benefits from a human author adding personal anecdotes or lived scenes.',
+    excerpt:
+      'Across five thousand years, we cut the mass from forty kilograms of rock down to two hundred grams of glass and silicon. In one curious respect, nothing changed: we still carry the words everywhere we go.',
+  },
+  {
+    id: 'gemma4-heretic-12b',
+    model: 'gemma4-heretic:12b-q4 (Local)',
+    tier: 'Local 12B',
+    words: '1,202 words',
+    slopScore: '5 / 100 (PASS)',
+    runtime: '~90s local GPU',
+    verdict: 'Strongest long-form local essay draft, with persuasive Graphite Studio framing.',
+    whatWorked:
+      'Hit the full 1,200-word target locally on a 12 GB GPU with clear historical transitions and strong argument framing around visible craft architecture.',
+    honestFlaws:
+      'Surgical Rewriter timed out on the local pass, and cadence drifted slightly uniform in the middle paragraphs (1 Slop Gate cadence note). Needs manual tightening in Zen Editor.',
+    excerpt:
+      'To own the law in this era was to own a physical burden. Yet this weight served a specific civic purpose.',
+  },
+  {
+    id: 'graphite-architect-8b',
+    model: 'graphite-architect:8b (Local Fine-Tune)',
+    tier: 'Local 8B',
+    words: '638 words',
+    slopScore: '9 / 100 (PASS)',
+    runtime: '112.1s clean Docker',
+    verdict: 'Best local 12 GB GPU all-rounder - completed all 10 nodes including Surgical Rewriter.',
+    whatWorked:
+      'Zero pipeline errors, strong opening imagery, crisp closing line, and followed South African spelling and plain-hyphen rules reliably.',
+    honestFlaws:
+      'Stopped around half the 1,200-word target (638 words), slipped one blacklisted word ("unyielding") before rewrite, and repeated a few phrasing beats.',
+    excerpt:
+      'We solved the physical burden of carrying words forever. Now we must solve the human one.',
+  },
+  {
+    id: 'graphite-architect-4b',
+    model: 'graphite-architect:4b (Local Fine-Tune)',
+    tier: 'Local 4B',
+    words: '450 words',
+    slopScore: '0 / 100 (PASS)',
+    runtime: '20.0s clean Docker',
+    verdict: 'Ultra-fast laptop model for quick outlines and clean short drafts.',
+    whatWorked:
+      'Finished the full 10-node pipeline in 20 seconds flat with 0/100 Slop Score and symmetrical framing around the campfire slabs.',
+    honestFlaws:
+      'Too compact for deep long-form essays (450 words) and echoed identical phrases near the close - clearly shows why small 4B models need human expansion.',
+    excerpt:
+      'Tools alone cannot make writing easy; they merely transfer the burden from the hands to the eyes.',
+  },
+  {
+    id: 'graphite-ssp-8b',
+    model: 'graphite-ssp:8b (Scene Fine-Tune)',
+    tier: 'Local 8B',
+    words: '270 words',
+    slopScore: '0 / 100 (PASS)',
+    runtime: '24.7s clean Docker',
+    verdict: 'Clean micro-essay, but too short for multi-era analytical pieces.',
+    whatWorked:
+      'Zero slop flags and fast 24.7s full-pipeline execution with crisp opening contrast on the banks of the Euphrates.',
+    honestFlaws:
+      'Because it was trained on tight narrative scenes, it skipped several middle eras and stopped at 270 words. Right tool for short scenes, wrong tool for essays.',
+    excerpt:
+      'A writer can carry the rules everywhere, yet not everyone chooses to read or follow them.',
+  },
+  {
+    id: 'graphite-architect-14b',
+    model: 'graphite-architect:14b (Local Fine-Tune)',
+    tier: 'Local 14B',
+    words: 'Hardware-gated on 12 GB',
+    slopScore: 'Lowest train loss (0.7860)',
+    runtime: 'Spilled 10% CPU on RX 6700 XT',
+    verdict: 'Strongest trained open weights, but requires 16 GB+ VRAM (or headless 12 GB) for real-time use.',
+    whatWorked:
+      'Achieved the lowest A100 training loss (0.7860, step-70 0.0127) across the entire Graphite family.',
+    honestFlaws:
+      'On a desktop 12 GB GPU where the OS uses ~2.3 GB VRAM, the 9.9 GB Q4_K_M footprint spilled 10% onto CPU (0.78 tok/s) and timed out. Hardware fit matters as much as weights.',
+    excerpt:
+      'Lesson for local writers: pick the largest model that stays 100% resident in GPU VRAM - a clean 8B on GPU beats a stalled 14B spilling onto CPU.',
+  },
+];

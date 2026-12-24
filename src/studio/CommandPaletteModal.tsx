@@ -142,8 +142,8 @@ export function CommandPaletteModal() {
       {
         id: 'act-theme',
         group: 'Actions',
-        label: 'Open Theme & Style Studio (10 Themes + 10 Styles)',
-        subtitle: 'Customise colours, fonts, windows, buttons, and glowing packet connectors',
+        label: 'Open Theme & Style Studio (9 Beta Vault Suites, 50 Themes, 15 Ribbons)',
+        subtitle: 'Beta Edition Vault, cursor-reactive surfaces, 15 SVG ribbon architectures & PC fonts',
         run: () => setActiveModal('theme'),
       },
       {

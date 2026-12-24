@@ -374,3 +374,136 @@ html[data-surface-finish="saddle-leather"] [data-node-id] {
 html[data-theme="light"] .xray-cliche { color: #991b1b; }
 html[data-theme="light"] .xray-crutch { color: #9a3412; }
 html[data-theme="light"] .lock-span { color: #78350f; }
+
+/* =========================================================================
+   PREMIUM REACTIVE SURFACES & POINTER-TRACKED SPECULAR GLARE
+   ========================================================================= */
+[data-node-id] {
+  position: relative;
+  --mx: 50%;
+  --my: 50%;
+  transition: border-color 0.2s ease, box-shadow 0.22s ease;
+}
+
+[data-node-id]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--gr-card-radius);
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  background: radial-gradient(175px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.16), transparent 66%);
+}
+
+html:not([data-reactive-mode="none"]) [data-node-id]:hover::before {
+  opacity: 1;
+}
+
+@keyframes gr-prism-rotate {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
+@keyframes gr-bio-breathe {
+  0%, 100% {
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 10px rgba(45, 212, 191, 0.2);
+  }
+  50% {
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52), 0 0 24px rgba(45, 212, 191, 0.48);
+  }
+}
+
+@keyframes gr-ecg-heartbeat {
+  0%, 100% {
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 6px rgba(244, 63, 94, 0.18);
+  }
+  16% {
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.54), 0 0 22px rgba(244, 63, 94, 0.62);
+  }
+  30% {
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 8px rgba(244, 63, 94, 0.25);
+  }
+  44% {
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.54), 0 0 18px rgba(244, 63, 94, 0.52);
+  }
+}
+
+html[data-reactive-mode="cursor-specular-prism"] [data-node-id]::before {
+  background: radial-gradient(
+    185px circle at var(--mx) var(--my),
+    rgba(244, 246, 251, 0.22),
+    color-mix(in srgb, var(--gr-accent) 18%, transparent) 40%,
+    transparent 68%
+  );
+}
+
+html[data-reactive-mode="cursor-chrome-sweep"] [data-node-id]::before {
+  background:
+    linear-gradient(118deg, transparent 22%, rgba(255, 255, 255, 0.2) 47%, rgba(125, 211, 252, 0.16) 53%, transparent 72%),
+    radial-gradient(160px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.26), transparent 62%);
+}
+
+html[data-reactive-mode="prismatic-refraction"] [data-node-id]::after,
+html[data-reactive-mode="daylight-pearl-prism"] [data-node-id]::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: calc(var(--gr-card-radius) + 1.5px);
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(120deg, #38bdf8, #e879f9, #f59e0b, #34d399, #818cf8, #38bdf8);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: gr-prism-rotate 6s linear infinite;
+  opacity: 0.72;
+}
+
+html[data-reactive-mode="warm-gilt-glint"] [data-node-id]::before,
+html[data-reactive-mode="daylight-gilt-sheen"] [data-node-id]::before {
+  background: radial-gradient(
+    170px circle at var(--mx) var(--my),
+    rgba(250, 204, 21, 0.26),
+    rgba(217, 119, 6, 0.11) 46%,
+    transparent 70%
+  );
+}
+
+html[data-reactive-mode="bio-phosphor-wake"] [data-node-id] {
+  animation: gr-bio-breathe 3.8s ease-in-out infinite;
+}
+
+html[data-reactive-mode="bio-phosphor-wake"] [data-node-id]::before {
+  background: radial-gradient(185px circle at var(--mx) var(--my), rgba(45, 212, 191, 0.28), rgba(14, 165, 233, 0.12) 45%, transparent 72%);
+}
+
+html[data-reactive-mode="telemetry-heartbeat"] [data-node-id] {
+  animation: gr-ecg-heartbeat 2.6s ease-in-out infinite;
+}
+
+html[data-reactive-mode="telemetry-heartbeat"] [data-node-id]::before {
+  background: radial-gradient(165px circle at var(--mx) var(--my), rgba(244, 63, 94, 0.28), transparent 68%);
+}
+
+html[data-reactive-mode="starlight-firmament"] [data-node-id]::before {
+  background: radial-gradient(175px circle at var(--mx) var(--my), rgba(199, 210, 254, 0.26), rgba(129, 140, 248, 0.14) 45%, transparent 70%);
+}
+
+/* Slim Architectural Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-slate-700) 80%, transparent);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gr-accent);
+}

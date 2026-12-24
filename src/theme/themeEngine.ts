@@ -1,3 +1,5 @@
+import { BETA_VAULT_THEMES, EXTENDED_PREMIUM_THEMES } from './premiumVault';
+
 export interface ThemeTokens {
   canvasBg: string;
   canvasDot: string;
@@ -244,7 +246,7 @@ export function saveThemeState(state: PersistedThemeState): void {
 }
 
 export function resolveEffectiveTheme(state: PersistedThemeState): ThemePreset {
-  const all = [...BUILT_IN_THEMES, ...state.customPresets];
+  const all = [...BUILT_IN_THEMES, ...BETA_VAULT_THEMES, ...EXTENDED_PREMIUM_THEMES, ...state.customPresets];
   const base = all.find((t) => t.id === state.activeThemeId) ?? BUILT_IN_THEMES[0];
   const override = state.overrides[base.id];
   if (!override) return base;

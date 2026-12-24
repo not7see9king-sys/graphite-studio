@@ -2,7 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { WebAdapter } from '@/adapters/webAdapter';
-import { detectSkillForMessage } from '@/engine/builtInSkills';
+import { BUILT_IN_SKILLS, detectSkillForMessage } from '@/engine/builtInSkills';
+import { analyzeCraftDiagnostics, normalizeManuscriptText } from '@/engine/craftDiagnostics';
 import {
   extractChoiceGroupsFromReply,
   extractInlineThinkBlocks,
@@ -22,6 +23,8 @@ import { App } from '@/App';
 import { CanvasContextMenu } from '@/canvas/CanvasContextMenu';
 import { PLAN_CATALOG } from '@/engine/accountBilling';
 import { MARKETPLACE_CATALOG } from '@/engine/pluginRegistry';
+import { AcademyDrawer } from '@/studio/AcademyDrawer';
+import { ACADEMY_HONEST_EXPECTATION, PHILOSOPHY_BENCHMARK_RESULTS } from '@/studio/academyContent';
 import { AccountBillingModal } from '@/studio/AccountBillingModal';
 import { CommandPaletteModal } from '@/studio/CommandPaletteModal';
 import { DocumentImportModal } from '@/studio/DocumentImportModal';
@@ -30,6 +33,12 @@ import { MarketplaceModal } from '@/studio/MarketplaceModal';
 import { NodePaletteDrawer } from '@/studio/NodePaletteDrawer';
 import { ThemeStudioModal } from '@/studio/ThemeStudioModal';
 import { ZenEditorModal } from '@/studio/ZenEditorModal';
+import {
+  BETA_VAULT_EDITIONS,
+  EXTENDED_PREMIUM_THEMES,
+  REACTIVE_MODE_LIST,
+  RIBBON_PRESETS,
+} from '@/theme/premiumVault';
 import { BUILT_IN_STYLES, resolveEffectiveStyle } from '@/theme/styleEngine';
 import { BUILT_IN_THEMES, resolveEffectiveTheme } from '@/theme/themeEngine';
 
@@ -805,5 +814,70 @@ describe('Graphite High-Leverage Features', () => {
     );
     expect(sealed.sealedCiphertext).toMatch(/^(AES256GCM:|SEALED:)/);
     expect(sealed.digestHex.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('enforces Beta V1.0 launch labels (no dollar pricing), 50-theme Beta Vault, new skills, Craft Diagnostics & Academy Real Results', () => {
+    // 1. No dollar pricing in Plans or Marketplace during beta
+    for (const plan of PLAN_CATALOG) {
+      expect(plan.price).not.toMatch(/\$/);
+      if (plan.id !== 'free') {
+        expect(plan.price).toBe('Available at V1.0 Launch');
+      }
+    }
+    for (const item of MARKETPLACE_CATALOG) {
+      expect(item.priceLabel).not.toMatch(/\$/);
+      if (item.tier !== 'free') {
+        expect(item.priceLabel).toBe('Available at V1.0 Launch');
+      }
+    }
+    const accountHtml = renderToStaticMarkup(createElement(AccountBillingModal));
+    const marketHtml = renderToStaticMarkup(createElement(MarketplaceModal));
+    expect(accountHtml).toContain('Available at V1.0 Launch');
+    expect(accountHtml).not.toMatch(/\$\d+/);
+    expect(marketHtml).toContain('Available at V1.0 Launch');
+    expect(marketHtml).not.toMatch(/\$\d+/);
+
+    // 2. Premium Beta Vault (9 suites, 50 total themes, 10 reactive modes, 16 ribbons)
+    expect(BETA_VAULT_EDITIONS.length).toBe(9);
+    expect(BUILT_IN_THEMES.length + BETA_VAULT_EDITIONS.length + EXTENDED_PREMIUM_THEMES.length).toBe(50);
+    expect(REACTIVE_MODE_LIST.length).toBe(10);
+    expect(RIBBON_PRESETS.length).toBe(16);
+    const themeHtml = renderToStaticMarkup(createElement(ThemeStudioModal));
+    expect(themeHtml).toContain('Beta Vault Editions (9)');
+    expect(themeHtml).toContain('Colour Themes (50)');
+
+    // 3. Expanded built-in skills (12 total) + intent detection
+    expect(BUILT_IN_SKILLS.length).toBe(12);
+    expect(detectSkillForMessage('Audit this legal brief and deposition for contradictions', 'auto').id).toBe(
+      'legal-discovery'
+    );
+    expect(detectSkillForMessage('Structure a dissertation literature review', 'auto').id).toBe('academic-research');
+    expect(detectSkillForMessage('Draft a feature film screenplay scene in Fountain', 'auto').id).toBe(
+      'screenplay-director'
+    );
+    expect(detectSkillForMessage('Write a product launch landing page', 'auto').id).toBe('copywriting-strategist');
+    expect(detectSkillForMessage('Organise my family history memoir', 'auto').id).toBe('memoir-biographer');
+
+    // 4. Deterministic Zero-AI Craft Diagnostics & Lock-safe normaliser
+    const sample =
+      'Two slabs were carried across the valley.  [[LOCK]]Keep—this—exact.[[/LOCK]]\n\n\n"Stand still," Mara said — without blinking.';
+    const diag = analyzeCraftDiagnostics(sample);
+    expect(diag.words).toBeGreaterThan(10);
+    expect(diag.passiveHits).toBeGreaterThanOrEqual(1);
+    expect(diag.dialoguePct).toBeGreaterThan(0);
+    expect(diag.emDashCount).toBe(3);
+
+    const cleaned = normalizeManuscriptText(sample, { replaceEmDashes: true });
+    expect(cleaned.text).toContain('[[LOCK]]Keep—this—exact.[[/LOCK]]');
+    expect(cleaned.text).toContain('"Stand still," Mara said - without blinking.');
+    expect(cleaned.text).not.toContain('  ');
+
+    // 5. Academy honest expectations & Philosophy of Writing Real Results
+    expect(ACADEMY_HONEST_EXPECTATION.headline).toContain('Stephen King');
+    expect(PHILOSOPHY_BENCHMARK_RESULTS.length).toBe(6);
+    expect(PHILOSOPHY_BENCHMARK_RESULTS.some((r) => r.id === 'gemini-neon')).toBe(true);
+    const academyHtml = renderToStaticMarkup(createElement(AcademyDrawer));
+    expect(academyHtml).toContain('Real Results');
+    expect(academyHtml).toContain('No Day-One Stephen King Button');
   });
 });

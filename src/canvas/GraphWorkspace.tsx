@@ -79,6 +79,7 @@ export function GraphWorkspace() {
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [isDraggingNode, setIsDraggingNode] = useState(false);
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -173,6 +174,7 @@ export function GraphWorkspace() {
         tgtNode?.data.status === 'running' ||
         chatBusyNodeIds.includes(e.source) ||
         chatBusyNodeIds.includes(e.target);
+      const isHovered = hoveredNodeId === e.source || hoveredNodeId === e.target;
       return {
         id: e.id,
         source: e.source,
@@ -187,6 +189,7 @@ export function GraphWorkspace() {
           routedPoints: routed?.points,
           routedPath: routed?.svgPath,
           isActive,
+          isHovered,
           wireStyle: {
             wireWidthPx: wireStyle.wireWidthPx,
             wireIdlePattern: wireStyle.wireIdlePattern,
@@ -194,11 +197,14 @@ export function GraphWorkspace() {
             wireIdleGlow: wireStyle.wireIdleGlow,
             wireActiveGlow: wireStyle.wireActiveGlow,
             packetSpeed: wireStyle.packetSpeed,
+            ribbonArch: wireStyle.ribbonArch,
+            ribbonMarker: wireStyle.ribbonMarker,
+            alwaysAnimateWires: wireStyle.alwaysAnimateWires,
           },
         },
       };
     });
-  }, [edges, nodes, nodeLookup, isRunning, chatBusyNodeIds, effectiveStyle, isDraggingNode]);
+  }, [edges, nodes, nodeLookup, isRunning, chatBusyNodeIds, effectiveStyle, isDraggingNode, hoveredNodeId]);
 
   // Detect any running Work & Billable Timer that has scrolled off-screen so we can pulse the screen edge red
   const offscreenRunningTimer = useMemo(() => {
@@ -608,6 +614,8 @@ export function GraphWorkspace() {
         onEdgesChange={handleEdgesChange}
         onNodeDragStart={() => setIsDraggingNode(true)}
         onNodeDragStop={() => setIsDraggingNode(false)}
+        onNodeMouseEnter={(_evt, node) => setHoveredNodeId(node.id)}
+        onNodeMouseLeave={() => setHoveredNodeId(null)}
         onConnect={handleConnect}
         isValidConnection={isValidConnection}
         onEdgeClick={handleEdgeClick}

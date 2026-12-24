@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Check, Moon, Palette, Plus, RotateCcw, Sliders, Sparkles, Sun, Trash2, X, Zap } from 'lucide-react';
+import { Check, Crown, Moon, Palette, Plus, RotateCcw, Search, Sliders, Sparkles, Sun, Trash2, X, Zap } from 'lucide-react';
 import { getPlatformAdapter } from '@/adapters';
 import { useStudioStore } from '@/store/useStudioStore';
+import {
+  BETA_VAULT_EDITIONS,
+  BETA_VAULT_STYLES,
+  BETA_VAULT_THEMES,
+  CURATED_FOUNDRY_FONTS,
+  EXTENDED_PREMIUM_THEMES,
+  REACTIVE_MODE_LIST,
+  RIBBON_PRESETS,
+  type ReactiveMode,
+  type RibbonArch,
+  type RibbonMarker,
+} from '@/theme/premiumVault';
 import {
   BUILT_IN_STYLES,
   FONT_STACKS,
@@ -52,7 +64,9 @@ export function ThemeStudioModal() {
   const setActiveModal = useStudioStore((s) => s.setActiveModal);
   const showToast = useStudioStore((s) => s.showToast);
 
-  const [tab, setTab] = useState<'themes' | 'styles'>('themes');
+  const [tab, setTab] = useState<'themes' | 'vault' | 'styles'>('themes');
+  const [themeQuery, setThemeQuery] = useState('');
+  const [themeCat, setThemeCat] = useState<string>('All');
   const [newName, setNewName] = useState('');
   const [newMode, setNewMode] = useState<'dark' | 'light'>('dark');
   const [spectrum, setSpectrum] = useState<ThemeSpectrum>('metallic');
@@ -68,8 +82,13 @@ export function ThemeStudioModal() {
       });
   }, []);
 
-  // Theme resolution
-  const allThemes: ThemePreset[] = [...BUILT_IN_THEMES, ...themeState.customPresets];
+  // Theme resolution (Core 10 + 9 Beta Vault + 31 Extended Atelier = 50 built-in + custom)
+  const allThemes: ThemePreset[] = [
+    ...BUILT_IN_THEMES,
+    ...BETA_VAULT_THEMES,
+    ...EXTENDED_PREMIUM_THEMES,
+    ...themeState.customPresets,
+  ];
   const baseActive = allThemes.find((t) => t.id === themeState.activeThemeId) ?? BUILT_IN_THEMES[0];
   const activeTokens: ThemeTokens = {
     ...baseActive.tokens,
@@ -78,9 +97,15 @@ export function ThemeStudioModal() {
   const isTuned = Boolean(themeState.overrides[baseActive.id]);
   const darkPresets = BUILT_IN_THEMES.filter((t) => t.mode === 'dark');
   const lightPresets = BUILT_IN_THEMES.filter((t) => t.mode === 'light');
+  const extendedFiltered = EXTENDED_PREMIUM_THEMES.filter((t) => {
+    const matchCat = themeCat === 'All' || t.category === themeCat;
+    const q = themeQuery.trim().toLowerCase();
+    const matchQ = !q || t.name.toLowerCase().includes(q) || t.category.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
 
   // Style resolution
-  const allStyles: StudioStylePreset[] = [...BUILT_IN_STYLES, ...styleState.customStyles];
+  const allStyles: StudioStylePreset[] = [...BUILT_IN_STYLES, ...BETA_VAULT_STYLES, ...styleState.customStyles];
   const baseStyle = allStyles.find((st) => st.id === styleState.activeStyleId) ?? BUILT_IN_STYLES[0];
   const activeStyleTokens: StudioStyleTokens = {
     ...baseStyle.tokens,
@@ -251,8 +276,8 @@ export function ThemeStudioModal() {
           </button>
         </div>
 
-        {/* Mode Tabs: Colour Themes vs Studio Styles & Connectors */}
-        <div className="flex items-center gap-2 border-b border-slate-800 bg-slate-950/60 px-6 py-2.5 text-xs font-medium">
+        {/* Mode Tabs: Colour Themes vs Beta Edition Vault vs Studio Styles & Reactive Ribbons */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 bg-slate-950/60 px-6 py-2.5 text-xs font-medium">
           <button
             type="button"
             onClick={() => setTab('themes')}
@@ -261,7 +286,19 @@ export function ThemeStudioModal() {
             }`}
           >
             <Palette className="h-3.5 w-3.5" />
-            Colour Themes ({BUILT_IN_THEMES.length})
+            Colour Themes ({BUILT_IN_THEMES.length + BETA_VAULT_THEMES.length + EXTENDED_PREMIUM_THEMES.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('vault')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 ${
+              tab === 'vault'
+                ? 'bg-amber-400 text-slate-950 font-semibold'
+                : 'border border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20'
+            }`}
+          >
+            <Crown className="h-3.5 w-3.5" />
+            Beta Vault Editions ({BETA_VAULT_EDITIONS.length})
           </button>
           <button
             type="button"
@@ -271,11 +308,85 @@ export function ThemeStudioModal() {
             }`}
           >
             <Sliders className="h-3.5 w-3.5" />
-            Studio Styles &amp; Connectors ({BUILT_IN_STYLES.length})
+            Styles, Reactive Surfaces &amp; Ribbons
           </button>
         </div>
 
-        {tab === 'themes' ? (
+        {tab === 'vault' ? (
+          <div className="flex-1 overflow-y-auto p-6">
+            <div className="mb-4 rounded-xl border border-amber-500/35 bg-amber-950/20 p-4 text-xs">
+              <div className="flex items-center gap-2 font-semibold text-amber-200">
+                <Crown className="h-4 w-4 text-amber-400" />
+                Graphite Beta Edition Vault (9 Complete Theme + Reactive Surface + Ribbon Suites)
+              </div>
+              <p className="mt-1 text-slate-300">
+                Click any Vault Edition below to apply its matched colour palette, pointer-tracked specular surface, architectural node material, and animated ribbon connectors in one step.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {BETA_VAULT_EDITIONS.map((ed) => {
+                const isSelected =
+                  themeState.activeThemeId === ed.theme.id && styleState.activeStyleId === ed.style.id;
+                return (
+                  <button
+                    key={ed.id}
+                    type="button"
+                    onClick={() => {
+                      selectTheme(ed.theme.id);
+                      selectStyle(ed.style.id);
+                      showToast(`Applied Beta Vault Edition: ${ed.name}`);
+                    }}
+                    className={`flex flex-col justify-between rounded-xl border p-4 text-left transition-all ${
+                      isSelected
+                        ? 'border-amber-400 bg-amber-500/10 ring-1 ring-amber-400/60'
+                        : 'border-slate-800 bg-slate-950/75 hover:border-sky-400/60'
+                    }`}
+                  >
+                    <div>
+                      <div
+                        className="mb-3 flex h-12 items-center justify-between rounded-lg border px-3"
+                        style={{
+                          backgroundColor: ed.theme.tokens.canvasBg,
+                          borderColor: ed.theme.tokens.borderStrong,
+                        }}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="h-3 w-3 rounded-full"
+                            style={{
+                              backgroundColor: ed.theme.tokens.accent,
+                              boxShadow: `0 0 10px ${ed.theme.tokens.accent}`,
+                            }}
+                          />
+                          <span className="text-[11px] font-bold" style={{ color: ed.theme.tokens.text }}>
+                            {ed.name}
+                          </span>
+                        </div>
+                        <span
+                          className="rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase"
+                          style={{
+                            backgroundColor: ed.theme.tokens.surface,
+                            color: ed.theme.tokens.muted,
+                            border: `1px solid ${ed.theme.tokens.border}`,
+                          }}
+                        >
+                          {ed.mode}
+                        </span>
+                      </div>
+                      <div className="text-xs font-semibold text-slate-100">{ed.name}</div>
+                      <p className="mt-0.5 text-[11px] text-slate-400">{ed.subtitle}</p>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-1 border-t border-slate-800 pt-2.5 text-[9px]">
+                      <span className="rounded bg-slate-900 px-1.5 py-0.5 text-slate-300">{ed.finish}</span>
+                      <span className="rounded bg-slate-900 px-1.5 py-0.5 text-sky-300">{ed.ribbonArch}</span>
+                      <span className="rounded bg-slate-900 px-1.5 py-0.5 text-amber-300">{ed.reactiveMode}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : tab === 'themes' ? (
           <div className="grid flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-12">
             {/* Left: 5 Dark + 5 Light + Custom Themes */}
             <div className="space-y-5 border-b border-slate-800 p-6 lg:col-span-7 lg:border-b-0 lg:border-r">
@@ -293,6 +404,45 @@ export function ThemeStudioModal() {
                   Light Presets ({lightPresets.length})
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{lightPresets.map(renderPresetCard)}</div>
+              </div>
+
+              {/* Extended Atelier Collection (31 Premium Themes across Metallic, Prismatic, Reactive, Studio & Daylight) */}
+              <div className="space-y-2.5 border-t border-slate-800 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Atelier Collection ({extendedFiltered.length} / {EXTENDED_PREMIUM_THEMES.length})
+                  </div>
+                  <div className="relative w-44">
+                    <Search className="pointer-events-none absolute left-2 top-1.5 h-3 w-3 text-slate-500" />
+                    <input
+                      type="text"
+                      value={themeQuery}
+                      onChange={(e) => setThemeQuery(e.target.value)}
+                      placeholder="Filter themes..."
+                      className="w-full rounded-md border border-slate-700 bg-slate-900 py-1 pl-6 pr-2 text-[11px] text-slate-100"
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {['All', 'Metallic', 'Prismatic', 'Reactive', 'Studio', 'Daylight'].map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setThemeCat(cat)}
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-medium ${
+                        themeCat === cat
+                          ? 'bg-sky-500 text-slate-950 font-semibold'
+                          : 'border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {extendedFiltered.map(renderPresetCard)}
+                </div>
               </div>
 
               {themeState.customPresets.length > 0 && (
@@ -518,7 +668,7 @@ export function ThemeStudioModal() {
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="mb-1 block text-[11px] text-slate-300">
-                        PC Installed Fonts ({systemFonts.length || 'default'})
+                        Installed &amp; Foundry Fonts ({systemFonts.length + CURATED_FOUNDRY_FONTS.length})
                       </label>
                       <select
                         value={activeStyleTokens.customFontName ?? ''}
@@ -526,11 +676,22 @@ export function ThemeStudioModal() {
                         className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
                       >
                         <option value="">Use Stack Default</option>
-                        {systemFonts.map((f) => (
-                          <option key={f} value={f} style={{ fontFamily: `"${f}", sans-serif` }}>
-                            {f}
-                          </option>
-                        ))}
+                        <optgroup label="Curated Foundry Presets">
+                          {CURATED_FOUNDRY_FONTS.map((cf) => (
+                            <option key={cf.name} value={cf.name.split(' (')[0]}>
+                              {cf.name} - {cf.pack}
+                            </option>
+                          ))}
+                        </optgroup>
+                        {systemFonts.length > 0 && (
+                          <optgroup label={`PC System Fonts (${systemFonts.length})`}>
+                            {systemFonts.map((f) => (
+                              <option key={f} value={f} style={{ fontFamily: `"${f}", sans-serif` }}>
+                                {f}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
                       </select>
                     </div>
                     <div>
@@ -554,6 +715,21 @@ export function ThemeStudioModal() {
                         <option value="neon-glass">Neon Glass</option>
                       </select>
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] text-slate-300">Pointer-Tracked Reactive Surface</label>
+                    <select
+                      value={activeStyleTokens.reactiveMode ?? 'cursor-specular-prism'}
+                      onChange={(e) => tuneActiveStyle({ reactiveMode: e.target.value as ReactiveMode })}
+                      className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
+                    >
+                      {REACTIVE_MODE_LIST.map((rm) => (
+                        <option key={rm.id} value={rm.id}>
+                          {rm.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -643,11 +819,92 @@ export function ThemeStudioModal() {
                   </label>
                 </div>
 
-                {/* Connector / Wire Glow & Data Packet Controls */}
+                {/* Connector / Reactive Ribbon Controls */}
                 <div className="space-y-2 rounded-xl border border-sky-500/30 bg-sky-950/20 p-3">
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300">
-                    <Zap className="h-3 w-3" />
-                    Connector Glow &amp; Active Data Packets
+                  <div className="flex items-center justify-between gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Zap className="h-3 w-3" />
+                      Reactive Ribbons &amp; Active Data Packets
+                    </span>
+                    <label className="inline-flex items-center gap-1 font-normal normal-case text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(activeStyleTokens.alwaysAnimateWires)}
+                        onChange={(e) => tuneActiveStyle({ alwaysAnimateWires: e.target.checked })}
+                        className="rounded border-slate-700 bg-slate-950 text-sky-500"
+                      />
+                      Always Animate
+                    </label>
+                  </div>
+
+                  {/* Quick Ribbon Preset Bar */}
+                  <div>
+                    <label className="mb-1 block text-[11px] text-slate-300">Ribbon Preset ({RIBBON_PRESETS.length} Curated)</label>
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        const hit = RIBBON_PRESETS.find((r) => r.id === e.target.value);
+                        if (!hit) return;
+                        tuneActiveStyle({
+                          ribbonArch: hit.arch,
+                          ribbonMarker: hit.marker,
+                          wireWidthPx: hit.width,
+                          wireIdleGlow: hit.glow,
+                          alwaysAnimateWires: true,
+                        });
+                        showToast(`Applied ribbon: ${hit.name}`);
+                      }}
+                      className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
+                    >
+                      <option value="">Quick-apply a curated ribbon style...</option>
+                      {RIBBON_PRESETS.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          [{r.category}] {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="mb-1 block text-[11px] text-slate-300">Ribbon Architecture</label>
+                      <select
+                        value={activeStyleTokens.ribbonArch ?? 'ribbon-flat'}
+                        onChange={(e) => tuneActiveStyle({ ribbonArch: e.target.value as RibbonArch })}
+                        className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
+                      >
+                        <option value="ribbon-flat">Clean Flat Ribbon</option>
+                        <option value="plasma-core">White-Hot Plasma Core</option>
+                        <option value="metallic-sheen">Liquid Chrome / Gold Sheen</option>
+                        <option value="prismatic-band">Dichroic Rainbow Prism</option>
+                        <option value="double-rail">Double Rail Track</option>
+                        <option value="triple-rail">Tri-Lane Fibre Trunk</option>
+                        <option value="hollow-channel">Hollow Conduit Channel</option>
+                        <option value="chromatic-split">RGB Chromatic Split</option>
+                        <option value="braided-wave">Double-Helix Braid</option>
+                        <option value="zigzag-bolt">ECG Telemetry Bolt</option>
+                        <option value="railroad-ties">Riveted Tie Track</option>
+                        <option value="dot-beads">Pulse Bead Necklace</option>
+                        <option value="stitch-ribbon">Gold-Trim Stitched Silk</option>
+                        <option value="glass-bar">Opaline Frosted Glass Bar</option>
+                        <option value="calligraphic-ribbon">Calligraphic Ink Wash</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] text-slate-300">Packet Marker Shape</label>
+                      <select
+                        value={activeStyleTokens.ribbonMarker ?? 'circle'}
+                        onChange={(e) => tuneActiveStyle({ ribbonMarker: e.target.value as RibbonMarker })}
+                        className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
+                      >
+                        <option value="circle">Luminous Orb</option>
+                        <option value="pill">Data Capsule Pill</option>
+                        <option value="diamond">Faceted Diamond</option>
+                        <option value="chevron">Directional Chevron</option>
+                        <option value="ring">Hollow Pulse Ring</option>
+                        <option value="none">No Marker</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">

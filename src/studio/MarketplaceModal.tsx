@@ -118,7 +118,7 @@ export function MarketplaceModal() {
             >
               <Plus className="h-3.5 w-3.5" />
               {pkg.tier !== 'free'
-                ? 'Available at v1.0 Launch'
+                ? 'Available at V1.0 Launch'
                 : pkg.betaExclusive
                 ? 'Claim Free in Beta & Apply'
                 : pkg.themePayload && pkg.stylePayload

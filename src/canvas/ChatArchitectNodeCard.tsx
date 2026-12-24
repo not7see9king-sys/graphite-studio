@@ -286,6 +286,11 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
       data-node-id={id}
       data-node-type="chatArchitect"
       data-node-active={isBusy || data.status === 'running' ? 'true' : 'false'}
+      onMouseMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+        e.currentTarget.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+      }}
       onDragOver={handleChatDragOver}
       onDragLeave={handleChatDragLeave}
       onDrop={handleChatDrop}

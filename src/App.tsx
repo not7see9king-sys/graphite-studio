@@ -344,10 +344,10 @@ export function App() {
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
-      {/* Compact Single-Row Top Navigation Bar */}
-      <header className="z-40 flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-3 py-1.5 shadow-sm">
+      {/* Responsive Wrap-Friendly Top Navigation Bar (never clips on shrunk windows) */}
+      <header className="z-40 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-slate-800 bg-slate-900 px-2.5 py-1.5 shadow-sm">
         {/* Left: Brand + Inline-Editable Project Title + Core Creation */}
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <div className="mr-1 flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 hover:border-sky-500/40">
             <button
               type="button"
@@ -432,7 +432,7 @@ export function App() {
           </button>
 
           {/* Compact Segmented View & Mode Pill */}
-          <div className="ml-1 hidden items-center overflow-hidden rounded-lg border border-slate-800 bg-slate-950 sm:inline-flex">
+          <div className="inline-flex shrink-0 items-center overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
             <button
               type="button"
               onClick={() => {
@@ -487,11 +487,11 @@ export function App() {
         </div>
 
         {/* Right: Engine + Codex + Compact Studio Menu + Queue Graph */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setActiveModal('engine')}
-            className="inline-flex max-w-[200px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-sky-500/50"
+            className="inline-flex max-w-[180px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs font-medium text-slate-200 hover:border-sky-500/50"
             title={`Engine: ${engineLabel} - Click to configure Local LLMs, Nous Portal, OAuth & Google Workspace`}
           >
             <span className={`h-2 w-2 shrink-0 rounded-full ${engineDot}`} />
@@ -532,7 +532,7 @@ export function App() {
             {studioMenuOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setStudioMenuOpen(false)} />
-                <div className="absolute right-0 top-9 z-50 w-56 rounded-xl border border-slate-700 bg-slate-900 p-1.5 text-xs text-slate-100 shadow-2xl">
+                <div className="absolute right-0 top-9 z-50 max-h-[80vh] w-60 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-1.5 text-xs text-slate-100 shadow-2xl">
                   <button
                     type="button"
                     onClick={() => {
@@ -626,7 +626,7 @@ export function App() {
                   >
                     <span className="inline-flex items-center gap-2">
                       <CreditCard className="h-3.5 w-3.5 text-sky-400" />
-                      {accountSession ? `Account (${accountSession.plan})` : 'Sign In / Upgrade (Stripe)'}
+                      {accountSession ? `Account (${accountSession.plan})` : 'Sign In / Beta Account'}
                     </span>
                   </button>
 

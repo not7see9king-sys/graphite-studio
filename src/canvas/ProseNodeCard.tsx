@@ -404,6 +404,11 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
       data-node-type={data.nodeType}
       data-node-active={statusKey === 'running' ? 'true' : 'false'}
       data-timer-active={isTimerRunning ? 'true' : 'false'}
+      onMouseMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+        e.currentTarget.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+      }}
       className={`w-[320px] rounded-xl border bg-slate-900 shadow-lg ${
         isTimerRunning
           ? 'border-rose-500 ring-2 ring-rose-500/70'

@@ -1,3 +1,10 @@
+import {
+  BETA_VAULT_STYLES,
+  type ReactiveMode,
+  type RibbonArch,
+  type RibbonMarker,
+} from './premiumVault';
+
 export type StudioFontFamily = 'sans' | 'serif' | 'mono' | 'humanist' | 'geometric';
 export type SurfaceFinish =
   | 'matte'
@@ -21,6 +28,10 @@ export interface StudioStyleTokens {
   fontFamily: StudioFontFamily;
   customFontName?: string; // Optional user-typed system/Google font override
   surfaceFinish?: SurfaceFinish;
+  reactiveMode?: ReactiveMode; // Pointer-tracked specular & optical rim finish
+  ribbonArch?: RibbonArch; // Multi-layer SVG connector ribbon architecture
+  ribbonMarker?: RibbonMarker; // Animated travelling packet marker shape
+  alwaysAnimateWires?: boolean; // Keep ribbons subtly animated even on idle
   fontScale?: number; // 0.9 .. 1.3 native crisp vector text scale
   cardRadiusPx: number;
   buttonShape: ButtonShape;
@@ -325,7 +336,7 @@ export function saveStyleState(state: PersistedStyleState): void {
 }
 
 export function resolveEffectiveStyle(state: PersistedStyleState): StudioStylePreset {
-  const all = [...BUILT_IN_STYLES, ...state.customStyles];
+  const all = [...BUILT_IN_STYLES, ...BETA_VAULT_STYLES, ...state.customStyles];
   const base = all.find((s) => s.id === state.activeStyleId) ?? BUILT_IN_STYLES[0];
   const override = state.overrides[base.id];
   if (!override) return base;
@@ -344,6 +355,8 @@ export function applyStyleToDocument(style: StudioStylePreset): void {
   root.dataset.buttonShape = t.buttonShape;
   root.dataset.cardShadow = t.cardShadow;
   root.dataset.surfaceFinish = t.surfaceFinish ?? 'matte';
+  root.dataset.reactiveMode = t.reactiveMode ?? 'cursor-specular-prism';
+  root.dataset.ribbonArch = t.ribbonArch ?? 'ribbon-flat';
   root.dataset.activeBorderPulse = t.activeBorderPulse === false ? 'off' : 'on';
   root.dataset.density = t.compactDensity ? 'compact' : 'comfortable';
 
