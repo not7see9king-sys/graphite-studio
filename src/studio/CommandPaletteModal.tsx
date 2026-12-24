@@ -174,6 +174,13 @@ export function CommandPaletteModal() {
         },
       },
       {
+        id: 'act-updates',
+        group: 'Actions',
+        label: "Check for Updates & What's New",
+        subtitle: 'Check GitHub Releases, self-update & restart, or view release changelog',
+        run: () => useStudioStore.getState().openUpdatesModal('updates'),
+      },
+      {
         id: 'act-presets',
         group: 'Actions',
         label: `Open Preset Gallery (${ALL_PRESETS.length})`,

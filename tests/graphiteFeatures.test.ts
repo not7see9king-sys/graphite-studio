@@ -26,6 +26,8 @@ import { MARKETPLACE_CATALOG } from '@/engine/pluginRegistry';
 import { AcademyDrawer } from '@/studio/AcademyDrawer';
 import { ACADEMY_HONEST_EXPECTATION, PHILOSOPHY_BENCHMARK_RESULTS } from '@/studio/academyContent';
 import { isValidShowcaseId, loadPhilosophyShowcase } from '@/studio/showcaseLoader';
+import { UpdateModal } from '@/studio/UpdateModal';
+import { isNewerVersion } from '@/engine/releaseNotes';
 import { AccountBillingModal } from '@/studio/AccountBillingModal';
 import { CommandPaletteModal } from '@/studio/CommandPaletteModal';
 import { DocumentImportModal } from '@/studio/DocumentImportModal';
@@ -896,5 +898,16 @@ describe('Graphite High-Leverage Features', () => {
       expect(loaded.slopGateReport).toContain('SLOP GATE');
       expect(loaded.auditorCritique.length).toBeGreaterThan(200);
     }
+
+    // In-app updater version comparison & What's New modal render
+    expect(isNewerVersion('0.9.1-beta', '0.9.0-beta')).toBe(true);
+    expect(isNewerVersion('0.9.0', '0.9.0-beta')).toBe(true);
+    expect(isNewerVersion('1.0.0', '0.9.0-beta')).toBe(true);
+    expect(isNewerVersion('0.9.0-beta', '0.9.0-beta')).toBe(false);
+    expect(isNewerVersion('0.8.9', '0.9.0-beta')).toBe(false);
+
+    const updateHtml = renderToStaticMarkup(createElement(UpdateModal));
+    expect(updateHtml).toContain("Graphite Studio Updates &amp; What&#x27;s New");
+    expect(updateHtml).toContain('Check Now');
   });
 });

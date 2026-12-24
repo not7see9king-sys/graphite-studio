@@ -44,6 +44,11 @@ import {
   writeAutosaveBundle,
 } from '@/engine/projectFile';
 import {
+  APP_VERSION,
+  checkForStudioUpdate,
+  checkVersionJustUpdated,
+} from '@/engine/releaseNotes';
+import {
   loadNotificationSettings,
   playStudioSound,
   saveNotificationSettings,
@@ -67,6 +72,7 @@ import { NoteFullscreenModal } from '@/studio/NoteFullscreenModal';
 import { PresetGalleryModal } from '@/studio/PresetGalleryModal';
 import { SnapshotsModal } from '@/studio/SnapshotsModal';
 import { ThemeStudioModal } from '@/studio/ThemeStudioModal';
+import { UpdateModal } from '@/studio/UpdateModal';
 import { ZenEditorModal } from '@/studio/ZenEditorModal';
 import { applyStyleToDocument, resolveEffectiveStyle } from '@/theme/styleEngine';
 import { applyThemeToDocument, resolveEffectiveTheme } from '@/theme/themeEngine';
@@ -99,6 +105,9 @@ export function App() {
   const setProjectRoot = useStudioStore((s) => s.setProjectRoot);
   const setProjectTitle = useStudioStore((s) => s.setProjectTitle);
   const setAccountSession = useStudioStore((s) => s.setAccountSession);
+  const availableUpdate = useStudioStore((s) => s.availableUpdate);
+  const setAvailableUpdate = useStudioStore((s) => s.setAvailableUpdate);
+  const openUpdatesModal = useStudioStore((s) => s.openUpdatesModal);
   const scanProjectFolder = useStudioStore((s) => s.scanProjectFolder);
   const refreshLocalEnvironment = useStudioStore((s) => s.refreshLocalEnvironment);
   const showToast = useStudioStore((s) => s.showToast);
@@ -172,9 +181,27 @@ export function App() {
         setActiveDrawer(null);
       }
       void refreshLocalEnvironment();
+
+      // Automatic post-update "What's New" changelog pop-up & quiet background update check
+      if (typeof window !== 'undefined') {
+        const { justUpdated } = checkVersionJustUpdated(APP_VERSION);
+        if (justUpdated) {
+          openUpdatesModal('whatsnew');
+        }
+        window.setTimeout(() => {
+          void checkForStudioUpdate(APP_VERSION)
+            .then((info) => {
+              setAvailableUpdate(info);
+              if (info.isUpdateAvailable) {
+                showToast(`Graphite Studio v${info.latestVersion} is available! Click "Update" to install & restart.`);
+              }
+            })
+            .catch(() => {});
+        }, 3500);
+      }
     }
     return () => disposeBridge();
-  }, [loadPreset, nodes.length, refreshLocalEnvironment, setActiveDrawer, setViewLayout]);
+  }, [loadPreset, nodes.length, openUpdatesModal, refreshLocalEnvironment, setActiveDrawer, setAvailableUpdate, setViewLayout, showToast]);
 
   // Instant debounced persistence + immediate flush on app close so the canvas ALWAYS reopens exactly as closed
   useEffect(() => {
@@ -654,6 +681,25 @@ export function App() {
                     Snapshots &amp; History
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
+                      openUpdatesModal('updates');
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+                      Check for Updates &amp; What&apos;s New
+                    </span>
+                    {availableUpdate?.isUpdateAvailable && (
+                      <span className="rounded bg-emerald-500 px-1.5 py-0.5 text-[9px] font-bold text-slate-950">
+                        NEW
+                      </span>
+                    )}
+                  </button>
+
                   <div className="my-1 border-t border-slate-800" />
 
                   <button
@@ -671,6 +717,18 @@ export function App() {
               </>
             )}
           </div>
+
+          {availableUpdate?.isUpdateAvailable && (
+            <button
+              type="button"
+              onClick={() => openUpdatesModal('updates')}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30"
+              title={`Update to Graphite Studio v${availableUpdate.latestVersion}`}
+            >
+              <Download className="h-3.5 w-3.5" />
+              Update v{availableUpdate.latestVersion}
+            </button>
+          )}
 
           <button
             type="button"
@@ -790,6 +848,7 @@ export function App() {
       {activeModal === 'account' && <AccountBillingModal />}
       {activeModal === 'calendar' && <CalendarModal />}
       {activeModal === 'noteFullscreen' && <NoteFullscreenModal />}
+      {activeModal === 'updates' && <UpdateModal />}
       <input
         ref={projectOpenInputRef}
         type="file"

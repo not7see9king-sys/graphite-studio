@@ -35,7 +35,11 @@ function b64url(bytes: Uint8Array): string {
 }
 
 async function hmacSign(secret: string, data: string): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const safeSecret = (secret || '').trim();
+  if (safeSecret.length < 16) {
+    throw new Error('Server JWT_SECRET is missing or too short. Configure JWT_SECRET in Wrangler secrets.');
+  }
+  const key = await crypto.subtle.importKey('raw', enc.encode(safeSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, enc.encode(data));
   return b64url(new Uint8Array(sig));
 }
@@ -108,10 +112,27 @@ async function verifyStripeWebhook(rawBody: string, sigHeader: string, secret: s
   return constantTimeEqual(hex, parts.v1);
 }
 
+function isAllowedWebRedirect(candidate: string | null): string | null {
+  if (!candidate) return null;
+  try {
+    const parsed = new URL(candidate);
+    if (
+      (parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost')) ||
+      (parsed.protocol === 'https:' && (parsed.hostname === 'sudobot.work' || parsed.hostname.endsWith('.sudobot.work')))
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const origin = request.headers.get('Origin') || env.APP_ORIGIN || '*';
+    try {
 
     if (request.method === 'OPTIONS') {
       return jsonResp({ ok: true }, 200, origin);
@@ -199,21 +220,39 @@ export default {
       );
     }
 
-    // --- GOOGLE OAUTH REDIRECT (Supports Web & Desktop Loopback) ---
+    // --- GOOGLE OAUTH REDIRECT (Supports Desktop Loopback & Local/Web Redirects) ---
     if (request.method === 'GET' && url.pathname === '/api/auth/google') {
       const target = url.searchParams.get('target') === 'desktop' ? 'desktop' : 'web';
+      const customRedirect = isAllowedWebRedirect(url.searchParams.get('redirect'));
+      const statePayload = JSON.stringify({ target, redirect: customRedirect });
+      const state = b64url(enc.encode(statePayload));
       const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
       authUrl.searchParams.set('client_id', env.GOOGLE_CLIENT_ID);
       authUrl.searchParams.set('redirect_uri', env.GOOGLE_REDIRECT_URI);
       authUrl.searchParams.set('response_type', 'code');
       authUrl.searchParams.set('scope', 'openid email profile');
-      authUrl.searchParams.set('state', target);
+      authUrl.searchParams.set('prompt', 'select_account');
+      authUrl.searchParams.set('state', state);
       return Response.redirect(authUrl.toString(), 302);
     }
 
     if (request.method === 'GET' && url.pathname === '/api/auth/google/callback') {
       const code = url.searchParams.get('code');
-      const state = url.searchParams.get('state') || 'web';
+      const rawState = url.searchParams.get('state') || 'web';
+      let target = 'web';
+      let customRedirect: string | null = null;
+      if (rawState === 'desktop' || rawState === 'web') {
+        target = rawState;
+      } else {
+        try {
+          const decoded = atob(rawState.replace(/-/g, '+').replace(/_/g, '/'));
+          const parsed = JSON.parse(decoded) as { target?: string; redirect?: string | null };
+          target = parsed.target === 'desktop' ? 'desktop' : 'web';
+          customRedirect = isAllowedWebRedirect(parsed.redirect ?? null);
+        } catch {
+          target = 'web';
+        }
+      }
       if (!code) return jsonResp({ error: 'Missing Google OAuth code.' }, 400, origin);
       const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
@@ -226,27 +265,48 @@ export default {
           grant_type: 'authorization_code',
         }),
       });
-      const tokData = (await tokenRes.json()) as { access_token?: string };
-      if (!tokData.access_token) return jsonResp({ error: 'Google token exchange failed.' }, 400, origin);
+      const tokData = (await tokenRes.json()) as { access_token?: string; error_description?: string; error?: string };
+      if (!tokData.access_token) {
+        return jsonResp(
+          { error: tokData.error_description || tokData.error || 'Google token exchange failed.' },
+          400,
+          origin
+        );
+      }
       const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
         headers: { Authorization: `Bearer ${tokData.access_token}` },
       });
-      const profile = (await userRes.json()) as { sub: string; email: string; name?: string };
-      let row = await env.DB.prepare('SELECT id, email, name, plan FROM users WHERE email = ?')
-        .bind(profile.email.toLowerCase())
-        .first<{ id: string; email: string; name: string; plan: string }>();
+      const profile = (await userRes.json()) as { sub?: string; email?: string; name?: string };
+      if (!profile.email || !profile.sub) {
+        return jsonResp({ error: 'Google account did not return an email address.' }, 400, origin);
+      }
+      const cleanEmail = profile.email.toLowerCase().trim();
+      const displayName = (profile.name || cleanEmail.split('@')[0]).trim();
+      let row = await env.DB.prepare('SELECT id, email, name, plan, google_sub FROM users WHERE email = ? OR google_sub = ?')
+        .bind(cleanEmail, profile.sub)
+        .first<{ id: string; email: string; name: string; plan: string; google_sub: string | null }>();
       if (!row) {
         const id = `usr_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
         await env.DB.prepare('INSERT INTO users (id, email, name, google_sub) VALUES (?, ?, ?, ?)')
-          .bind(id, profile.email.toLowerCase(), profile.name || profile.email.split('@')[0], profile.sub)
+          .bind(id, cleanEmail, displayName, profile.sub)
           .run();
-        row = { id, email: profile.email.toLowerCase(), name: profile.name || profile.email.split('@')[0], plan: 'free' };
+        row = { id, email: cleanEmail, name: displayName, plan: 'free', google_sub: profile.sub };
+      } else if (!row.google_sub) {
+        await env.DB.prepare("UPDATE users SET google_sub = ?, updated_at = datetime('now') WHERE id = ?")
+          .bind(profile.sub, row.id)
+          .run();
       }
       const jwt = await createJwt({ sub: row.id, email: row.email, plan: row.plan }, env.JWT_SECRET);
-      if (state === 'desktop') {
+      if (target === 'desktop') {
         return Response.redirect(`http://127.0.0.1:1429/oauth/sudobot?auth_token=${encodeURIComponent(jwt)}`, 302);
       }
-      return Response.redirect(`${env.APP_ORIGIN}/graphite/#auth_token=${encodeURIComponent(jwt)}`, 302);
+      if (customRedirect) {
+        const cleanBase = customRedirect.split('#')[0];
+        return Response.redirect(`${cleanBase}#auth_token=${encodeURIComponent(jwt)}`, 302);
+      }
+      // Fallback self-contained completion page if no return_to web URL was supplied
+      const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;background:#0b1120;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px"><div style="max-width:480px;width:100%;padding:24px;border:1px solid #1e293b;border-radius:16px;background:#0f172a"><h2 style="margin:0 0 8px;color:#38bdf8">Signed in as ${row.email}</h2><p style="margin:0 0 12px;color:#94a3b8;font-size:13px">Copy this session token and paste it into Graphite Studio -&gt; Account -&gt; Complete with Token:</p><textarea readonly onclick="this.select()" style="width:100%;height:88px;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;font-family:monospace;font-size:11px">${jwt}</textarea></div></body></html>`;
+      return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
 
     // --- STRIPE CHECKOUT (PRO ONE-TIME + BUSINESS/ENTERPRISE SUBSCRIPTIONS) ---
@@ -395,5 +455,9 @@ export default {
     }
 
     return jsonResp({ ok: true, service: 'Graphite Studio API (sudobot.work/graphite)' }, 200, origin);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unexpected server error.';
+      return jsonResp({ error: msg }, 500, origin);
+    }
   },
 };

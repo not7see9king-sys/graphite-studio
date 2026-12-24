@@ -9,6 +9,7 @@ import type {
   PlatformAdapter,
   SaveExportOptions,
   StreamChunk,
+  UpdateInstallResult,
   WebhookDispatchRequest,
   WebhookDispatchResponse,
 } from './types';
@@ -157,6 +158,31 @@ export class TauriAdapter implements PlatformAdapter {
   async setGraphicsPrefs(gpuMode: GpuMode): Promise<GraphicsPrefs> {
     const { invoke } = await import('@tauri-apps/api/core');
     return invoke<GraphicsPrefs>('set_graphics_prefs', { gpuMode });
+  }
+
+  async installUpdateAndRestart(
+    downloadUrl: string,
+    assetName: string,
+    onProgress?: (percent: number) => void
+  ): Promise<UpdateInstallResult> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const { listen } = await import('@tauri-apps/api/event');
+    const unlisten = await listen<{ percent: number }>('update-download-progress', (ev) => {
+      onProgress?.(ev.payload.percent);
+    });
+    try {
+      return await invoke<UpdateInstallResult>('download_and_install_update', {
+        downloadUrl,
+        assetName,
+      });
+    } finally {
+      unlisten();
+    }
+  }
+
+  async relaunchApp(): Promise<void> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    await invoke<void>('relaunch_app');
   }
 
   async readTextFile(projectRoot: string, relativePath: string): Promise<string> {

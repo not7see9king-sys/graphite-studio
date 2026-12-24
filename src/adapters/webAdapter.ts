@@ -9,6 +9,7 @@ import type {
   PlatformAdapter,
   SaveExportOptions,
   StreamChunk,
+  UpdateInstallResult,
   WebhookDispatchRequest,
   WebhookDispatchResponse,
 } from './types';
@@ -127,6 +128,24 @@ export class WebAdapter implements PlatformAdapter {
       platform: 'web',
       restartRequired: false,
     };
+  }
+
+  async installUpdateAndRestart(downloadUrl: string, assetName: string): Promise<UpdateInstallResult> {
+    if (typeof window !== 'undefined') {
+      window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+    }
+    return {
+      status: 'opened-browser',
+      path: assetName,
+      willRestart: false,
+      message: `Opened download for ${assetName} in your browser.`,
+    };
+  }
+
+  async relaunchApp(): Promise<void> {
+    if (typeof window !== 'undefined') {
+      window.location.reload();
+    }
   }
 
   async readTextFile(projectRoot: string, relativePath: string): Promise<string> {

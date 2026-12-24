@@ -60,6 +60,7 @@ import {
   saveInstalledPackageIds,
 } from '@/engine/pluginRegistry';
 import { playStudioSound, sendDesktopNotification } from '@/engine/soundEngine';
+import type { AvailableUpdateInfo } from '@/engine/releaseNotes';
 import {
   applyStyleToDocument,
   BUILT_IN_STYLES,
@@ -116,7 +117,9 @@ interface StudioState {
   viewLayout: 'graph' | 'stack';
   isRunning: boolean;
   chatBusyNodeIds: string[];
-  activeModal: null | 'presets' | 'customWizard' | 'engine' | 'zen' | 'diff' | 'snapshots' | 'clearConfirm' | 'commandPalette' | 'theme' | 'documentImport' | 'marketplace' | 'account' | 'calendar' | 'noteFullscreen';
+  activeModal: null | 'presets' | 'customWizard' | 'engine' | 'zen' | 'diff' | 'snapshots' | 'clearConfirm' | 'commandPalette' | 'theme' | 'documentImport' | 'marketplace' | 'account' | 'calendar' | 'noteFullscreen' | 'updates';
+  availableUpdate: AvailableUpdateInfo | null;
+  updateModalTab: 'updates' | 'whatsnew';
   activeDrawer: null | 'nodes' | 'codex' | 'academy';
   leftDrawerOpen: boolean;
   rightDrawer: null | 'codex' | 'academy';
@@ -215,11 +218,13 @@ interface StudioState {
   deleteCustomStyle: (styleId: string) => void;
   importStylePreset: (preset: StudioStylePreset) => void;
 
-  // Marketplace & Account actions
+  // Marketplace, Account & Updates actions
   installMarketplacePackage: (pkgId: string) => void;
   uninstallMarketplacePackage: (pkgId: string) => void;
   setAccountSession: (session: AccountSession | null) => void;
   signOutAccount: () => void;
+  setAvailableUpdate: (info: AvailableUpdateInfo | null) => void;
+  openUpdatesModal: (tab?: 'updates' | 'whatsnew') => void;
 
   // Calendar actions (standalone offline + .ics / Google sync)
   addCalendarEvent: (ev: Omit<CalendarEvent, 'id'>) => string;
@@ -316,6 +321,8 @@ export const useStudioStore = create<StudioState>()(
     isRunning: false,
     chatBusyNodeIds: [],
     activeModal: null,
+    availableUpdate: null,
+    updateModalTab: 'updates',
     activeDrawer: 'nodes',
     leftDrawerOpen: true,
     rightDrawer: null,
@@ -349,6 +356,12 @@ export const useStudioStore = create<StudioState>()(
     accountSession: loadAccountSession(),
 
     setMode: (mode) => set((s) => { s.mode = mode; }),
+    setAvailableUpdate: (info) => set((s) => { s.availableUpdate = info; }),
+    openUpdatesModal: (tab = 'updates') =>
+      set((s) => {
+        s.updateModalTab = tab;
+        s.activeModal = 'updates';
+      }),
     setViewLayout: (layout) => set((s) => { s.viewLayout = layout; }),
     setActiveModal: (modal, targetNodeId = null) =>
       set((s) => {

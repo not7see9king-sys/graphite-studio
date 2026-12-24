@@ -92,6 +92,13 @@ export interface SaveExportOptions {
   startDir?: string | null;
 }
 
+export interface UpdateInstallResult {
+  status: string;
+  path?: string | null;
+  willRestart: boolean;
+  message: string;
+}
+
 export interface DirectoryEntryInfo {
   name: string;
   relPath: string;
@@ -110,6 +117,12 @@ export interface PlatformAdapter {
   stopSpeech(): Promise<void>;
   getGraphicsPrefs(): Promise<GraphicsPrefs>;
   setGraphicsPrefs(gpuMode: GpuMode): Promise<GraphicsPrefs>;
+  installUpdateAndRestart(
+    downloadUrl: string,
+    assetName: string,
+    onProgress?: (percent: number) => void
+  ): Promise<UpdateInstallResult>;
+  relaunchApp(): Promise<void>;
   readTextFile(projectRoot: string, relativePath: string): Promise<string>;
   writeTextFile(projectRoot: string, relativePath: string, content: string): Promise<void>;
   listProjectFiles(projectRoot: string, subDir?: string): Promise<string[]>;

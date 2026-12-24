@@ -73,6 +73,8 @@ pub fn run() {
             commands::local_bridges::stop_speech,
             commands::local_bridges::get_graphics_prefs,
             commands::local_bridges::set_graphics_prefs,
+            commands::updater::download_and_install_update,
+            commands::updater::relaunch_app,
             commands::agent_bridge::sync_agent_bridge_state,
             commands::agent_bridge::resolve_agent_bridge_response,
         ])
