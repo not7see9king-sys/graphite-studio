@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Crown, Moon, Palette, Plus, RotateCcw, Search, Sliders, Sparkles, Sun, Trash2, X, Zap } from 'lucide-react';
 import { getPlatformAdapter } from '@/adapters';
+import type { GpuMode, GraphicsPrefs } from '@/adapters/types';
 import { useStudioStore } from '@/store/useStudioStore';
 import {
   BETA_VAULT_EDITIONS,
@@ -17,8 +18,11 @@ import {
 import {
   BUILT_IN_STYLES,
   FONT_STACKS,
+  loadRenderPerformanceMode,
+  saveRenderPerformanceMode,
   type ButtonShape,
   type PacketSpeed,
+  type RenderPerformanceMode,
   type StudioFontFamily,
   type StudioStylePreset,
   type StudioStyleTokens,
@@ -73,6 +77,8 @@ export function ThemeStudioModal() {
   const [spectrumHue, setSpectrumHue] = useState(205);
   const [newStyleName, setNewStyleName] = useState('');
   const [systemFonts, setSystemFonts] = useState<string[]>([]);
+  const [perfMode, setPerfMode] = useState<RenderPerformanceMode>(() => loadRenderPerformanceMode());
+  const [graphicsPrefs, setGraphicsPrefs] = useState<GraphicsPrefs | null>(null);
 
   useEffect(() => {
     void getPlatformAdapter()
@@ -80,6 +86,10 @@ export function ThemeStudioModal() {
       .then((fonts) => {
         if (fonts.length > 0) setSystemFonts(fonts);
       });
+    void getPlatformAdapter()
+      .getGraphicsPrefs()
+      .then((prefs) => setGraphicsPrefs(prefs))
+      .catch(() => {});
   }, []);
 
   // Theme resolution (Core 10 + 9 Beta Vault + 31 Extended Atelier = 50 built-in + custom)
@@ -995,6 +1005,71 @@ export function ThemeStudioModal() {
                       </select>
                     </div>
                   </div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 rounded-xl border border-emerald-500/30 bg-emerald-950/15 p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-emerald-200">Graphics &amp; GPU Acceleration</span>
+                  {graphicsPrefs && (
+                    <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300">
+                      {graphicsPrefs.effectiveBackend}
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11px] text-slate-300">
+                    Canvas Render Performance (Instant)
+                  </label>
+                  <select
+                    value={perfMode}
+                    onChange={(e) => {
+                      const next = e.target.value as RenderPerformanceMode;
+                      setPerfMode(next);
+                      saveRenderPerformanceMode(next);
+                      showToast(
+                        next === 'ultra-fast'
+                          ? 'Ultra-Fast Zero-FX Mode active (maximum frame rate).'
+                          : next === 'high'
+                          ? 'High Visuals active (full Vault animations & backdrop blur).'
+                          : 'Smooth Mode active (crisp visuals without heavy blur/idle loops).'
+                      );
+                    }}
+                    className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
+                  >
+                    <option value="smooth">Smooth (Recommended - Zero Blur Lag)</option>
+                    <option value="ultra-fast">Ultra-Fast (Zero-FX / Maximum FPS)</option>
+                    <option value="high">High Visuals (Full Vault FX &amp; Blur)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11px] text-slate-300">
+                    Desktop WebView Hardware GPU (Applies on Next Launch)
+                  </label>
+                  <select
+                    value={graphicsPrefs?.gpuMode ?? 'auto'}
+                    onChange={(e) => {
+                      const next = e.target.value as GpuMode;
+                      void getPlatformAdapter()
+                        .setGraphicsPrefs(next)
+                        .then((updated) => {
+                          setGraphicsPrefs(updated);
+                          showToast(
+                            `Desktop GPU mode saved: ${next.toUpperCase()}. Restart Graphite Studio to apply WebView backend change.`
+                          );
+                        })
+                        .catch((err) =>
+                          showToast(err instanceof Error ? err.message : 'Unable to save GPU preference.')
+                        );
+                    }}
+                    className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
+                  >
+                    <option value="auto">Auto (OS Default GPU)</option>
+                    <option value="gpu">Force Hardware GPU Compositing (Recommended on Linux/AMD/NVIDIA)</option>
+                    <option value="software">Software Safe Mode (Fallback for Driver Glitches)</option>
+                  </select>
                 </div>
               </div>
 

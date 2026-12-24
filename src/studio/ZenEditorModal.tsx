@@ -120,19 +120,6 @@ function renderXRayParagraph(paragraph: string, paraIdx: number): ReactNode {
   );
 }
 
-function triggerDownload(filename: string, content: string | Uint8Array, mime = 'text/plain;charset=utf-8') {
-  const blobPart: BlobPart = content instanceof Uint8Array ? (content.slice().buffer as ArrayBuffer) : content;
-  const blob = new Blob([blobPart], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
 function triggerPrintPdf(html: string) {
   const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
@@ -195,6 +182,9 @@ export function ZenEditorModal() {
   const [text, setText] = useState(initialText);
   const [xrayEnabled, setXrayEnabled] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [zenNotice, setZenNotice] = useState<string | null>(null);
+  const [selectedWordCount, setSelectedWordCount] = useState(0);
+  const selectionRangeRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
 
   // Inline selection polish state
   const [polishBusy, setPolishBusy] = useState(false);
@@ -211,6 +201,20 @@ export function ZenEditorModal() {
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
+  const notifyZen = (msg: string) => {
+    setZenNotice(msg);
+    showToast(msg);
+  };
+
+  const syncSelectionFromTextarea = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? 0;
+    const end = el.selectionEnd ?? 0;
+    selectionRangeRef.current = { start, end };
+    setSelectedWordCount(end > start ? countWords(text.slice(start, end)) : 0);
+  };
+
   useEffect(() => {
     setText(initialText);
   }, [initialText]);
@@ -221,20 +225,18 @@ export function ZenEditorModal() {
       setSprintRemaining((prev) => {
         if (prev <= 1) {
           setSprintRunning(false);
-          showToast('15-minute Word Sprint complete!');
+          notifyZen('15-minute Word Sprint complete!');
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [sprintRunning, showToast]);
+  }, [sprintRunning]);
 
   useEffect(() => {
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      void getPlatformAdapter().stopSpeech().catch(() => {});
     };
   }, []);
 
@@ -268,33 +270,64 @@ export function ZenEditorModal() {
     }
   };
 
+  const resolveActiveRange = (): { start: number; end: number; autoParagraph: boolean } | null => {
+    const el = textareaRef.current;
+    const liveStart = el ? el.selectionStart : selectionRangeRef.current.start;
+    const liveEnd = el ? el.selectionEnd : selectionRangeRef.current.end;
+    if (liveEnd > liveStart) {
+      return { start: liveStart, end: liveEnd, autoParagraph: false };
+    }
+    if (selectionRangeRef.current.end > selectionRangeRef.current.start) {
+      return {
+        start: selectionRangeRef.current.start,
+        end: selectionRangeRef.current.end,
+        autoParagraph: false,
+      };
+    }
+    if (!text.trim()) return null;
+
+    // Auto-select the current paragraph around the cursor (or entire draft if short)
+    const cursor = Math.max(0, Math.min(text.length, liveStart));
+    const prevBreak = text.lastIndexOf('\n\n', Math.max(0, cursor - 1));
+    const nextBreak = text.indexOf('\n\n', cursor);
+    const start = prevBreak === -1 ? 0 : prevBreak + 2;
+    const end = nextBreak === -1 ? text.length : nextBreak;
+    if (end > start && text.slice(start, end).trim()) {
+      return { start, end, autoParagraph: true };
+    }
+    return { start: 0, end: text.length, autoParagraph: true };
+  };
+
   const handleLockSelected = () => {
     const el = textareaRef.current;
-    if (!el) return;
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    if (start === end) {
-      showToast('Select a sentence or phrase in the editor first to lock it.');
+    const start =
+      el && el.selectionEnd > el.selectionStart ? el.selectionStart : selectionRangeRef.current.start;
+    const end =
+      el && el.selectionEnd > el.selectionStart ? el.selectionEnd : selectionRangeRef.current.end;
+    if (end <= start) {
+      notifyZen('Highlight a sentence or phrase in the editor first to wrap it in [[LOCK]]...[[/LOCK]].');
       return;
     }
     const selected = text.slice(start, end);
     const wrapped = `[[LOCK]]${selected}[[/LOCK]]`;
     const next = text.slice(0, start) + wrapped + text.slice(end);
     persistText(next);
-    showToast('Wrapped selection in [[LOCK]]...[[/LOCK]] guard.');
+    selectionRangeRef.current = { start, end: start + wrapped.length };
+    setSelectedWordCount(0);
+    notifyZen('Wrapped selection in [[LOCK]]...[[/LOCK]] guard.');
   };
 
   const handleInlinePolish = async (action: InlinePolishAction) => {
-    const el = textareaRef.current;
-    if (!el || polishBusy) return;
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    if (start === end) {
-      showToast('Highlight a sentence or paragraph first to run inline polish.');
+    if (polishBusy) return;
+    const range = resolveActiveRange();
+    if (!range) {
+      notifyZen('Write or load a draft first before running Selection Polish.');
       return;
     }
+    const { start, end, autoParagraph } = range;
     const selection = text.slice(start, end);
     setPolishBusy(true);
+    setZenNotice(null);
     try {
       const result = await runInlinePolish({
         action,
@@ -304,8 +337,13 @@ export function ZenEditorModal() {
         adapter: getPlatformAdapter(),
       });
       setPolishProposal({ rangeStart: start, rangeEnd: end, result });
+      if (autoParagraph) {
+        notifyZen(
+          `Applied "${action}" to current paragraph (${countWords(selection)} words) - highlight specific text to narrow scope.`
+        );
+      }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Inline polish failed.');
+      notifyZen(err instanceof Error ? err.message : 'Inline polish failed.');
     } finally {
       setPolishBusy(false);
     }
@@ -317,31 +355,54 @@ export function ZenEditorModal() {
     const next = text.slice(0, rangeStart) + result.proposed + text.slice(rangeEnd);
     persistText(next);
     setPolishProposal(null);
-    showToast('Applied inline polish edit.');
+    notifyZen('Applied inline polish edit.');
   };
 
-  const handleToggleSpeech = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      showToast('Read Aloud is not supported in this browser environment.');
-      return;
+  const handleExportAs = async (
+    filename: string,
+    content: string | Uint8Array,
+    mimeType: string,
+    extensions: string[],
+    filterLabel: string
+  ) => {
+    try {
+      const savedPath = await getPlatformAdapter().saveExportFile({
+        defaultFileName: filename,
+        content,
+        mimeType,
+        extensions,
+        filterLabel,
+        startDir: projectRoot,
+      });
+      if (savedPath) {
+        notifyZen(`Saved ${filterLabel} to: ${savedPath}`);
+      }
+    } catch (err) {
+      notifyZen(err instanceof Error ? err.message : `Failed to export ${filename}`);
     }
+  };
+
+  const handleToggleSpeech = async () => {
+    const adapter = getPlatformAdapter();
     if (isSpeaking) {
-      window.speechSynthesis.cancel();
+      await adapter.stopSpeech().catch(() => {});
       setIsSpeaking(false);
+      notifyZen('Read Aloud stopped.');
       return;
     }
     const clean = stripLockMarkers(text).trim();
     if (!clean) {
-      showToast('Nothing to read aloud yet.');
+      notifyZen('Nothing to read aloud yet.');
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(clean);
-    utterance.rate = 1.0;
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-    setIsSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    try {
+      setIsSpeaking(true);
+      const engineUsed = await adapter.speakText(clean, 1.0);
+      notifyZen(`Reading aloud via ${engineUsed}. Click "Stop Audio" anytime.`);
+    } catch (err) {
+      setIsSpeaking(false);
+      notifyZen(err instanceof Error ? err.message : 'Read Aloud unavailable on this system.');
+    }
   };
 
   const handleSaveToProject = async () => {
@@ -403,6 +464,7 @@ export function ZenEditorModal() {
 
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={handleLockSelected}
             className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-500/25"
             title="Wrap selected text with [[LOCK]]...[[/LOCK]]"
@@ -423,7 +485,7 @@ export function ZenEditorModal() {
 
           <button
             type="button"
-            onClick={handleToggleSpeech}
+            onClick={() => void handleToggleSpeech()}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
               isSpeaking
                 ? 'border-sky-400 bg-sky-500/20 text-sky-200'
@@ -466,27 +528,54 @@ export function ZenEditorModal() {
             </button>
           </div>
 
-          {/* Exports (.md, .txt, .fountain, .docx, Print/PDF) */}
+          {/* Exports (.md, .txt, .fountain, .docx via Save As picker, plus Print/PDF) */}
           <button
             type="button"
-            onClick={() => triggerDownload(`${safeSlug}.md`, exportMarkdown(docTitle, text), 'text/markdown;charset=utf-8')}
+            onClick={() =>
+              void handleExportAs(
+                `${safeSlug}.md`,
+                exportMarkdown(docTitle, text),
+                'text/markdown;charset=utf-8',
+                ['md'],
+                'Markdown Document'
+              )
+            }
             className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+            title="Save As Markdown (.md)"
           >
             <Download className="h-3 w-3" />
             .md
           </button>
           <button
             type="button"
-            onClick={() => triggerDownload(`${safeSlug}.txt`, exportPlainText(docTitle, text))}
+            onClick={() =>
+              void handleExportAs(
+                `${safeSlug}.txt`,
+                exportPlainText(docTitle, text),
+                'text/plain;charset=utf-8',
+                ['txt'],
+                'Plain Text Document'
+              )
+            }
             className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+            title="Save As Plain Text (.txt)"
           >
             <Download className="h-3 w-3" />
             .txt
           </button>
           <button
             type="button"
-            onClick={() => triggerDownload(`${safeSlug}.fountain`, exportFountain(docTitle, docAuthor, text))}
+            onClick={() =>
+              void handleExportAs(
+                `${safeSlug}.fountain`,
+                exportFountain(docTitle, docAuthor, text),
+                'text/plain;charset=utf-8',
+                ['fountain'],
+                'Fountain Screenplay'
+              )
+            }
             className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+            title="Save As Fountain Screenplay (.fountain)"
           >
             <Download className="h-3 w-3" />
             .fountain
@@ -494,14 +583,16 @@ export function ZenEditorModal() {
           <button
             type="button"
             onClick={() =>
-              triggerDownload(
+              void handleExportAs(
                 `${safeSlug}.docx`,
                 buildDocxBytes(docTitle, docAuthor, text),
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                ['docx'],
+                'Word Document (.docx)'
               )
             }
             className="inline-flex items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
-            title="Export standard Word / LibreOffice .docx"
+            title="Save As standard Word / LibreOffice .docx"
           >
             <Download className="h-3 w-3" />
             .docx
@@ -557,12 +648,16 @@ export function ZenEditorModal() {
               key={btn.id}
               type="button"
               disabled={polishBusy}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => void handleInlinePolish(btn.id)}
               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-200 hover:border-sky-500/50 hover:text-sky-200 disabled:opacity-40"
             >
               {btn.label}
             </button>
           ))}
+          <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-sky-300/90">
+            {selectedWordCount > 0 ? `${selectedWordCount}w selected` : 'No highlight -> current paragraph'}
+          </span>
           {polishBusy && <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />}
           <span className="mx-1 h-3.5 w-px bg-slate-800" />
           <button
@@ -608,6 +703,21 @@ export function ZenEditorModal() {
           )}
         </div>
       </div>
+
+      {/* Visible In-Editor Status Notice (export paths, Read Aloud feedback, polish notices) */}
+      {zenNotice && (
+        <div className="flex items-center justify-between gap-2 border-b border-sky-500/30 bg-sky-950/35 px-4 py-1.5 text-xs text-sky-100">
+          <span>{zenNotice}</span>
+          <button
+            type="button"
+            onClick={() => setZenNotice(null)}
+            className="rounded p-0.5 text-sky-300 hover:bg-sky-900/50"
+            aria-label="Dismiss editor notice"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Inline Polish Diff Review Banner */}
       {polishProposal && (
@@ -664,6 +774,9 @@ export function ZenEditorModal() {
             ref={textareaRef}
             value={text}
             onChange={(e) => persistText(e.target.value)}
+            onSelect={syncSelectionFromTextarea}
+            onMouseUp={syncSelectionFromTextarea}
+            onKeyUp={syncSelectionFromTextarea}
             placeholder="Write with concrete sensory grounding. Highlight any line for Lock Selected or Selection Polish..."
             className="h-full w-full flex-1 resize-none bg-slate-950 p-6 font-serif text-base leading-8 text-slate-100 placeholder:text-slate-600 focus:outline-none md:p-10"
           />

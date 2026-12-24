@@ -23,6 +23,25 @@ export type ButtonShape = 'rounded' | 'pill' | 'sharp' | 'outlined';
 export type WireIdlePattern = 'solid' | 'glow' | 'dashed' | 'dotted' | 'pulse';
 export type WireActivePattern = 'packets' | 'fast-dash' | 'pulse-surge' | 'laser';
 export type PacketSpeed = 'slow' | 'normal' | 'fast';
+export type RenderPerformanceMode = 'smooth' | 'high' | 'ultra-fast';
+
+const PERF_STORAGE_KEY = 'graphite_render_perf_v1';
+
+export function loadRenderPerformanceMode(): RenderPerformanceMode {
+  if (typeof localStorage === 'undefined') return 'smooth';
+  const raw = localStorage.getItem(PERF_STORAGE_KEY);
+  if (raw === 'high' || raw === 'ultra-fast' || raw === 'smooth') return raw;
+  return 'smooth';
+}
+
+export function saveRenderPerformanceMode(mode: RenderPerformanceMode): void {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(PERF_STORAGE_KEY, mode);
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.perfMode = mode;
+  }
+}
 
 export interface StudioStyleTokens {
   fontFamily: StudioFontFamily;
@@ -355,10 +374,11 @@ export function applyStyleToDocument(style: StudioStylePreset): void {
   root.dataset.buttonShape = t.buttonShape;
   root.dataset.cardShadow = t.cardShadow;
   root.dataset.surfaceFinish = t.surfaceFinish ?? 'matte';
-  root.dataset.reactiveMode = t.reactiveMode ?? 'cursor-specular-prism';
+  root.dataset.reactiveMode = t.reactiveMode ?? 'none';
   root.dataset.ribbonArch = t.ribbonArch ?? 'ribbon-flat';
   root.dataset.activeBorderPulse = t.activeBorderPulse === false ? 'off' : 'on';
   root.dataset.density = t.compactDensity ? 'compact' : 'comfortable';
+  root.dataset.perfMode = loadRenderPerformanceMode();
 
   const glowPct = Math.max(0, Math.min(100, t.nodeUnderGlow ?? (t.cardShadow === 'neon' ? 50 : 0)));
   const resolvedFont = t.customFontName?.trim()

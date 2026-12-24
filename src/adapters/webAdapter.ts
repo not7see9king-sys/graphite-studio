@@ -2,9 +2,12 @@ import type {
   AIProviderId,
   AIRequestPayload,
   DirectoryEntryInfo,
+  GpuMode,
+  GraphicsPrefs,
   LocalEnvironmentInfo,
   PickedLocalFile,
   PlatformAdapter,
+  SaveExportOptions,
   StreamChunk,
   WebhookDispatchRequest,
   WebhookDispatchResponse,
@@ -25,36 +28,105 @@ export class WebAdapter implements PlatformAdapter {
   }
 
   async saveFileAs(defaultFileName: string, content: string): Promise<string | null> {
+    return this.saveExportFile({
+      defaultFileName,
+      content,
+      mimeType: 'application/json',
+      extensions: ['json'],
+      filterLabel: 'Graphite Project',
+    });
+  }
+
+  async saveExportFile(options: SaveExportOptions): Promise<string | null> {
     if (typeof window === 'undefined') return null;
-    // Use File System Access API Save Picker in Chromium browsers when available, else standard download
+    const mime = options.mimeType ?? 'text/plain;charset=utf-8';
     const picker = (window as unknown as {
       showSaveFilePicker?: (opts: unknown) => Promise<{
         name: string;
-        createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }>;
+        createWritable: () => Promise<{ write: (data: Blob | string) => Promise<void>; close: () => Promise<void> }>;
       }>;
     }).showSaveFilePicker;
     if (typeof picker === 'function') {
       try {
+        const exts = (options.extensions ?? []).map((e) => (e.startsWith('.') ? e : `.${e}`));
+        const acceptMime = mime.split(';')[0] || 'application/octet-stream';
         const handle = await picker({
-          suggestedName: defaultFileName,
-          types: [{ description: 'Graphite Project', accept: { 'application/json': ['.json'] } }],
+          suggestedName: options.defaultFileName,
+          ...(exts.length > 0
+            ? { types: [{ description: options.filterLabel ?? 'Export File', accept: { [acceptMime]: exts } }] }
+            : {}),
         });
         const writable = await handle.createWritable();
-        await writable.write(content);
+        const blobPart: BlobPart =
+          options.content instanceof Uint8Array
+            ? (options.content.slice().buffer as ArrayBuffer)
+            : options.content;
+        await writable.write(new Blob([blobPart], { type: mime }));
         await writable.close();
         return handle.name;
-      } catch {
-        return null;
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return null;
       }
     }
-    const blob = new Blob([content], { type: 'application/json' });
+    const blobPart: BlobPart =
+      options.content instanceof Uint8Array
+        ? (options.content.slice().buffer as ArrayBuffer)
+        : options.content;
+    const blob = new Blob([blobPart], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = defaultFileName;
+    a.download = options.defaultFileName;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    return defaultFileName;
+    return options.defaultFileName;
+  }
+
+  async speakText(text: string, rate = 1.0): Promise<string> {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      throw new Error('Read Aloud is not supported in this browser.');
+    }
+    const clean = text.trim();
+    if (!clean) throw new Error('Nothing to read aloud yet.');
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.rate = rate;
+    window.speechSynthesis.speak(utterance);
+    return 'web-speech';
+  }
+
+  async stopSpeech(): Promise<void> {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  async getGraphicsPrefs(): Promise<GraphicsPrefs> {
+    const saved =
+      typeof localStorage !== 'undefined'
+        ? (localStorage.getItem('graphite_gpu_mode_v1') as GpuMode | null)
+        : null;
+    const gpuMode: GpuMode = saved === 'gpu' || saved === 'software' ? saved : 'auto';
+    return {
+      gpuMode,
+      effectiveBackend: 'Browser Hardware Compositor',
+      platform: 'web',
+      restartRequired: false,
+    };
+  }
+
+  async setGraphicsPrefs(gpuMode: GpuMode): Promise<GraphicsPrefs> {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('graphite_gpu_mode_v1', gpuMode);
+    }
+    return {
+      gpuMode,
+      effectiveBackend: 'Browser Hardware Compositor',
+      platform: 'web',
+      restartRequired: false,
+    };
   }
 
   async readTextFile(projectRoot: string, relativePath: string): Promise<string> {

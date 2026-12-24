@@ -111,6 +111,18 @@ pub fn write_absolute_file(path: String, content: String) -> Result<(), String> 
 }
 
 #[tauri::command]
+pub fn write_absolute_bytes(path: String, bytes: Vec<u8>) -> Result<(), String> {
+    let target = PathBuf::from(&path);
+    if !target.is_absolute() {
+        return Err("write_absolute_bytes requires an explicit absolute path.".to_string());
+    }
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Failed to create dir: {}", e))?;
+    }
+    fs::write(&target, bytes).map_err(|e| format!("Failed to write {:?}: {}", target, e))
+}
+
+#[tauri::command]
 pub fn list_directory_entries(
     project_root: String,
     sub_dir: Option<String>,

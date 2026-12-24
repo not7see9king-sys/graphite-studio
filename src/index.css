@@ -492,6 +492,38 @@ html[data-reactive-mode="starlight-firmament"] [data-node-id]::before {
   background: radial-gradient(175px circle at var(--mx) var(--my), rgba(199, 210, 254, 0.26), rgba(129, 140, 248, 0.14) 45%, transparent 70%);
 }
 
+/* =========================================================================
+   PERFORMANCE MODES (Smooth by default to eliminate WebKitGTK/desktop lag)
+   ========================================================================= */
+html[data-perf-mode="smooth"] .backdrop-blur-sm,
+html[data-perf-mode="smooth"] .backdrop-blur,
+html[data-perf-mode="ultra-fast"] .backdrop-blur-sm,
+html[data-perf-mode="ultra-fast"] .backdrop-blur {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-perf-mode="smooth"] [data-node-id] {
+  animation: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-perf-mode="ultra-fast"] [data-node-id],
+html[data-perf-mode="ultra-fast"] [data-node-id]::before,
+html[data-perf-mode="ultra-fast"] [data-node-id]::after {
+  animation: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: none !important;
+}
+
+html[data-perf-mode="ultra-fast"] [data-node-id]::before,
+html[data-perf-mode="ultra-fast"] [data-node-id]::after {
+  display: none !important;
+}
+
 /* Slim Architectural Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

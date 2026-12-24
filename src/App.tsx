@@ -755,11 +755,11 @@ export function App() {
           </div>
         )}
 
-        {/* Toast Notification Banner */}
+        {/* Toast Notification Banner (z-[100] so Zen Editor & modals never cover it) */}
         {toastMessage && (
           <div
             role="status"
-            className="fixed bottom-4 right-4 z-40 flex max-w-md items-center gap-3 rounded-xl border border-sky-500/40 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-slate-100 shadow-2xl backdrop-blur"
+            className="fixed bottom-4 right-4 z-[100] flex max-w-md items-center gap-3 rounded-xl border border-sky-500/40 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-slate-100 shadow-2xl"
           >
             <span className="h-2 w-2 shrink-0 rounded-full bg-sky-400" />
             <span className="flex-1">{toastMessage}</span>

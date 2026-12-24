@@ -74,6 +74,24 @@ export interface PickedLocalFile {
   bytes: Uint8Array;
 }
 
+export type GpuMode = 'auto' | 'gpu' | 'software';
+
+export interface GraphicsPrefs {
+  gpuMode: GpuMode;
+  effectiveBackend: string;
+  platform: string;
+  restartRequired: boolean;
+}
+
+export interface SaveExportOptions {
+  defaultFileName: string;
+  content: string | Uint8Array;
+  mimeType?: string;
+  extensions?: string[];
+  filterLabel?: string;
+  startDir?: string | null;
+}
+
 export interface DirectoryEntryInfo {
   name: string;
   relPath: string;
@@ -87,6 +105,11 @@ export interface PlatformAdapter {
   openProjectFolder(): Promise<string | null>;
   pickFile(options?: { title?: string; extensions?: string[] }): Promise<PickedLocalFile | null>;
   saveFileAs(defaultFileName: string, content: string, startDir?: string | null): Promise<string | null>;
+  saveExportFile(options: SaveExportOptions): Promise<string | null>;
+  speakText(text: string, rate?: number): Promise<string>;
+  stopSpeech(): Promise<void>;
+  getGraphicsPrefs(): Promise<GraphicsPrefs>;
+  setGraphicsPrefs(gpuMode: GpuMode): Promise<GraphicsPrefs>;
   readTextFile(projectRoot: string, relativePath: string): Promise<string>;
   writeTextFile(projectRoot: string, relativePath: string, content: string): Promise<void>;
   listProjectFiles(projectRoot: string, subDir?: string): Promise<string[]>;

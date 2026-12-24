@@ -1047,6 +1047,8 @@ pub fn save_native_file(
     title: Option<String>,
     default_name: Option<String>,
     start_dir: Option<String>,
+    extensions: Option<Vec<String>>,
+    filter_label: Option<String>,
 ) -> Result<Option<String>, String> {
     #[cfg(target_os = "linux")]
     {
@@ -1058,13 +1060,27 @@ pub fn save_native_file(
             Some(n) if !n.trim().is_empty() => PathBuf::from(&base_dir).join(n.trim()),
             _ => PathBuf::from(&base_dir).join("project.graphite.json"),
         };
+        let label = filter_label
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "Export File".to_string());
+        let kdialog_filter = match &extensions {
+            Some(exts) if !exts.is_empty() => {
+                let globs = exts
+                    .iter()
+                    .map(|e| format!("*.{}", e.trim_start_matches('.')))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                format!("{} ({}) | All Files (*)", label, globs)
+            }
+            _ => "Graphite Project (*.graphite.json *.json) | All Files (*)".to_string(),
+        };
         match linux_preferred_dialog_backend() {
             "kdialog" => {
                 if let Some(kdialog) = resolve_binary("kdialog") {
                     let mut cmd = Command::new(kdialog);
                     cmd.arg("--getsavefilename")
                         .arg(suggested.to_string_lossy().as_ref())
-                        .arg("Graphite Project (*.graphite.json *.json) | All Files (*)");
+                        .arg(&kdialog_filter);
                     if let Some(t) = title {
                         cmd.arg("--title").arg(t);
                     }
@@ -1084,6 +1100,17 @@ pub fn save_native_file(
                     if let Some(t) = title {
                         cmd.arg(format!("--title={}", t));
                     }
+                    if let Some(exts) = &extensions {
+                        if !exts.is_empty() {
+                            let globs = exts
+                                .iter()
+                                .map(|e| format!("*.{}", e.trim_start_matches('.')))
+                                .collect::<Vec<_>>()
+                                .join(" ");
+                            cmd.arg(format!("--file-filter={} | {}", label, globs));
+                        }
+                    }
+                    cmd.arg("--file-filter=All Files | *");
                     let out = cmd.output().map_err(|e| format!("zenity failed: {}", e))?;
                     if out.status.success() {
                         let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
@@ -1096,7 +1123,7 @@ pub fn save_native_file(
         }
     }
     #[cfg(not(target_os = "linux"))]
-    let _ = (title, default_name, start_dir);
+    let _ = (title, default_name, start_dir, extensions, filter_label);
     Ok(None)
 }
 
@@ -1182,4 +1209,232 @@ pub fn reveal_in_file_manager(path: String) -> Result<(), String> {
     }
     #[allow(unreachable_code)]
     Ok(())
+}
+
+// =========================================================================
+// NATIVE OS TEXT-TO-SPEECH (Read Aloud fallback when WebKitGTK has no voices)
+// =========================================================================
+
+static ACTIVE_TTS_CHILD: std::sync::OnceLock<std::sync::Mutex<Option<std::process::Child>>> =
+    std::sync::OnceLock::new();
+
+fn tts_slot() -> &'static std::sync::Mutex<Option<std::process::Child>> {
+    ACTIVE_TTS_CHILD.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+fn kill_active_tts() {
+    if let Ok(mut guard) = tts_slot().lock() {
+        if let Some(mut child) = guard.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+#[tauri::command]
+pub fn stop_speech() -> Result<(), String> {
+    kill_active_tts();
+    #[cfg(target_os = "linux")]
+    if let Some(spd) = resolve_binary("spd-say") {
+        let _ = Command::new(spd).arg("--cancel").status();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn speak_text(text: String, rate: Option<f32>) -> Result<String, String> {
+    let cleaned = text.trim();
+    if cleaned.is_empty() {
+        return Err("Nothing to read aloud yet.".to_string());
+    }
+    kill_active_tts();
+    let speed = rate.unwrap_or(1.0).clamp(0.6, 1.8);
+
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(bin) = resolve_binary("espeak-ng").or_else(|| resolve_binary("espeak")) {
+            let wpm = (165.0 * speed).round() as u32;
+            let child = Command::new(&bin)
+                .args(["-s", &wpm.to_string(), cleaned])
+                .spawn()
+                .map_err(|e| format!("Failed to start speech engine: {}", e))?;
+            if let Ok(mut guard) = tts_slot().lock() {
+                *guard = Some(child);
+            }
+            return Ok(bin.file_name().unwrap_or_default().to_string_lossy().to_string());
+        }
+        if let Some(bin) = resolve_binary("spd-say") {
+            let pct = ((speed - 1.0) * 100.0).round() as i32;
+            let child = Command::new(&bin)
+                .args(["-r", &pct.to_string(), cleaned])
+                .spawn()
+                .map_err(|e| format!("Failed to start spd-say: {}", e))?;
+            if let Ok(mut guard) = tts_slot().lock() {
+                *guard = Some(child);
+            }
+            return Ok("spd-say".to_string());
+        }
+        if let Some(bin) = resolve_binary("flite") {
+            let child = Command::new(&bin)
+                .args(["-t", cleaned])
+                .spawn()
+                .map_err(|e| format!("Failed to start flite: {}", e))?;
+            if let Ok(mut guard) = tts_slot().lock() {
+                *guard = Some(child);
+            }
+            return Ok("flite".to_string());
+        }
+        return Err(
+            "No Linux speech engine found. Install espeak-ng (Arch/CachyOS: `sudo pacman -S espeak-ng`, Ubuntu/Debian: `sudo apt install espeak-ng`) and try Read Aloud again."
+                .to_string(),
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let wpm = (185.0 * speed).round() as u32;
+        let child = Command::new("say")
+            .args(["-r", &wpm.to_string(), cleaned])
+            .spawn()
+            .map_err(|e| format!("Failed to start macOS say: {}", e))?;
+        if let Ok(mut guard) = tts_slot().lock() {
+            *guard = Some(child);
+        }
+        return Ok("macos-say".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let ps_rate = ((speed - 1.0) * 5.0).round() as i32;
+        let safe_text = cleaned.replace('\'', "''").replace('\n', " ");
+        let script = format!(
+            "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate = {}; $s.Speak('{}');",
+            ps_rate.clamp(-6, 6),
+            safe_text
+        );
+        let child = Command::new("powershell")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
+            .spawn()
+            .map_err(|e| format!("Failed to start Windows SpeechSynthesizer: {}", e))?;
+        if let Ok(mut guard) = tts_slot().lock() {
+            *guard = Some(child);
+        }
+        return Ok("windows-sapi".to_string());
+    }
+
+    #[allow(unreachable_code)]
+    Err("Native Read Aloud is unavailable on this platform.".to_string())
+}
+
+// =========================================================================
+// HARDWARE GPU ACCELERATION PREFERENCES (Applied on Desktop Launch)
+// =========================================================================
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct GraphicsPrefs {
+    pub gpu_mode: String, // "auto" | "gpu" | "software"
+    pub effective_backend: String,
+    pub platform: String,
+    pub restart_required: bool,
+}
+
+pub fn graphics_prefs_path() -> Option<PathBuf> {
+    if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
+        if !xdg.trim().is_empty() {
+            return Some(PathBuf::from(xdg).join("graphite-studio").join("graphics.json"));
+        }
+    }
+    #[cfg(target_os = "windows")]
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        return Some(PathBuf::from(appdata).join("graphite-studio").join("graphics.json"));
+    }
+    std::env::var("HOME")
+        .ok()
+        .map(|h| PathBuf::from(h).join(".config").join("graphite-studio").join("graphics.json"))
+}
+
+pub fn load_saved_gpu_mode() -> String {
+    let Some(path) = graphics_prefs_path() else {
+        return "auto".to_string();
+    };
+    let Ok(raw) = fs::read_to_string(path) else {
+        return "auto".to_string();
+    };
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return "auto".to_string();
+    };
+    match val.get("gpuMode").and_then(|v| v.as_str()) {
+        Some("gpu") => "gpu".to_string(),
+        Some("software") => "software".to_string(),
+        _ => "auto".to_string(),
+    }
+}
+
+fn current_backend_label(mode: &str) -> String {
+    #[cfg(target_os = "linux")]
+    {
+        if std::env::var("WEBKIT_DISABLE_COMPOSITING_MODE").ok().as_deref() == Some("1")
+            || mode == "software"
+        {
+            return "WebKitGTK Software Safe Mode".to_string();
+        }
+        if std::env::var("WEBKIT_FORCE_COMPOSITING_MODE").ok().as_deref() == Some("1")
+            || mode == "gpu"
+        {
+            return "WebKitGTK Hardware GPU Compositing".to_string();
+        }
+        return "WebKitGTK Auto (GPU-Preferred)".to_string();
+    }
+    #[cfg(target_os = "windows")]
+    {
+        return if mode == "software" {
+            "WebView2 Software Renderer".to_string()
+        } else {
+            "WebView2 Hardware GPU (DirectComposition)".to_string()
+        };
+    }
+    #[cfg(target_os = "macos")]
+    {
+        return if mode == "software" {
+            "WKWebView Reduced-FX Mode".to_string()
+        } else {
+            "WKWebView Metal GPU Acceleration".to_string()
+        };
+    }
+    #[allow(unreachable_code)]
+    "Default WebView".to_string()
+}
+
+#[tauri::command]
+pub fn get_graphics_prefs() -> Result<GraphicsPrefs, String> {
+    let mode = load_saved_gpu_mode();
+    Ok(GraphicsPrefs {
+        effective_backend: current_backend_label(&mode),
+        gpu_mode: mode,
+        platform: std::env::consts::OS.to_string(),
+        restart_required: false,
+    })
+}
+
+#[tauri::command]
+pub fn set_graphics_prefs(gpu_mode: String) -> Result<GraphicsPrefs, String> {
+    let normalized = match gpu_mode.trim().to_ascii_lowercase().as_str() {
+        "gpu" => "gpu",
+        "software" => "software",
+        _ => "auto",
+    };
+    if let Some(path) = graphics_prefs_path() {
+        if let Some(parent) = path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let body = serde_json::json!({ "gpuMode": normalized }).to_string();
+        fs::write(&path, body).map_err(|e| format!("Failed to save graphics prefs: {}", e))?;
+    }
+    Ok(GraphicsPrefs {
+        effective_backend: current_backend_label(normalized),
+        gpu_mode: normalized.to_string(),
+        platform: std::env::consts::OS.to_string(),
+        restart_required: true,
+    })
 }

@@ -2,9 +2,12 @@ import type {
   AIProviderId,
   AIRequestPayload,
   DirectoryEntryInfo,
+  GpuMode,
+  GraphicsPrefs,
   LocalEnvironmentInfo,
   PickedLocalFile,
   PlatformAdapter,
+  SaveExportOptions,
   StreamChunk,
   WebhookDispatchRequest,
   WebhookDispatchResponse,
@@ -76,36 +79,84 @@ export class TauriAdapter implements PlatformAdapter {
   }
 
   async saveFileAs(defaultFileName: string, content: string, startDir?: string | null): Promise<string | null> {
+    return this.saveExportFile({
+      defaultFileName,
+      content,
+      extensions: ['graphite.json', 'json'],
+      filterLabel: 'Graphite Project',
+      startDir,
+    });
+  }
+
+  async saveExportFile(options: SaveExportOptions): Promise<string | null> {
     const { invoke } = await import('@tauri-apps/api/core');
+    const title = `Save ${options.filterLabel ?? 'Export File'}`;
     let chosenPath: string | null = null;
     try {
-      const kdeSaved = await invoke<string | null>('save_native_file', {
-        title: 'Save Graphite Studio Canvas',
-        defaultName: defaultFileName,
-        startDir: startDir ?? null,
+      const nativeSaved = await invoke<string | null>('save_native_file', {
+        title,
+        defaultName: options.defaultFileName,
+        startDir: options.startDir ?? null,
+        extensions: options.extensions ?? null,
+        filterLabel: options.filterLabel ?? null,
       });
-      if (kdeSaved !== null) {
-        if (!kdeSaved.trim()) return null;
-        chosenPath = kdeSaved;
+      if (nativeSaved !== null) {
+        if (!nativeSaved.trim()) return null;
+        chosenPath = nativeSaved;
       }
     } catch {
-      // Fall through to Tauri save dialog
+      // Fall through to Tauri plugin save dialog
     }
     if (!chosenPath) {
       const { save } = await import('@tauri-apps/plugin-dialog');
+      const filters =
+        options.extensions && options.extensions.length > 0
+          ? [
+              { name: options.filterLabel ?? 'Export File', extensions: options.extensions },
+              { name: 'All Files', extensions: ['*'] },
+            ]
+          : [{ name: 'All Files', extensions: ['*'] }];
       const res = await save({
-        title: 'Save Graphite Studio Canvas',
-        defaultPath: defaultFileName,
-        filters: [
-          { name: 'Graphite Project', extensions: ['graphite.json', 'json'] },
-          { name: 'All Files', extensions: ['*'] },
-        ],
+        title,
+        defaultPath: options.defaultFileName,
+        filters,
       });
       chosenPath = typeof res === 'string' && res ? res : null;
     }
     if (!chosenPath) return null;
-    await invoke<void>('write_absolute_file', { path: chosenPath, content });
+
+    if (options.content instanceof Uint8Array) {
+      await invoke<void>('write_absolute_bytes', {
+        path: chosenPath,
+        bytes: Array.from(options.content),
+      });
+    } else {
+      await invoke<void>('write_absolute_file', {
+        path: chosenPath,
+        content: options.content,
+      });
+    }
     return chosenPath;
+  }
+
+  async speakText(text: string, rate = 1.0): Promise<string> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<string>('speak_text', { text, rate });
+  }
+
+  async stopSpeech(): Promise<void> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    await invoke<void>('stop_speech');
+  }
+
+  async getGraphicsPrefs(): Promise<GraphicsPrefs> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<GraphicsPrefs>('get_graphics_prefs');
+  }
+
+  async setGraphicsPrefs(gpuMode: GpuMode): Promise<GraphicsPrefs> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<GraphicsPrefs>('set_graphics_prefs', { gpuMode });
   }
 
   async readTextFile(projectRoot: string, relativePath: string): Promise<string> {

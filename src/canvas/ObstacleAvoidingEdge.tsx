@@ -78,13 +78,13 @@ function renderPacketMarker(
       </g>
     );
   }
-  // Default circle with luminous core
+  // Default circle with crisp luminous core (no slow SVG CSS blur filter)
   return (
     <g style={{ pointerEvents: 'none' }}>
-      <circle r={Math.max(3.4, width * 1.35)} fill={color} opacity={0.9} style={{ filter: 'blur(0.9px)' }}>
+      <circle r={Math.max(3.6, width * 1.4)} fill={color} opacity={0.35}>
         <animateMotion dur={durSec} begin={begin} repeatCount="indefinite" path={path} />
       </circle>
-      <circle r={Math.max(1.9, width * 0.78)} fill="#ffffff" opacity={0.96}>
+      <circle r={Math.max(1.9, width * 0.78)} fill="#ffffff" stroke={color} strokeWidth={0.9} opacity={0.98}>
         <animateMotion dur={durSec} begin={begin} repeatCount="indefinite" path={path} />
       </circle>
     </g>

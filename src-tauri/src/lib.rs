@@ -5,6 +5,30 @@ use std::sync::Arc;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Apply user's persisted GPU acceleration preference before creating WebKitGTK/WebView2
+    #[cfg(target_os = "linux")]
+    {
+        let gpu_mode = commands::local_bridges::load_saved_gpu_mode();
+        match gpu_mode.as_str() {
+            "gpu" => {
+                // SAFETY: executed once at process startup before any worker threads spawn
+                unsafe {
+                    std::env::remove_var("WEBKIT_DISABLE_DMABUF_RENDERER");
+                    std::env::remove_var("WEBKIT_DISABLE_COMPOSITING_MODE");
+                    std::env::set_var("WEBKIT_FORCE_COMPOSITING_MODE", "1");
+                }
+            }
+            "software" => {
+                unsafe {
+                    std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+                    std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+                    std::env::remove_var("WEBKIT_FORCE_COMPOSITING_MODE");
+                }
+            }
+            _ => {}
+        }
+    }
+
     let bridge_state = Arc::new(AgentBridgeState::new());
     let bridge_for_setup = Arc::clone(&bridge_state);
 
@@ -21,6 +45,7 @@ pub fn run() {
             commands::project_fs::read_file_bytes,
             commands::project_fs::write_text_file,
             commands::project_fs::write_absolute_file,
+            commands::project_fs::write_absolute_bytes,
             commands::project_fs::list_project_files,
             commands::project_fs::list_directory_entries,
             commands::ai_proxy::stream_ai_completion,
@@ -44,6 +69,10 @@ pub fn run() {
             commands::local_bridges::pick_native_file,
             commands::local_bridges::save_native_file,
             commands::local_bridges::reveal_in_file_manager,
+            commands::local_bridges::speak_text,
+            commands::local_bridges::stop_speech,
+            commands::local_bridges::get_graphics_prefs,
+            commands::local_bridges::set_graphics_prefs,
             commands::agent_bridge::sync_agent_bridge_state,
             commands::agent_bridge::resolve_agent_bridge_response,
         ])

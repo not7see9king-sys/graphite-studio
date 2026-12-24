@@ -1,4 +1,4 @@
-name: Release Graphite Studio (Linux / Windows / macOS / Web)
+name: Release Graphite Studio (Linux / Windows / macOS / Docker)
 
 on:
   push:
@@ -6,8 +6,12 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions:
+  contents: write
+  packages: write
+
 jobs:
-  build-web:
+  verify-and-web-bundle:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,23 +20,63 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck && npm test && npm run build:web
+      - run: npm run typecheck && npm test && npm run build
       - uses: actions/upload-artifact@v4
         with:
-          name: graphite-web-sudobot-dist
+          name: graphite-web-dist
           path: dist/
 
+  build-docker:
+    needs: verify-and-web-bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract Docker metadata (tags & labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/graphite-studio
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=0.9.0-beta
+            type=raw,value=latest
+      - name: Build and push Docker image to GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
   build-desktop:
+    needs: verify-and-web-bundle
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
             args: '--bundles appimage,deb,rpm'
-          - platform: macos-latest
-            args: '--bundles dmg'
           - platform: windows-latest
+            target: x86_64-pc-windows-msvc
             args: '--bundles msi,nsis'
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            args: '--target aarch64-apple-darwin --bundles dmg'
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+            args: '--target x86_64-apple-darwin --bundles dmg'
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +85,8 @@ jobs:
           node-version: 22
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - name: Install Linux Tauri dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |
@@ -53,7 +99,12 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: 'Graphite Studio v__VERSION__'
-          releaseBody: 'Cross-platform release for Linux (.AppImage, .deb, .rpm), Windows (.msi, .exe), and macOS (.dmg).'
+          releaseBody: |
+            Cross-platform Desktop builds and Docker image for **Graphite Studio v__VERSION__**:
+            - **Linux:** `.AppImage`, `.deb`, `.rpm`
+            - **Windows:** `.msi`, `.exe` (NSIS installer)
+            - **macOS:** `.dmg` (Apple Silicon `aarch64` & Intel `x86_64`)
+            - **Docker (GHCR):** `docker pull ghcr.io/${{ github.repository_owner }}/graphite-studio:latest`
           releaseDraft: true
-          prerelease: false
+          prerelease: true
           args: ${{ matrix.args }}
