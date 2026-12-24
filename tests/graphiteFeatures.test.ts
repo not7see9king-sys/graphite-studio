@@ -25,6 +25,7 @@ import { PLAN_CATALOG } from '@/engine/accountBilling';
 import { MARKETPLACE_CATALOG } from '@/engine/pluginRegistry';
 import { AcademyDrawer } from '@/studio/AcademyDrawer';
 import { ACADEMY_HONEST_EXPECTATION, PHILOSOPHY_BENCHMARK_RESULTS } from '@/studio/academyContent';
+import { isValidShowcaseId, loadPhilosophyShowcase } from '@/studio/showcaseLoader';
 import { AccountBillingModal } from '@/studio/AccountBillingModal';
 import { CommandPaletteModal } from '@/studio/CommandPaletteModal';
 import { DocumentImportModal } from '@/studio/DocumentImportModal';
@@ -872,12 +873,28 @@ describe('Graphite High-Leverage Features', () => {
     expect(cleaned.text).toContain('"Stand still," Mara said - without blinking.');
     expect(cleaned.text).not.toContain('  ');
 
-    // 5. Academy honest expectations & Philosophy of Writing Real Results
+    // 5. Academy honest expectations & Philosophy of Writing Real Results + live snapshots
     expect(ACADEMY_HONEST_EXPECTATION.headline).toContain('Stephen King');
     expect(PHILOSOPHY_BENCHMARK_RESULTS.length).toBe(6);
-    expect(PHILOSOPHY_BENCHMARK_RESULTS.some((r) => r.id === 'gemini-neon')).toBe(true);
+    expect(PHILOSOPHY_BENCHMARK_RESULTS.filter((r) => r.hasValidSnapshot).length).toBe(5);
+    expect(PHILOSOPHY_BENCHMARK_RESULTS.find((r) => r.id === 'graphite-architect-14b')?.hasValidSnapshot).toBe(false);
     const academyHtml = renderToStaticMarkup(createElement(AcademyDrawer));
     expect(academyHtml).toContain('Real Results');
     expect(academyHtml).toContain('No Day-One Stephen King Button');
+  });
+
+  it('loads all 5 valid Philosophy of Writing canvas snapshots with essays, Slop Gate reports, and auditor critiques', async () => {
+    const validEntries = PHILOSOPHY_BENCHMARK_RESULTS.filter((r) => r.hasValidSnapshot);
+    expect(validEntries.length).toBe(5);
+    for (const entry of validEntries) {
+      expect(isValidShowcaseId(entry.id)).toBe(true);
+      if (!isValidShowcaseId(entry.id)) continue;
+      const loaded = await loadPhilosophyShowcase(entry.id);
+      expect(loaded.nodeCount).toBe(10);
+      expect(loaded.edgeCount).toBeGreaterThanOrEqual(16);
+      expect(loaded.essayText.length).toBeGreaterThan(1000);
+      expect(loaded.slopGateReport).toContain('SLOP GATE');
+      expect(loaded.auditorCritique.length).toBeGreaterThan(200);
+    }
   });
 });

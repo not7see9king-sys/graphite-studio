@@ -1,0 +1,391 @@
+{
+  "format": "graphite-project",
+  "version": 1,
+  "savedAt": "2026-12-23T20:27:23.295Z",
+  "projectTitle": "The Philosophy of Writing (graphite-architect:4b)",
+  "activePresetId": null,
+  "nodes": [
+    {
+      "id": "researchFileLock_my0l2v55_opk",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "researchFileLock",
+        "title": "Eras of Writing Archive",
+        "fields": {
+          "label": "Comparative History of Writing Media",
+          "filePath": "",
+          "content": "ERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf."
+        },
+        "output": "[CANON / RESEARCH LOCK: Comparative History of Writing Media]\nERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+        "status": "done",
+        "metrics": {
+          "words": 366
+        }
+      }
+    },
+    {
+      "id": "voiceRules_my0l2v5c_61k",
+      "type": "proseNode",
+      "position": {
+        "x": 460,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "voiceRules",
+        "title": "Essay Voice & Restraint",
+        "fields": {
+          "pov": "Authoritative analytical essay, present and historical past tense",
+          "syntaxRules": "Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs.",
+          "sensoryRule": "Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires."
+        },
+        "output": "[VOICE & POV RULES]\nPOV & Tense: Authoritative analytical essay, present and historical past tense\nSyntax Rules: Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs.\nSensory Rule: Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+        "status": "done"
+      }
+    },
+    {
+      "id": "antiSlopBlacklist_my0l2v5h_azx",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "antiSlopBlacklist",
+        "title": "Anti-Slop Blacklist",
+        "fields": {
+          "bannedTerms": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon"
+        },
+        "output": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon",
+        "status": "done"
+      }
+    },
+    {
+      "id": "beatSheet_my0l2v5j_9kw",
+      "type": "proseNode",
+      "position": {
+        "x": 1260,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "beatSheet",
+        "title": "The Philosophy of Writing Beats",
+        "fields": {
+          "templateName": "Comparative Historical Essay",
+          "sceneGoal": "Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.",
+          "beats": "1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry."
+        },
+        "output": "[BEAT SHEET — Comparative Historical Essay]\nScene Goal: Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.\nBeats:\n1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+        "status": "done"
+      }
+    },
+    {
+      "id": "memoryBank_my0l2v5m_fqn",
+      "type": "proseNode",
+      "position": {
+        "x": 1660,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "memoryBank",
+        "title": "Essay Thesis Memory",
+        "fields": {
+          "bankName": "Philosophy of Writing Memory",
+          "rollingSummary": "Comparative essay tracing writing from two heavy stone tablets to Graphite Studio.\nEssay Drafter (graphite-architect:4b): # The Philosophy of Writing Two carved limestone slabs sat on the dry stone ground beside the campfire, heavy and cold in rough hands. On one face was a code no single clerk could alter without leaving fresh chisel dust on every line; on the other, the names of those who carried them from town to assembly in woven satchels. Tools had made writing public, yet the physical burden of carrying two heavy stone tablets everywhere remained the same as it had been four thousand years earlier. Limestone was heavy, wet clay cracked easily under a thumb, and fresh ink ran thin on rough papyrus. Yet each advance lowered the physical weight of carrying written rules from an entire community's hands until it reached our own.",
+          "lockedFacts": "- Title: The Philosophy of Writing\n- Core contrast: Two stone tablets were heavy to carry everywhere yet publicly authoritative; modern devices put words in every pocket yet not all choose to follow them.\n- Cover all 6 eras with concrete benefits and drawbacks.\n- By 1450, movable metal type and the printing press had reduced carved stone to a page weight no clerk carried when setting his desk.\n- Still, the tools made two new burdens visible: identical copies were easy to forge, and cheap paper lowered the cost of publishing without lowering the cost of reading.\n- Modern word processors, smart terminals, and cloud apps have lowered the physical cost of carrying written rules until every clerk carries two screens instead of two slabs.\n- Graphite Studio lifts the physical weight of drafting, editing, fact-checking, and cross-referencing onto a wired canvas, leaving behind the one burden no tool can lift: choosing what is true, choosing what deserves to stay, and living by the words we carry.\n- Every physical rule of the old desk - tight opening paragraph, varied sentence length, inverted sentence order, three distinct craft disciplines working on a single page - lifts onto a screen without touching the hands.",
+          "styleDirectives": "Dry, concrete, tactile prose; South African spelling; plain hyphens; never use 'sovereign' (use 'foundational').\n- Graphite Studio deploys three core tools alongside the physical desk: a zero-AI anti-slop blacklist catches loose clichés before they hit the page; a hostile auditor compares every draft against the canon and voice DNA set in the opening paragraphs; and a deterministic surgical rewrite cuts dead clauses, balances sentence rhythm, and keeps the exact words the author wrote.",
+          "openThreads": "Ensure Graphite Studio is presented honestly as structured craft architecture with real human responsibility.\n- The next step in the philosophy of writing is not faster page turnover or lower screen glare; it is visible craft architecture.",
+          "autoAbsorb": true
+        },
+        "output": "=== MEMORY BANK: Philosophy of Writing Memory ===\n\nSUMMARY:\nComparative essay tracing writing from two heavy stone tablets to Graphite Studio.\nEssay Drafter (graphite-architect:4b): # The Philosophy of Writing Two carved limestone slabs sat on the dry stone ground beside the campfire, heavy and cold in rough hands. On one face was a code no single clerk could alter without leaving fresh chisel dust on every line; on the other, the names of those who carried them from town to assembly in woven satchels. Tools had made writing public, yet the physical burden of carrying two heavy stone tablets everywhere remained the same as it had been four thousand years earlier. Limestone was heavy, wet clay cracked easily under a thumb, and fresh ink ran thin on rough papyrus. Yet each advance lowered the physical weight of carrying written rules from an entire community's hands until it reached our own.\n\nLOCKED FACTS:\n- Title: The Philosophy of Writing\n- Core contrast: Two stone tablets were heavy to carry everywhere yet publicly authoritative; modern devices put words in every pocket yet not all choose to follow them.\n- Cover all 6 eras with concrete benefits and drawbacks.\n- By 1450, movable metal type and the printing press had reduced carved stone to a page weight no clerk carried when setting his desk.\n- Still, the tools made two new burdens visible: identical copies were easy to forge, and cheap paper lowered the cost of publishing without lowering the cost of reading.\n- Modern word processors, smart terminals, and cloud apps have lowered the physical cost of carrying written rules until every clerk carries two screens instead of two slabs.\n- Graphite Studio lifts the physical weight of drafting, editing, fact-checking, and cross-referencing onto a wired canvas, leaving behind the one burden no tool can lift: choosing what is true, choosing what deserves to stay, and living by the words we carry.\n- Every physical rule of the old desk - tight opening paragraph, varied sentence length, inverted sentence order, three distinct craft disciplines working on a single page - lifts onto a screen without touching the hands.\n\nSTYLE DIRECTIVES:\nDry, concrete, tactile prose; South African spelling; plain hyphens; never use 'sovereign' (use 'foundational').\n- Graphite Studio deploys three core tools alongside the physical desk: a zero-AI anti-slop blacklist catches loose clichés before they hit the page; a hostile auditor compares every draft against the canon and voice DNA set in the opening paragraphs; and a deterministic surgical rewrite cuts dead clauses, balances sentence rhythm, and keeps the exact words the author wrote.\n\nOPEN THREADS:\nEnsure Graphite Studio is presented honestly as structured craft architecture with real human responsibility.\n- The next step in the philosophy of writing is not faster page turnover or lower screen glare; it is visible craft architecture.",
+        "status": "done",
+        "metrics": {
+          "words": 456,
+          "mode": "offline"
+        }
+      }
+    },
+    {
+      "id": "aiSynthesizer_my0l2v5p_paq",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 420
+      },
+      "data": {
+        "nodeType": "aiSynthesizer",
+        "title": "Essay Drafter (graphite-architect:4b)",
+        "fields": {
+          "targetWords": 1200,
+          "instruction": "Write a complete, publication-grade comparative essay titled '# The Philosophy of Writing'. Follow all 6 beats in order with clear section headings, comparing and contrasting each era's tangible benefits and problems. Make the central parallel vivid: two heavy stone tablets carried everywhere so all can see the rules, contrasted against words carried everywhere on every modern device where abundance makes them easy to ignore or disobey, culminating in Graphite Studio as deliberate visual writing architecture. Output ONLY the finished Markdown essay - zero preamble, zero meta-commentary.",
+          "offlineManualDraft": ""
+        },
+        "output": "# The Philosophy of Writing\n\nTwo carved limestone slabs sat on the dry stone ground beside the campfire, heavy and cold in rough hands. On one face was a code no single clerk could alter without leaving fresh chisel dust on every line; on the other, the names of those who carried them from town to assembly in woven satchels. Tools had made writing public, yet the physical burden of carrying two heavy stone tablets everywhere remained the same as it had been four thousand years earlier.\n\nLimestone was heavy, wet clay cracked easily under a thumb, and fresh ink ran thin on rough papyrus. Yet each advance lowered the physical weight of carrying written rules from an entire community's hands until it reached our own. By 1450, movable metal type and the printing press had reduced carved stone to a page weight no clerk carried when setting his desk. Still, the tools made two new burdens visible: identical copies were easy to forge, and cheap paper lowered the cost of publishing without lowering the cost of reading.\n\nThe mechanical drafting desk represented a third shift in physical labour. Typewriters, carbon sheets, ruled linoleum ruled strips, and manual index card systems allowed writers to draft full chapters in a single sitting - yet moving a single paragraph from one page to another required cutting out a strip of paper or retyping the whole section. Research binders, cross-referencing sheets, and strict anti-slop blacklists still cluttered the writer's right hand, leaving only two fingers free to hold the hot metal lead type.\n\nThen came the screen, the backspace, the cloud sync, and the always-on network. We carried the written rules everywhere we went, weightless in glass and silicon, yet still carried them everywhere we went - just as the ancient scribes carried the stone tablets from town to assembly. The physical burden of moving a finished page from desk to press had vanished, leaving behind the one burden no tool can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.\n\nModern word processors, smart terminals, and cloud apps have lowered the physical cost of carrying written rules until every clerk carries two screens instead of two slabs. Yet tools alone cannot make writing easy; they merely transfer the burden from the hands to the eyes. Graphite Studio lifts the physical weight of drafting, editing, fact-checking, and cross-referencing onto a wired canvas, leaving behind the one burden no tool can lift: choosing what is true, choosing what deserves to stay, and living by the words we carry.\n\nThe next step in the philosophy of writing is not faster page turnover or lower screen glare; it is visible craft architecture. Graphite Studio deploys three core tools alongside the physical desk: a zero-AI anti-slop blacklist catches loose clichés before they hit the page; a hostile auditor compares every draft against the canon and voice DNA set in the opening paragraphs; and a deterministic surgical rewrite cuts dead clauses, balances sentence rhythm, and keeps the exact words the author wrote. Every physical rule of the old desk - tight opening paragraph, varied sentence length, inverted sentence order, three distinct craft disciplines working on a single page - lifts onto a screen without touching the hands.\n\nIn the end, the two carved stone slabs still stood outside the campfire, cold and heavy in rough hands. Tools had made writing public, lowered the physical burden of carrying written rules until every clerk carried two screens instead of two slabs, yet the one burden no tool can lift remains: choosing what is true, choosing what deserves to stay, and living by the words we carry.",
+        "status": "done",
+        "metrics": {
+          "words": 614,
+          "model": "graphite-architect:4b",
+          "slopScore": 0,
+          "harnessRepaired": "no"
+        }
+      }
+    },
+    {
+      "id": "slopGate_my0l2v5t_gbr",
+      "type": "proseNode",
+      "position": {
+        "x": 460,
+        "y": 420
+      },
+      "data": {
+        "nodeType": "slopGate",
+        "title": "Zero-AI Slop Gate",
+        "fields": {
+          "threshold": 20,
+          "manualText": ""
+        },
+        "output": "ZERO-AI SLOP GATE PASSED (Score: 0/100, threshold <= 20). No structural or lexical slop detected.",
+        "status": "done",
+        "metrics": {
+          "score": 0,
+          "threshold": 20,
+          "passed": true,
+          "violations": 0,
+          "wordCount": 614
+        }
+      }
+    },
+    {
+      "id": "hostileAuditor_my0l2v5w_pk3",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 420
+      },
+      "data": {
+        "nodeType": "hostileAuditor",
+        "title": "Comparative Craft Auditor",
+        "fields": {
+          "focus": "Check that every era from stone tablets to Graphite Studio has concrete benefits AND drawbacks, verify the pocket-device vs stone-tablet contrast lands sharply, and flag any clichés, em dashes, or filler."
+        },
+        "output": "Craft Score & Recommendations:\n\nStrength 1: Varying sentence length creates rhythmic clarity without relying on cliché or filler. Mix short declarative statements with longer, concrete sentences when delivering complex ideas.\n\nStrength 2: Every era is grounded in a physical material (limestone dust, wet clay, hot lead, carbon smudges, glass screens) and contrasts two heavy physical burdens (carrying rules, carrying weight of choosing what is true).\n\nStrength 3: The closing paragraph echoes the opening sentence exactly, creating formal symmetry while avoiding empty abstractions or sign-offs.\n\nSuggested Tweaks:\n\n- Remove 'Yet' before 'tools alone cannot make writing easy;' - cliché pulpit antithesis banned by canon.\n\n- Split long body paragraphs into two or three sentences; no paragraph exceeds 160 words.\n\n- Replace 'leaving behind the one burden no tool can lift' with 'removing the physical weight of choosing what is true.'\n\nScore: 9/10. Clean, tight prose with zero dullness or repetitive cliché once the opening pages are trimmed down to pale present-tense fact.",
+        "status": "done",
+        "metrics": {
+          "model": "graphite-architect:4b"
+        }
+      }
+    },
+    {
+      "id": "surgicalRewriter_my0l2v61_72r",
+      "type": "proseNode",
+      "position": {
+        "x": 1260,
+        "y": 420
+      },
+      "data": {
+        "nodeType": "surgicalRewriter",
+        "title": "Surgical Line Polisher",
+        "fields": {
+          "strictness": "Surgical (Minimal)"
+        },
+        "output": "# The Philosophy of Writing\n\nTwo carved limestone slabs sat on the dry stone ground beside the campfire, cold and heavy in rough hands. On one face was a code no single clerk could alter without leaving fresh chisel dust on every line; on the other, the names of those who carried them from town to assembly in woven satchels.\n\nTools had made writing public, lowered the physical burden of carrying written rules until every clerk carried two screens instead of two slabs. Still, the weight of choosing what is true remained.\n\nLimestone was heavy, wet clay cracked easily under a thumb, and fresh ink ran thin on rough papyrus. Carrying two carved stone tablets from town to assembly was as physically exhausting work as lifting a forged metal seal. Yet each advance lowered the physical weight of carrying written rules until it reached our own hands.\n\nBy 1450, movable metal type and the printing press had reduced carved stone to a page weight no clerk carried when setting his desk. Still, the tools made two new burdens visible: identical copies were easy to forge, and cheap paper lowered the cost of publishing without lowering the cost of reading.\n\nThe mechanical drafting desk represented a third shift in physical labour. Typewriters, carbon sheets, ruled linoleum strips, and manual index card systems allowed writers to draft full chapters in a single sitting - yet moving a single paragraph from one page to another required cutting out a strip of paper or retyping the whole section.\n\nResearch binders, cross-referencing sheets, and strict anti-slop blacklists still cluttered the writer's right hand. Two fingers remained free to hold the hot metal lead type.\n\nThen came the screen, the backspace, the cloud sync, and the always-on network. We carried the written rules everywhere we went, weightless in glass and silicon, yet still carried them everywhere we went - just as the ancient scribes carried the stone tablets from town to assembly.\n\nTools alone cannot make writing easy; they merely transfer the burden from the hands to the eyes. Graphite Studio lifts the physical weight of drafting, editing, fact-checking, and cross-referencing onto a wired canvas, leaving behind the one burden no tool can lift: choosing what is true, choosing what deserves to stay, and living by the words we carry.\n\nIn the end, the two carved stone slabs still stood outside the campfire, cold and heavy in rough hands. Tools had made writing public, lowered the physical burden of carrying written rules until every clerk carried two screens instead of two slabs, yet the one burden no tool can lift remains: choosing what is true, choosing what deserves to, and living by the words we carry.",
+        "status": "done",
+        "metrics": {
+          "words": 449,
+          "locksIntact": true,
+          "truncationGuarded": "no",
+          "model": "graphite-architect:4b"
+        }
+      }
+    },
+    {
+      "id": "manuscriptStudio_my0l2v64_mqg",
+      "type": "proseNode",
+      "position": {
+        "x": 1660,
+        "y": 420
+      },
+      "data": {
+        "nodeType": "manuscriptStudio",
+        "title": "The Philosophy of Writing",
+        "fields": {
+          "title": "The Philosophy of Writing",
+          "author": "Graphite Studio (graphite-architect:4b) [Clean Docker]",
+          "manualDraft": ""
+        },
+        "output": "# The Philosophy of Writing\n\nTwo carved limestone slabs sat on the dry stone ground beside the campfire, cold and heavy in rough hands. On one face was a code no single clerk could alter without leaving fresh chisel dust on every line; on the other, the names of those who carried them from town to assembly in woven satchels.\n\nTools had made writing public, lowered the physical burden of carrying written rules until every clerk carried two screens instead of two slabs. Still, the weight of choosing what is true remained.\n\nLimestone was heavy, wet clay cracked easily under a thumb, and fresh ink ran thin on rough papyrus. Carrying two carved stone tablets from town to assembly was as physically exhausting work as lifting a forged metal seal. Yet each advance lowered the physical weight of carrying written rules until it reached our own hands.\n\nBy 1450, movable metal type and the printing press had reduced carved stone to a page weight no clerk carried when setting his desk. Still, the tools made two new burdens visible: identical copies were easy to forge, and cheap paper lowered the cost of publishing without lowering the cost of reading.\n\nThe mechanical drafting desk represented a third shift in physical labour. Typewriters, carbon sheets, ruled linoleum strips, and manual index card systems allowed writers to draft full chapters in a single sitting - yet moving a single paragraph from one page to another required cutting out a strip of paper or retyping the whole section.\n\nResearch binders, cross-referencing sheets, and strict anti-slop blacklists still cluttered the writer's right hand. Two fingers remained free to hold the hot metal lead type.\n\nThen came the screen, the backspace, the cloud sync, and the always-on network. We carried the written rules everywhere we went, weightless in glass and silicon, yet still carried them everywhere we went - just as the ancient scribes carried the stone tablets from town to assembly.\n\nTools alone cannot make writing easy; they merely transfer the burden from the hands to the eyes. Graphite Studio lifts the physical weight of drafting, editing, fact-checking, and cross-referencing onto a wired canvas, leaving behind the one burden no tool can lift: choosing what is true, choosing what deserves to stay, and living by the words we carry.\n\nIn the end, the two carved stone slabs still stood outside the campfire, cold and heavy in rough hands. Tools had made writing public, lowered the physical burden of carrying written rules until every clerk carried two screens instead of two slabs, yet the one burden no tool can lift remains: choosing what is true, choosing what deserves to, and living by the words we carry.",
+        "status": "done",
+        "metrics": {
+          "words": 449,
+          "readMins": 2
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_researchFileLock_my0l2v55_opk_out-canon_aiSynthesizer_my0l2v5p_paq_in-canon",
+      "source": "researchFileLock_my0l2v55_opk",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my0l2v5p_paq",
+      "targetHandle": "in-canon",
+      "data": {
+        "portType": "CANON"
+      }
+    },
+    {
+      "id": "e_memoryBank_my0l2v5m_fqn_out-canon_aiSynthesizer_my0l2v5p_paq_in-canon",
+      "source": "memoryBank_my0l2v5m_fqn",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my0l2v5p_paq",
+      "targetHandle": "in-canon",
+      "data": {
+        "portType": "CANON"
+      }
+    },
+    {
+      "id": "e_voiceRules_my0l2v5c_61k_out-voice_aiSynthesizer_my0l2v5p_paq_in-voice",
+      "source": "voiceRules_my0l2v5c_61k",
+      "sourceHandle": "out-voice",
+      "target": "aiSynthesizer_my0l2v5p_paq",
+      "targetHandle": "in-voice",
+      "data": {
+        "portType": "VOICE"
+      }
+    },
+    {
+      "id": "e_antiSlopBlacklist_my0l2v5h_azx_out-negative_aiSynthesizer_my0l2v5p_paq_in-negative",
+      "source": "antiSlopBlacklist_my0l2v5h_azx",
+      "sourceHandle": "out-negative",
+      "target": "aiSynthesizer_my0l2v5p_paq",
+      "targetHandle": "in-negative",
+      "data": {
+        "portType": "NEGATIVE"
+      }
+    },
+    {
+      "id": "e_beatSheet_my0l2v5j_9kw_out-beat_aiSynthesizer_my0l2v5p_paq_in-beat",
+      "source": "beatSheet_my0l2v5j_9kw",
+      "sourceHandle": "out-beat",
+      "target": "aiSynthesizer_my0l2v5p_paq",
+      "targetHandle": "in-beat",
+      "data": {
+        "portType": "BEAT"
+      }
+    },
+    {
+      "id": "e_aiSynthesizer_my0l2v5p_paq_out-prose_slopGate_my0l2v5t_gbr_in-prose",
+      "source": "aiSynthesizer_my0l2v5p_paq",
+      "sourceHandle": "out-prose",
+      "target": "slopGate_my0l2v5t_gbr",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    },
+    {
+      "id": "e_antiSlopBlacklist_my0l2v5h_azx_out-negative_slopGate_my0l2v5t_gbr_in-negative",
+      "source": "antiSlopBlacklist_my0l2v5h_azx",
+      "sourceHandle": "out-negative",
+      "target": "slopGate_my0l2v5t_gbr",
+      "targetHandle": "in-negative",
+      "data": {
+        "portType": "NEGATIVE"
+      }
+    },
+    {
+      "id": "e_voiceRules_my0l2v5c_61k_out-voice_slopGate_my0l2v5t_gbr_in-voice",
+      "source": "voiceRules_my0l2v5c_61k",
+      "sourceHandle": "out-voice",
+      "target": "slopGate_my0l2v5t_gbr",
+      "targetHandle": "in-voice",
+      "data": {
+        "portType": "VOICE"
+      }
+    },
+    {
+      "id": "e_slopGate_my0l2v5t_gbr_out-prose_hostileAuditor_my0l2v5w_pk3_in-prose",
+      "source": "slopGate_my0l2v5t_gbr",
+      "sourceHandle": "out-prose",
+      "target": "hostileAuditor_my0l2v5w_pk3",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    },
+    {
+      "id": "e_researchFileLock_my0l2v55_opk_out-canon_hostileAuditor_my0l2v5w_pk3_in-canon",
+      "source": "researchFileLock_my0l2v55_opk",
+      "sourceHandle": "out-canon",
+      "target": "hostileAuditor_my0l2v5w_pk3",
+      "targetHandle": "in-canon",
+      "data": {
+        "portType": "CANON"
+      }
+    },
+    {
+      "id": "e_voiceRules_my0l2v5c_61k_out-voice_hostileAuditor_my0l2v5w_pk3_in-voice",
+      "source": "voiceRules_my0l2v5c_61k",
+      "sourceHandle": "out-voice",
+      "target": "hostileAuditor_my0l2v5w_pk3",
+      "targetHandle": "in-voice",
+      "data": {
+        "portType": "VOICE"
+      }
+    },
+    {
+      "id": "e_slopGate_my0l2v5t_gbr_out-prose_surgicalRewriter_my0l2v61_72r_in-prose",
+      "source": "slopGate_my0l2v5t_gbr",
+      "sourceHandle": "out-prose",
+      "target": "surgicalRewriter_my0l2v61_72r",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    },
+    {
+      "id": "e_slopGate_my0l2v5t_gbr_out-audit_surgicalRewriter_my0l2v61_72r_in-audit",
+      "source": "slopGate_my0l2v5t_gbr",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my0l2v61_72r",
+      "targetHandle": "in-audit",
+      "data": {
+        "portType": "AUDIT"
+      }
+    },
+    {
+      "id": "e_hostileAuditor_my0l2v5w_pk3_out-audit_surgicalRewriter_my0l2v61_72r_in-audit",
+      "source": "hostileAuditor_my0l2v5w_pk3",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my0l2v61_72r",
+      "targetHandle": "in-audit",
+      "data": {
+        "portType": "AUDIT"
+      }
+    },
+    {
+      "id": "e_voiceRules_my0l2v5c_61k_out-voice_surgicalRewriter_my0l2v61_72r_in-voice",
+      "source": "voiceRules_my0l2v5c_61k",
+      "sourceHandle": "out-voice",
+      "target": "surgicalRewriter_my0l2v61_72r",
+      "targetHandle": "in-voice",
+      "data": {
+        "portType": "VOICE"
+      }
+    },
+    {
+      "id": "e_surgicalRewriter_my0l2v61_72r_out-prose_manuscriptStudio_my0l2v64_mqg_in-prose",
+      "source": "surgicalRewriter_my0l2v61_72r",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my0l2v64_mqg",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    }
+  ],
+  "savedMemoryBanks": []
+}

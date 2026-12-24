@@ -203,6 +203,7 @@ export interface PhilosophyBenchmarkEntry {
   words: string;
   slopScore: string;
   runtime: string;
+  hasValidSnapshot: boolean;
   verdict: string;
   whatWorked: string;
   honestFlaws: string;
@@ -228,6 +229,7 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
     words: '1,239 words',
     slopScore: '0 / 100 (PASS)',
     runtime: 'Full 10/10 pipeline',
+    hasValidSnapshot: true,
     verdict: 'Publication-ready benchmark - full 6-era material arc and disciplined South African register.',
     whatWorked:
       'Held every constraint simultaneously: concrete hardware across all six eras (40 kg limestone vs 200 g pocket glass), zero banned terms, zero em dashes, varied sentence rhythm (FK Grade 9.2), and a subtle, earned Graphite Studio close.',
@@ -243,6 +245,7 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
     words: '1,202 words',
     slopScore: '5 / 100 (PASS)',
     runtime: '~90s local GPU',
+    hasValidSnapshot: true,
     verdict: 'Strongest long-form local essay draft, with persuasive Graphite Studio framing.',
     whatWorked:
       'Hit the full 1,200-word target locally on a 12 GB GPU with clear historical transitions and strong argument framing around visible craft architecture.',
@@ -258,6 +261,7 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
     words: '638 words',
     slopScore: '9 / 100 (PASS)',
     runtime: '112.1s clean Docker',
+    hasValidSnapshot: true,
     verdict: 'Best local 12 GB GPU all-rounder - completed all 10 nodes including Surgical Rewriter.',
     whatWorked:
       'Zero pipeline errors, strong opening imagery, crisp closing line, and followed South African spelling and plain-hyphen rules reliably.',
@@ -273,6 +277,7 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
     words: '450 words',
     slopScore: '0 / 100 (PASS)',
     runtime: '20.0s clean Docker',
+    hasValidSnapshot: true,
     verdict: 'Ultra-fast laptop model for quick outlines and clean short drafts.',
     whatWorked:
       'Finished the full 10-node pipeline in 20 seconds flat with 0/100 Slop Score and symmetrical framing around the campfire slabs.',
@@ -288,6 +293,7 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
     words: '270 words',
     slopScore: '0 / 100 (PASS)',
     runtime: '24.7s clean Docker',
+    hasValidSnapshot: true,
     verdict: 'Clean micro-essay, but too short for multi-era analytical pieces.',
     whatWorked:
       'Zero slop flags and fast 24.7s full-pipeline execution with crisp opening contrast on the banks of the Euphrates.',
@@ -303,6 +309,7 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
     words: 'Hardware-gated on 12 GB',
     slopScore: 'Lowest train loss (0.7860)',
     runtime: 'Spilled 10% CPU on RX 6700 XT',
+    hasValidSnapshot: false,
     verdict: 'Strongest trained open weights, but requires 16 GB+ VRAM (or headless 12 GB) for real-time use.',
     whatWorked:
       'Achieved the lowest A100 training loss (0.7860, step-70 0.0127) across the entire Graphite family.',
