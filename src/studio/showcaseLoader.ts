@@ -3,6 +3,8 @@ import { parseProjectBundle, type GraphiteProjectBundle } from '@/engine/project
 export type ValidShowcaseId =
   | 'gemini-neon'
   | 'gemini-helium'
+  | 'gemini-hydrogen'
+  | 'gemini-carbon'
   | 'gemma4-12b'
   | 'gemma4-heretic-12b'
   | 'gemma3-abliterated-12b'
@@ -30,6 +32,8 @@ export interface LoadedPhilosophyShowcase {
 const SHOWCASE_IMPORTERS: Record<ValidShowcaseId, () => Promise<{ default: unknown }>> = {
   'gemini-neon': () => import('./showcases/gemini-neon.json'),
   'gemini-helium': () => import('./showcases/gemini-helium.json'),
+  'gemini-hydrogen': () => import('./showcases/gemini-hydrogen.json'),
+  'gemini-carbon': () => import('./showcases/gemini-carbon.json'),
   'gemma4-12b': () => import('./showcases/gemma4-12b.json'),
   'gemma4-heretic-12b': () => import('./showcases/gemma4-heretic-12b.json'),
   'gemma3-abliterated-12b': () => import('./showcases/gemma3-abliterated-12b.json'),

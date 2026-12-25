@@ -255,6 +255,38 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
       'Every era solved one constraint by trading away another: stone bought authority with weight; print bought reach with rigidity; paper cards bought structure with fragility; glass bought speed with distraction.',
   },
   {
+    id: 'gemini-hydrogen',
+    model: 'Gemini Hydrogen (Cloud Frontier)',
+    tier: 'Cloud Frontier',
+    words: '1,192 words',
+    slopScore: '0 / 100 (PASS)',
+    runtime: 'Full 10/10 pipeline',
+    hasValidSnapshot: true,
+    verdict: 'Publication-ready co-leader - closest frontier word count (-8w), 0 slop flags, cleanest editorial cadence.',
+    whatWorked:
+      'Landed 8 words from target (1,192 words) with 0/100 Slop Score, 0 em dashes, FK Grade 10.6, crisp South African spelling, and an accurate unhyped mapping of all 9 core Graphite Studio nodes.',
+    honestFlaws:
+      'Uses bold inline node names in the closing section (easy to unbold in Zen Editor for magazine print) and requires cloud inference.',
+    excerpt:
+      'From wet clay to lit glass, the central question of writing has stayed constant: how to match freedom of revision with accountability to truth.',
+  },
+  {
+    id: 'gemini-carbon',
+    model: 'Gemini Carbon (Cloud Frontier)',
+    tier: 'Cloud Frontier',
+    words: '1,211 words',
+    slopScore: '9 / 100 (PASS)',
+    runtime: 'Full 10/10 pipeline',
+    hasValidSnapshot: true,
+    verdict: 'Most historically specific frontier draft (Uruk diorite, Mainz quoins, Remington typebars) and strongest closing line.',
+    whatWorked:
+      'Hit 1,211 words (+11 over target), 0 em dashes, FK Grade 10.5, sharp friction-vs-judgement thesis, and a memorable closing metaphor uniting stone chisels and glass screens.',
+    honestFlaws:
+      'Tripped 1 custom blacklist hit (score 9/100) for using the literal historical word "sovereign" ("outlived the sovereign who ordered it") - trivial 1-word swap in Zen Editor.',
+    excerpt:
+      'Stone taught us that words endure when they cost effort; glass gave words wings while tempting us to forget their weight. Graphite Studio puts the chisel back under human judgement without putting the boulder back on the writer\'s back.',
+  },
+  {
     id: 'gemma4-12b',
     model: 'gemma4:12b (Local 100% GPU)',
     tier: 'Local 12B',

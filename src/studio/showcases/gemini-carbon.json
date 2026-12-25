@@ -1,0 +1,407 @@
+{
+  "format": "graphite-project",
+  "version": 1,
+  "savedAt": "2026-12-25T11:26:40.987Z",
+  "projectTitle": "The Philosophy of Writing (Gemini Carbon (High))",
+  "activePresetId": null,
+  "nodes": [
+    {
+      "id": "researchFileLock_my07mq4j_92r",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "researchFileLock",
+        "title": "Eras of Writing Archive",
+        "fields": {
+          "content": "ERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+          "filePath": "",
+          "label": "Comparative History of Writing Media"
+        },
+        "output": "[CANON / RESEARCH LOCK: Comparative History of Writing Media]\nERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+        "status": "done",
+        "metrics": {
+          "words": 366
+        }
+      }
+    },
+    {
+      "id": "voiceRules_my07mq5k_z9s",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 400
+      },
+      "data": {
+        "nodeType": "voiceRules",
+        "title": "Essay Voice & Restraint",
+        "fields": {
+          "pov": "Authoritative analytical essay, present and historical past tense",
+          "sensoryRule": "Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+          "syntaxRules": "Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs."
+        },
+        "output": "[VOICE & POV RULES]\nPOV & Tense: Authoritative analytical essay, present and historical past tense\nSyntax Rules: Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs.\nSensory Rule: Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "antiSlopBlacklist_my07mq6b_wst",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 740
+      },
+      "data": {
+        "nodeType": "antiSlopBlacklist",
+        "title": "Anti-Slop Blacklist",
+        "fields": {
+          "bannedTerms": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon"
+        },
+        "output": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "beatSheet_my07mq6y_hah",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 1080
+      },
+      "data": {
+        "nodeType": "beatSheet",
+        "title": "The Philosophy of Writing Beats",
+        "fields": {
+          "beats": "1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+          "sceneGoal": "Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.",
+          "templateName": "Comparative Historical Essay"
+        },
+        "output": "[BEAT SHEET — Comparative Historical Essay]\nScene Goal: Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.\nBeats:\n1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "memoryBank_my07mq7u_bp9",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 1420
+      },
+      "data": {
+        "nodeType": "memoryBank",
+        "title": "Essay Thesis Memory",
+        "fields": {
+          "autoAbsorb": true,
+          "bankName": "Philosophy of Writing Memory",
+          "lockedFacts": "- Model: Gemini Carbon (High)\n- Speed / Fit: Cloud Frontier\n- Verified Telemetry: 1211 words | Slop Gate 9/100 (1 flags) | FK Grade 10.5 | 0 em dashes",
+          "openThreads": "Passed Zero-AI Slop Gate; available for live inspection or Zen Editor polish.",
+          "rollingSummary": "Comparative historical essay drafted by Gemini Carbon (High) (Cloud Frontier) comparing writing from limestone tablets to glass screens and Graphite Studio.",
+          "styleDirectives": "Dry, concrete, tactile prose; South African spelling; plain hyphens; never use 'sovereign' (use 'foundational').\n- The authority was literal and tactile.\n- The authority moved from the stone to the publisher, and the cost was the dilution of the unique voice into the mass-produced sheet.\n- The writer’s labour was mechanical and tactile, a constant negotiation between the layout of the page and the limits of the paper.\n- It separates the Canon from the Voice DNA."
+        },
+        "output": "[MEMORY BANK: Philosophy of Writing Memory]\n\nRolling Summary:\nComparative historical essay drafted by Gemini Carbon (High) (Cloud Frontier) comparing writing from limestone tablets to glass screens and Graphite Studio.\n\nLocked Facts & Canon:\n- Model: Gemini Carbon (High)\n- Speed / Fit: Cloud Frontier\n- Verified Telemetry: 1211 words | Slop Gate 9/100 (1 flags) | FK Grade 10.5 | 0 em dashes\n\nOpen Threads:\nPassed Zero-AI Slop Gate; available for live inspection or Zen Editor polish.",
+        "status": "done",
+        "metrics": {
+          "words": 74,
+          "approxTokens": 100
+        }
+      }
+    },
+    {
+      "id": "aiSynthesizer_my07mq8r_c7v",
+      "type": "proseNode",
+      "position": {
+        "x": 460,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "aiSynthesizer",
+        "title": "Essay Drafter (Gemini Carbon (High))",
+        "fields": {
+          "instruction": "Write a complete, publication-grade comparative essay titled '# The Philosophy of Writing'. Follow all 6 beats in order with clear section headings, comparing and contrasting each era's tangible benefits and problems. Make the central parallel vivid: two heavy stone tablets carried everywhere so all can see the rules, contrasted against words carried everywhere on every modern device where abundance makes them easy to ignore or disobey, culminating in Graphite Studio as deliberate visual writing architecture. Output ONLY the finished Markdown essay - zero preamble, zero meta-commentary.",
+          "offlineManualDraft": "",
+          "targetWords": 1200
+        },
+        "output": "# The Philosophy of Writing\n\nEvery writing tool strikes a bargain between physical friction and cognitive judgement. Across 5,000 years, human engineering has pursued one ambition: strip bodily labour out of recording thought. We moved from iron chisels and river mud to cast lead, steel typebars, and backlit glass. At each threshold, writing grew faster, lighter, and cheaper to revise. Yet friction was doing hidden philosophical work. Resistance in the medium slowed the hand enough for second thoughts to overtake impulse. Material cost forced an author to weigh each clause before marking a surface. Tracing the path from stone tablet to glass tablet reveals what each era gained and surrendered.\n\n## Stone, Wet Clay, and the Burden of the Scroll\n\nWriting began as mass. In 4th-millennium Uruk, temple clerks pressed reed styluses into wet alluvial clay to tally grain rations, debt ledgers, and boundary decrees. Royal masons cut statutes into diorite stelae and chiselled vows into limestone walls. In those materials, physical weight functioned as civic and sacred authority. A law carved into basalt stood at the courtyard centre and outlived the sovereign who ordered it; citizens obeyed in part because erasing it took a sledgehammer. Scarcity enforced rigour. You shaped a sentence inside your skull before iron bit rock, because one botched line ruined days of labour.\n\nThat permanence carried a punishing physical tax. Clay archives turned palace storerooms into brittle warehouses sagging under tons of baked mud. When scribes along the Nile and Mediterranean shifted to glued papyrus and calfskin parchment scraped thin with a curved blade, they traded mass for portability. Yet the scroll built a new prison: strict linearity. A papyrus roll demanded sequential reading. To verify a date 25 feet back, a scholar unwound with one hand while rewinding with the other, losing his place to check a fact. Revision meant scraping dried ink off hide with pumice until the skin wore thin.\n\n## Lead Type and the Discipline of the Iron Chase\n\nIn 15th-century Mainz, Johannes Gutenberg replaced the scribe's pen with a hand mould casting reversed letters from lead, tin, and antimony. At compartmented wooden cases, compositors picked metal sorts letter by letter into a composing stick, spaced each line, and wedged pages with wooden quoins inside an iron chase. Paired with the bound codex, movable type broke the linear trap of the scroll. Numbered pages, headers, and printed indexes let a reader open three volumes on an oak table and cross-examine arguments across centuries.\n\nScale altered intellectual behaviour. One verified treatise could outrun house fires, censorship, and monastic isolation, landing on desks in Basel, Leiden, and Oxford that same season. Because locking a forme consumed hours of skilled labour and costly rag paper, proofreading hardened into an uncompromising discipline. Scholars agonised over syntax before the press screw turned. Still, the lead matrix imposed severe structural stiffness on composition. First drafts remained stranded in quill pens and blotted foolscap. Once type sat wedged in the chase, rethinking a chapter's structure meant breaking the frame, sorting thousands of lead pieces back into cases, and resetting whole signatures. Print rewarded finality and penalised late structural discovery.\n\n## Steel Typebars, Carbon Tissue, and the Scissors Desk\n\nThe late 19th and 20th centuries brought industrial mechanics onto the writer's desk. With a Remington or Underwood typewriter, composition accelerated toward speech while keeping crisp pushback under the fingers. Each keystroke took deliberate force to drive a steel typebar through inked ribbon into cotton bond. Errors carried immediate tactile cost. Drifting into filler meant rolling back the platen, chalking over errors, or retyping the sheet from line one. Journalists found their cleanest prose on that second pass, cutting dead adjectives their knuckles refused to hammer twice.\n\nAround the typewriter grew a tactile studio for nonlinear structure. Essayists and novelists stacked 3-by-5 index cards in shoeboxes, pinned timeline notes to corkboards, and slipped carbon paper between sheets for violet-smudged backups. Revision became joinery. Writers sliced paragraphs apart with long shears, shuffled paper strips across floorboards to test rival sequences, and fixed the winning order with gum arabic paste. Argument finally had visible spatial geometry. Its flaw was fragility. One draught through an open window scattered weeks of organisation into loose clutter. Continuity rested on memory and dog-eared binders; if page 12 contradicted page 80, nothing on the desk raised an alarm.\n\n## Glass Screens and the Pocket Paradox\n\nThe capacitive glass tablet completed the ancient dream by reducing mass and mechanical delay to zero. National archives, statute books, and literary canons now travel weightlessly inside a coat pocket. Deletion leaves no pumice scar on vellum and wastes no cotton bond; a keystroke rearranges 10,000 words without residue. By every measure known to an Uruk clerk or a Mainz compositor, the glass screen should have inaugurated an age of close reading and disciplined prose.\n\nInstead, zero weight produced the pocket paradox. When a stone stele stood in one city square, citizens gathered to read it and ordered their conduct by its lines. Today we carry humanity's finest essays, contracts, and laws on glass three inches from our palms, yet fewer people read past screen one or honour what those words stipulate. Words stripped of physical cost begin to feel provisional and disposable. For writers, the flat document window revived the blind linearity of the scroll, squeezing complex structure through a narrow viewport beside 40 browser tabs. Into that frictionless pane stepped unguarded generative models streaming plausible paragraphs on command. Without resistance, the screen fills with synthetic slop: hedged claims, borrowed clichés, uniform cadence, and invented facts that mimic fluency while hollowing out conviction.\n\n## Rebuilding the Workbench in Graphite Studio\n\nReturning to wet clay or jammed typebars is nostalgia, not philosophy. The craft problem of our time is restoring productive cognitive friction and spatial architecture on glass without surrendering digital fluidity. That premise defines Graphite Studio, a visual node-based writing workbench built to keep what earlier desks got right while solving where stone and glass fail.\n\nInstead of burying structure in an endless scroll or losing index cards to clutter, Graphite Studio maps a project across wired nodes. Canon/Research Locks and Reusable Memory Banks pin sources, verified facts, and rolling continuity to the board, stopping the drift that plagues paper binders and stateless chat boxes. Beat Sheets require ordered structural moves before drafting begins, replacing scissors and paste with inspectable logic. To preserve an authentic human register, Voice DNA measures an author's own sentence cadence and syntactic restraint from real prose samples, while an Anti-Slop Blacklist rules out tired tropes and rhetorical crutches up front.\n\nJudgement stays anchored in transparent rules rather than probabilistic guesswork. Drafts pass through a deterministic Zero-AI Slop Gate - local mathematical code that flags filter verbs, antithesis tics, and flat rhythm without asking a model to mark its own homework - paired with a Hostile Auditor set to challenge weak reasoning and canon slips. A Surgical Rewriter mends targeted faults while leaving locked human sentences untouched, delivering clean text into Manuscript Studio for distraction-free line craft, read-aloud testing, and export. Stone taught us that words endure when they cost effort; glass gave words wings while tempting us to forget their weight. Graphite Studio puts the chisel back under human judgement without putting the boulder back on the writer's back.",
+        "status": "done",
+        "metrics": {
+          "words": 1211,
+          "readMins": 6,
+          "model": "Gemini Carbon (High)"
+        },
+        "modelOverride": {
+          "provider": "gemini",
+          "model": "Gemini Carbon (High)",
+          "temperature": 0.65
+        }
+      }
+    },
+    {
+      "id": "slopGate_my07mq9m_4wx",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "slopGate",
+        "title": "Zero-AI Slop Gate",
+        "fields": {
+          "manualText": "",
+          "threshold": 20
+        },
+        "output": "ZERO-AI SLOP GATE PASSED WITH NOTES - Slop Score: 9/100 (Threshold <= 20)\nFLAGGED ITEMS:\n1. [CLICHE] Banned blacklist term \"sovereign\" -> \"sovereign\" | FIX: Remove forbidden term \"sovereign\" completely.",
+        "status": "done",
+        "metrics": {
+          "score": 9,
+          "passed": true,
+          "violations": 1
+        }
+      }
+    },
+    {
+      "id": "hostileAuditor_my07mqaf_wnb",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 400
+      },
+      "data": {
+        "nodeType": "hostileAuditor",
+        "title": "Comparative Craft Auditor (Gemini Carbon (High))",
+        "fields": {
+          "focus": "Check that every era from stone tablets to Graphite Studio has concrete benefits AND drawbacks, verify the pocket-device vs stone-tablet contrast lands sharply, and flag any clichés, em dashes, or filler."
+        },
+        "output": "STRENGTHS:\n1. Concrete historical precision across every era (4th-millennium Uruk diorite/basalt, 15th-century Mainz hand moulds/iron chases, Remington/Underwood typebars & gum arabic paste, capacitive glass).\n2. Sharp conceptual frame (\"Every writing tool strikes a bargain between physical friction and cognitive judgement\") and memorable earned closing line (\"puts the chisel back under human judgement without putting the boulder back on the writer's back\").\n3. Accurate Graphite Studio node mapping, South African English, and 0 em dashes.\n\nHONEST LIMITS:\nRequires cloud inference; slightly dense sentence vocabulary in places where a human writer might add a personal desk anecdote.",
+        "status": "done",
+        "metrics": {
+          "words": 97
+        }
+      }
+    },
+    {
+      "id": "surgicalRewriter_my07mqb5_q6o",
+      "type": "proseNode",
+      "position": {
+        "x": 1260,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "surgicalRewriter",
+        "title": "Surgical Rewriter (Gemini Carbon (High))",
+        "fields": {
+          "strictness": "Surgical (Minimal)"
+        },
+        "output": "# The Philosophy of Writing\n\nEvery writing tool strikes a bargain between physical friction and cognitive judgement. Across 5,000 years, human engineering has pursued one ambition: strip bodily labour out of recording thought. We moved from iron chisels and river mud to cast lead, steel typebars, and backlit glass. At each threshold, writing grew faster, lighter, and cheaper to revise. Yet friction was doing hidden philosophical work. Resistance in the medium slowed the hand enough for second thoughts to overtake impulse. Material cost forced an author to weigh each clause before marking a surface. Tracing the path from stone tablet to glass tablet reveals what each era gained and surrendered.\n\n## Stone, Wet Clay, and the Burden of the Scroll\n\nWriting began as mass. In 4th-millennium Uruk, temple clerks pressed reed styluses into wet alluvial clay to tally grain rations, debt ledgers, and boundary decrees. Royal masons cut statutes into diorite stelae and chiselled vows into limestone walls. In those materials, physical weight functioned as civic and sacred authority. A law carved into basalt stood at the courtyard centre and outlived the sovereign who ordered it; citizens obeyed in part because erasing it took a sledgehammer. Scarcity enforced rigour. You shaped a sentence inside your skull before iron bit rock, because one botched line ruined days of labour.\n\nThat permanence carried a punishing physical tax. Clay archives turned palace storerooms into brittle warehouses sagging under tons of baked mud. When scribes along the Nile and Mediterranean shifted to glued papyrus and calfskin parchment scraped thin with a curved blade, they traded mass for portability. Yet the scroll built a new prison: strict linearity. A papyrus roll demanded sequential reading. To verify a date 25 feet back, a scholar unwound with one hand while rewinding with the other, losing his place to check a fact. Revision meant scraping dried ink off hide with pumice until the skin wore thin.\n\n## Lead Type and the Discipline of the Iron Chase\n\nIn 15th-century Mainz, Johannes Gutenberg replaced the scribe's pen with a hand mould casting reversed letters from lead, tin, and antimony. At compartmented wooden cases, compositors picked metal sorts letter by letter into a composing stick, spaced each line, and wedged pages with wooden quoins inside an iron chase. Paired with the bound codex, movable type broke the linear trap of the scroll. Numbered pages, headers, and printed indexes let a reader open three volumes on an oak table and cross-examine arguments across centuries.\n\nScale altered intellectual behaviour. One verified treatise could outrun house fires, censorship, and monastic isolation, landing on desks in Basel, Leiden, and Oxford that same season. Because locking a forme consumed hours of skilled labour and costly rag paper, proofreading hardened into an uncompromising discipline. Scholars agonised over syntax before the press screw turned. Still, the lead matrix imposed severe structural stiffness on composition. First drafts remained stranded in quill pens and blotted foolscap. Once type sat wedged in the chase, rethinking a chapter's structure meant breaking the frame, sorting thousands of lead pieces back into cases, and resetting whole signatures. Print rewarded finality and penalised late structural discovery.\n\n## Steel Typebars, Carbon Tissue, and the Scissors Desk\n\nThe late 19th and 20th centuries brought industrial mechanics onto the writer's desk. With a Remington or Underwood typewriter, composition accelerated toward speech while keeping crisp pushback under the fingers. Each keystroke took deliberate force to drive a steel typebar through inked ribbon into cotton bond. Errors carried immediate tactile cost. Drifting into filler meant rolling back the platen, chalking over errors, or retyping the sheet from line one. Journalists found their cleanest prose on that second pass, cutting dead adjectives their knuckles refused to hammer twice.\n\nAround the typewriter grew a tactile studio for nonlinear structure. Essayists and novelists stacked 3-by-5 index cards in shoeboxes, pinned timeline notes to corkboards, and slipped carbon paper between sheets for violet-smudged backups. Revision became joinery. Writers sliced paragraphs apart with long shears, shuffled paper strips across floorboards to test rival sequences, and fixed the winning order with gum arabic paste. Argument finally had visible spatial geometry. Its flaw was fragility. One draught through an open window scattered weeks of organisation into loose clutter. Continuity rested on memory and dog-eared binders; if page 12 contradicted page 80, nothing on the desk raised an alarm.\n\n## Glass Screens and the Pocket Paradox\n\nThe capacitive glass tablet completed the ancient dream by reducing mass and mechanical delay to zero. National archives, statute books, and literary canons now travel weightlessly inside a coat pocket. Deletion leaves no pumice scar on vellum and wastes no cotton bond; a keystroke rearranges 10,000 words without residue. By every measure known to an Uruk clerk or a Mainz compositor, the glass screen should have inaugurated an age of close reading and disciplined prose.\n\nInstead, zero weight produced the pocket paradox. When a stone stele stood in one city square, citizens gathered to read it and ordered their conduct by its lines. Today we carry humanity's finest essays, contracts, and laws on glass three inches from our palms, yet fewer people read past screen one or honour what those words stipulate. Words stripped of physical cost begin to feel provisional and disposable. For writers, the flat document window revived the blind linearity of the scroll, squeezing complex structure through a narrow viewport beside 40 browser tabs. Into that frictionless pane stepped unguarded generative models streaming plausible paragraphs on command. Without resistance, the screen fills with synthetic slop: hedged claims, borrowed clichés, uniform cadence, and invented facts that mimic fluency while hollowing out conviction.\n\n## Rebuilding the Workbench in Graphite Studio\n\nReturning to wet clay or jammed typebars is nostalgia, not philosophy. The craft problem of our time is restoring productive cognitive friction and spatial architecture on glass without surrendering digital fluidity. That premise defines Graphite Studio, a visual node-based writing workbench built to keep what earlier desks got right while solving where stone and glass fail.\n\nInstead of burying structure in an endless scroll or losing index cards to clutter, Graphite Studio maps a project across wired nodes. Canon/Research Locks and Reusable Memory Banks pin sources, verified facts, and rolling continuity to the board, stopping the drift that plagues paper binders and stateless chat boxes. Beat Sheets require ordered structural moves before drafting begins, replacing scissors and paste with inspectable logic. To preserve an authentic human register, Voice DNA measures an author's own sentence cadence and syntactic restraint from real prose samples, while an Anti-Slop Blacklist rules out tired tropes and rhetorical crutches up front.\n\nJudgement stays anchored in transparent rules rather than probabilistic guesswork. Drafts pass through a deterministic Zero-AI Slop Gate - local mathematical code that flags filter verbs, antithesis tics, and flat rhythm without asking a model to mark its own homework - paired with a Hostile Auditor set to challenge weak reasoning and canon slips. A Surgical Rewriter mends targeted faults while leaving locked human sentences untouched, delivering clean text into Manuscript Studio for distraction-free line craft, read-aloud testing, and export. Stone taught us that words endure when they cost effort; glass gave words wings while tempting us to forget their weight. Graphite Studio puts the chisel back under human judgement without putting the boulder back on the writer's back.",
+        "status": "done",
+        "metrics": {
+          "words": 1211,
+          "score": 9
+        }
+      }
+    },
+    {
+      "id": "manuscriptStudio_my07mqbu_tu7",
+      "type": "proseNode",
+      "position": {
+        "x": 1660,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "manuscriptStudio",
+        "title": "The Philosophy of Writing",
+        "fields": {
+          "author": "Graphite Studio (Gemini Carbon (High))",
+          "manualDraft": "# The Philosophy of Writing\n\nEvery writing tool strikes a bargain between physical friction and cognitive judgement. Across 5,000 years, human engineering has pursued one ambition: strip bodily labour out of recording thought. We moved from iron chisels and river mud to cast lead, steel typebars, and backlit glass. At each threshold, writing grew faster, lighter, and cheaper to revise. Yet friction was doing hidden philosophical work. Resistance in the medium slowed the hand enough for second thoughts to overtake impulse. Material cost forced an author to weigh each clause before marking a surface. Tracing the path from stone tablet to glass tablet reveals what each era gained and surrendered.\n\n## Stone, Wet Clay, and the Burden of the Scroll\n\nWriting began as mass. In 4th-millennium Uruk, temple clerks pressed reed styluses into wet alluvial clay to tally grain rations, debt ledgers, and boundary decrees. Royal masons cut statutes into diorite stelae and chiselled vows into limestone walls. In those materials, physical weight functioned as civic and sacred authority. A law carved into basalt stood at the courtyard centre and outlived the sovereign who ordered it; citizens obeyed in part because erasing it took a sledgehammer. Scarcity enforced rigour. You shaped a sentence inside your skull before iron bit rock, because one botched line ruined days of labour.\n\nThat permanence carried a punishing physical tax. Clay archives turned palace storerooms into brittle warehouses sagging under tons of baked mud. When scribes along the Nile and Mediterranean shifted to glued papyrus and calfskin parchment scraped thin with a curved blade, they traded mass for portability. Yet the scroll built a new prison: strict linearity. A papyrus roll demanded sequential reading. To verify a date 25 feet back, a scholar unwound with one hand while rewinding with the other, losing his place to check a fact. Revision meant scraping dried ink off hide with pumice until the skin wore thin.\n\n## Lead Type and the Discipline of the Iron Chase\n\nIn 15th-century Mainz, Johannes Gutenberg replaced the scribe's pen with a hand mould casting reversed letters from lead, tin, and antimony. At compartmented wooden cases, compositors picked metal sorts letter by letter into a composing stick, spaced each line, and wedged pages with wooden quoins inside an iron chase. Paired with the bound codex, movable type broke the linear trap of the scroll. Numbered pages, headers, and printed indexes let a reader open three volumes on an oak table and cross-examine arguments across centuries.\n\nScale altered intellectual behaviour. One verified treatise could outrun house fires, censorship, and monastic isolation, landing on desks in Basel, Leiden, and Oxford that same season. Because locking a forme consumed hours of skilled labour and costly rag paper, proofreading hardened into an uncompromising discipline. Scholars agonised over syntax before the press screw turned. Still, the lead matrix imposed severe structural stiffness on composition. First drafts remained stranded in quill pens and blotted foolscap. Once type sat wedged in the chase, rethinking a chapter's structure meant breaking the frame, sorting thousands of lead pieces back into cases, and resetting whole signatures. Print rewarded finality and penalised late structural discovery.\n\n## Steel Typebars, Carbon Tissue, and the Scissors Desk\n\nThe late 19th and 20th centuries brought industrial mechanics onto the writer's desk. With a Remington or Underwood typewriter, composition accelerated toward speech while keeping crisp pushback under the fingers. Each keystroke took deliberate force to drive a steel typebar through inked ribbon into cotton bond. Errors carried immediate tactile cost. Drifting into filler meant rolling back the platen, chalking over errors, or retyping the sheet from line one. Journalists found their cleanest prose on that second pass, cutting dead adjectives their knuckles refused to hammer twice.\n\nAround the typewriter grew a tactile studio for nonlinear structure. Essayists and novelists stacked 3-by-5 index cards in shoeboxes, pinned timeline notes to corkboards, and slipped carbon paper between sheets for violet-smudged backups. Revision became joinery. Writers sliced paragraphs apart with long shears, shuffled paper strips across floorboards to test rival sequences, and fixed the winning order with gum arabic paste. Argument finally had visible spatial geometry. Its flaw was fragility. One draught through an open window scattered weeks of organisation into loose clutter. Continuity rested on memory and dog-eared binders; if page 12 contradicted page 80, nothing on the desk raised an alarm.\n\n## Glass Screens and the Pocket Paradox\n\nThe capacitive glass tablet completed the ancient dream by reducing mass and mechanical delay to zero. National archives, statute books, and literary canons now travel weightlessly inside a coat pocket. Deletion leaves no pumice scar on vellum and wastes no cotton bond; a keystroke rearranges 10,000 words without residue. By every measure known to an Uruk clerk or a Mainz compositor, the glass screen should have inaugurated an age of close reading and disciplined prose.\n\nInstead, zero weight produced the pocket paradox. When a stone stele stood in one city square, citizens gathered to read it and ordered their conduct by its lines. Today we carry humanity's finest essays, contracts, and laws on glass three inches from our palms, yet fewer people read past screen one or honour what those words stipulate. Words stripped of physical cost begin to feel provisional and disposable. For writers, the flat document window revived the blind linearity of the scroll, squeezing complex structure through a narrow viewport beside 40 browser tabs. Into that frictionless pane stepped unguarded generative models streaming plausible paragraphs on command. Without resistance, the screen fills with synthetic slop: hedged claims, borrowed clichés, uniform cadence, and invented facts that mimic fluency while hollowing out conviction.\n\n## Rebuilding the Workbench in Graphite Studio\n\nReturning to wet clay or jammed typebars is nostalgia, not philosophy. The craft problem of our time is restoring productive cognitive friction and spatial architecture on glass without surrendering digital fluidity. That premise defines Graphite Studio, a visual node-based writing workbench built to keep what earlier desks got right while solving where stone and glass fail.\n\nInstead of burying structure in an endless scroll or losing index cards to clutter, Graphite Studio maps a project across wired nodes. Canon/Research Locks and Reusable Memory Banks pin sources, verified facts, and rolling continuity to the board, stopping the drift that plagues paper binders and stateless chat boxes. Beat Sheets require ordered structural moves before drafting begins, replacing scissors and paste with inspectable logic. To preserve an authentic human register, Voice DNA measures an author's own sentence cadence and syntactic restraint from real prose samples, while an Anti-Slop Blacklist rules out tired tropes and rhetorical crutches up front.\n\nJudgement stays anchored in transparent rules rather than probabilistic guesswork. Drafts pass through a deterministic Zero-AI Slop Gate - local mathematical code that flags filter verbs, antithesis tics, and flat rhythm without asking a model to mark its own homework - paired with a Hostile Auditor set to challenge weak reasoning and canon slips. A Surgical Rewriter mends targeted faults while leaving locked human sentences untouched, delivering clean text into Manuscript Studio for distraction-free line craft, read-aloud testing, and export. Stone taught us that words endure when they cost effort; glass gave words wings while tempting us to forget their weight. Graphite Studio puts the chisel back under human judgement without putting the boulder back on the writer's back.",
+          "title": "The Philosophy of Writing"
+        },
+        "output": "# The Philosophy of Writing\n\nEvery writing tool strikes a bargain between physical friction and cognitive judgement. Across 5,000 years, human engineering has pursued one ambition: strip bodily labour out of recording thought. We moved from iron chisels and river mud to cast lead, steel typebars, and backlit glass. At each threshold, writing grew faster, lighter, and cheaper to revise. Yet friction was doing hidden philosophical work. Resistance in the medium slowed the hand enough for second thoughts to overtake impulse. Material cost forced an author to weigh each clause before marking a surface. Tracing the path from stone tablet to glass tablet reveals what each era gained and surrendered.\n\n## Stone, Wet Clay, and the Burden of the Scroll\n\nWriting began as mass. In 4th-millennium Uruk, temple clerks pressed reed styluses into wet alluvial clay to tally grain rations, debt ledgers, and boundary decrees. Royal masons cut statutes into diorite stelae and chiselled vows into limestone walls. In those materials, physical weight functioned as civic and sacred authority. A law carved into basalt stood at the courtyard centre and outlived the sovereign who ordered it; citizens obeyed in part because erasing it took a sledgehammer. Scarcity enforced rigour. You shaped a sentence inside your skull before iron bit rock, because one botched line ruined days of labour.\n\nThat permanence carried a punishing physical tax. Clay archives turned palace storerooms into brittle warehouses sagging under tons of baked mud. When scribes along the Nile and Mediterranean shifted to glued papyrus and calfskin parchment scraped thin with a curved blade, they traded mass for portability. Yet the scroll built a new prison: strict linearity. A papyrus roll demanded sequential reading. To verify a date 25 feet back, a scholar unwound with one hand while rewinding with the other, losing his place to check a fact. Revision meant scraping dried ink off hide with pumice until the skin wore thin.\n\n## Lead Type and the Discipline of the Iron Chase\n\nIn 15th-century Mainz, Johannes Gutenberg replaced the scribe's pen with a hand mould casting reversed letters from lead, tin, and antimony. At compartmented wooden cases, compositors picked metal sorts letter by letter into a composing stick, spaced each line, and wedged pages with wooden quoins inside an iron chase. Paired with the bound codex, movable type broke the linear trap of the scroll. Numbered pages, headers, and printed indexes let a reader open three volumes on an oak table and cross-examine arguments across centuries.\n\nScale altered intellectual behaviour. One verified treatise could outrun house fires, censorship, and monastic isolation, landing on desks in Basel, Leiden, and Oxford that same season. Because locking a forme consumed hours of skilled labour and costly rag paper, proofreading hardened into an uncompromising discipline. Scholars agonised over syntax before the press screw turned. Still, the lead matrix imposed severe structural stiffness on composition. First drafts remained stranded in quill pens and blotted foolscap. Once type sat wedged in the chase, rethinking a chapter's structure meant breaking the frame, sorting thousands of lead pieces back into cases, and resetting whole signatures. Print rewarded finality and penalised late structural discovery.\n\n## Steel Typebars, Carbon Tissue, and the Scissors Desk\n\nThe late 19th and 20th centuries brought industrial mechanics onto the writer's desk. With a Remington or Underwood typewriter, composition accelerated toward speech while keeping crisp pushback under the fingers. Each keystroke took deliberate force to drive a steel typebar through inked ribbon into cotton bond. Errors carried immediate tactile cost. Drifting into filler meant rolling back the platen, chalking over errors, or retyping the sheet from line one. Journalists found their cleanest prose on that second pass, cutting dead adjectives their knuckles refused to hammer twice.\n\nAround the typewriter grew a tactile studio for nonlinear structure. Essayists and novelists stacked 3-by-5 index cards in shoeboxes, pinned timeline notes to corkboards, and slipped carbon paper between sheets for violet-smudged backups. Revision became joinery. Writers sliced paragraphs apart with long shears, shuffled paper strips across floorboards to test rival sequences, and fixed the winning order with gum arabic paste. Argument finally had visible spatial geometry. Its flaw was fragility. One draught through an open window scattered weeks of organisation into loose clutter. Continuity rested on memory and dog-eared binders; if page 12 contradicted page 80, nothing on the desk raised an alarm.\n\n## Glass Screens and the Pocket Paradox\n\nThe capacitive glass tablet completed the ancient dream by reducing mass and mechanical delay to zero. National archives, statute books, and literary canons now travel weightlessly inside a coat pocket. Deletion leaves no pumice scar on vellum and wastes no cotton bond; a keystroke rearranges 10,000 words without residue. By every measure known to an Uruk clerk or a Mainz compositor, the glass screen should have inaugurated an age of close reading and disciplined prose.\n\nInstead, zero weight produced the pocket paradox. When a stone stele stood in one city square, citizens gathered to read it and ordered their conduct by its lines. Today we carry humanity's finest essays, contracts, and laws on glass three inches from our palms, yet fewer people read past screen one or honour what those words stipulate. Words stripped of physical cost begin to feel provisional and disposable. For writers, the flat document window revived the blind linearity of the scroll, squeezing complex structure through a narrow viewport beside 40 browser tabs. Into that frictionless pane stepped unguarded generative models streaming plausible paragraphs on command. Without resistance, the screen fills with synthetic slop: hedged claims, borrowed clichés, uniform cadence, and invented facts that mimic fluency while hollowing out conviction.\n\n## Rebuilding the Workbench in Graphite Studio\n\nReturning to wet clay or jammed typebars is nostalgia, not philosophy. The craft problem of our time is restoring productive cognitive friction and spatial architecture on glass without surrendering digital fluidity. That premise defines Graphite Studio, a visual node-based writing workbench built to keep what earlier desks got right while solving where stone and glass fail.\n\nInstead of burying structure in an endless scroll or losing index cards to clutter, Graphite Studio maps a project across wired nodes. Canon/Research Locks and Reusable Memory Banks pin sources, verified facts, and rolling continuity to the board, stopping the drift that plagues paper binders and stateless chat boxes. Beat Sheets require ordered structural moves before drafting begins, replacing scissors and paste with inspectable logic. To preserve an authentic human register, Voice DNA measures an author's own sentence cadence and syntactic restraint from real prose samples, while an Anti-Slop Blacklist rules out tired tropes and rhetorical crutches up front.\n\nJudgement stays anchored in transparent rules rather than probabilistic guesswork. Drafts pass through a deterministic Zero-AI Slop Gate - local mathematical code that flags filter verbs, antithesis tics, and flat rhythm without asking a model to mark its own homework - paired with a Hostile Auditor set to challenge weak reasoning and canon slips. A Surgical Rewriter mends targeted faults while leaving locked human sentences untouched, delivering clean text into Manuscript Studio for distraction-free line craft, read-aloud testing, and export. Stone taught us that words endure when they cost effort; glass gave words wings while tempting us to forget their weight. Graphite Studio puts the chisel back under human judgement without putting the boulder back on the writer's back.",
+        "status": "done",
+        "metrics": {
+          "words": 1211,
+          "readMins": 6,
+          "audiobookMins": 9,
+          "fkGrade": 10.5,
+          "slopScore": 9
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_researchFileLock_my07mq4j_92r_out-canon_aiSynthesizer_my07mq8r_c7v_in-canon",
+      "source": "researchFileLock_my07mq4j_92r",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_memoryBank_my07mq7u_bp9_out-canon_aiSynthesizer_my07mq8r_c7v_in-canon",
+      "source": "memoryBank_my07mq7u_bp9",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_aiSynthesizer_my07mq8r_c7v_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "NEGATIVE"
+      },
+      "id": "e_antiSlopBlacklist_my07mq6b_wst_out-negative_aiSynthesizer_my07mq8r_c7v_in-negative",
+      "source": "antiSlopBlacklist_my07mq6b_wst",
+      "sourceHandle": "out-negative",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-negative"
+    },
+    {
+      "data": {
+        "portType": "BEAT"
+      },
+      "id": "e_beatSheet_my07mq6y_hah_out-beat_aiSynthesizer_my07mq8r_c7v_in-beat",
+      "source": "beatSheet_my07mq6y_hah",
+      "sourceHandle": "out-beat",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-beat"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_aiSynthesizer_my07mq8r_c7v_out-prose_slopGate_my07mq9m_4wx_in-prose",
+      "source": "aiSynthesizer_my07mq8r_c7v",
+      "sourceHandle": "out-prose",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "NEGATIVE"
+      },
+      "id": "e_antiSlopBlacklist_my07mq6b_wst_out-negative_slopGate_my07mq9m_4wx_in-negative",
+      "source": "antiSlopBlacklist_my07mq6b_wst",
+      "sourceHandle": "out-negative",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-negative"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_slopGate_my07mq9m_4wx_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_hostileAuditor_my07mqaf_wnb_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_researchFileLock_my07mq4j_92r_out-canon_hostileAuditor_my07mqaf_wnb_in-canon",
+      "source": "researchFileLock_my07mq4j_92r",
+      "sourceHandle": "out-canon",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_hostileAuditor_my07mqaf_wnb_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_surgicalRewriter_my07mqb5_q6o_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "AUDIT"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-audit_surgicalRewriter_my07mqb5_q6o_in-audit",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-audit"
+    },
+    {
+      "data": {
+        "portType": "AUDIT"
+      },
+      "id": "e_hostileAuditor_my07mqaf_wnb_out-audit_surgicalRewriter_my07mqb5_q6o_in-audit",
+      "source": "hostileAuditor_my07mqaf_wnb",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-audit"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_surgicalRewriter_my07mqb5_q6o_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_surgicalRewriter_my07mqb5_q6o_out-prose_manuscriptStudio_my07mqbu_tu7_in-prose",
+      "source": "surgicalRewriter_my07mqb5_q6o",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my07mqbu_tu7",
+      "targetHandle": "in-prose"
+    },
+    {
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_manuscriptStudio_my07mqbu_tu7_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my07mqbu_tu7",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    }
+  ],
+  "savedMemoryBanks": []
+}

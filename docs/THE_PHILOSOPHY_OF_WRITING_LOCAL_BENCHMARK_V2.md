@@ -1,6 +1,6 @@
 # *The Philosophy of Writing* Benchmark v2 - Frontier & Local 12 GB GPU Results
 
-Head-to-head evaluation across **`2` Cloud Frontier** models (`Gemini Neon`, `Gemini Helium`) and **`9` local `4B-14B` models** running **`100% GPU`** on an **AMD RX 6700 XT (`12 GB` VRAM)** using the exact user prompt:
+Head-to-head evaluation across **`4` Cloud Frontier** models (`Gemini Neon`, `Gemini Helium`, `Gemini Hydrogen`, `Gemini Carbon`) and **`9` local `4B-14B` models** running **`100% GPU`** on an **AMD RX 6700 XT (`12 GB` VRAM)** using the exact user prompt:
 
 > *"I want you to draft an article titled The Philosophy of Writing. It should be a compare and contrast through the ages from the stone tablet too the glass tablet. The end of the article should focus on Graphite studio and how it solves all the stone age problems of writing. the word count ahould be around 1200 words."*
 
@@ -8,12 +8,14 @@ Every output was scored deterministically through Graphite Studio's **Zero-AI Sl
 
 ---
 
-## 1. Cloud Frontier Baselines (`0 / 100` Slop Gate)
+## 1. Cloud Frontier Baselines (`0-9 / 100` Slop Gate)
 
 | Model | Words (Target `1,200`) | Slop Gate Score | FK Grade | Em Dashes | Honest Craft Verdict | Essay & Live 10-Node Snapshot |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
 | **`Gemini Neon`** | `1,239` (`+39`) | **`0 / 100` (PASS)** | `9.2` | `0` | Publication-ready benchmark: full 6-era material arc (`40 kg` limestone vs `200 g` glass), crisp South African register, subtle earned close. | [gemini-neon.json](../src/studio/showcases/gemini-neon.json) |
-| **`Gemini Helium`** | **`1,214`** (`+14`) | **`0 / 100` (PASS)** | `10.9` | `0` | Publication-ready co-leader: sharpest pocket-paradox framing, grounded graphite mineral metaphor, accurate mapping of every Studio node. | [gemini_helium.md](showcase/frontier/gemini_helium.md) · [gemini-helium.graphite.json](showcase/snapshots/gemini-helium.graphite.json) |
+| **`Gemini Helium`** | `1,214` (`+14`) | **`0 / 100` (PASS)** | `10.9` | `0` | Publication-ready co-leader: sharpest pocket-paradox framing, grounded graphite mineral metaphor, accurate mapping of every Studio node. | [gemini_helium.md](showcase/frontier/gemini_helium.md) · [gemini-helium.graphite.json](showcase/snapshots/gemini-helium.graphite.json) |
+| **`Gemini Hydrogen`** | **`1,192`** (`-8`) | **`0 / 100` (PASS)** | `10.6` | `0` | Publication-ready co-leader: closest word count (`-8w`), crisp Sumerian/Gutenberg/scissors pacing, unhyped mapping of all 9 core Studio nodes. | [gemini_hydrogen.md](showcase/frontier/gemini_hydrogen.md) · [gemini-hydrogen.graphite.json](showcase/snapshots/gemini-hydrogen.graphite.json) |
+| **`Gemini Carbon`** | `1,211` (`+11`) | `9 / 100` (PASS) | `10.5` | `0` | Most historically concrete draft (Uruk diorite, Mainz quoins, Remington typebars) and strongest closing line; tripped `1` custom blacklist word (`"sovereign"` in literal historical use). | [gemini_carbon.md](showcase/frontier/gemini_carbon.md) · [gemini-carbon.graphite.json](showcase/snapshots/gemini-carbon.graphite.json) |
 
 ---
 
@@ -39,4 +41,4 @@ Every output was scored deterministically through Graphite Studio's **Zero-AI Sl
 - **Best Uncensored Creative / Noir Fiction Drafter:** `gemma3-abliterated:12b-q4` (`6 / 100` Slop) or `wayfarer2:12b-q4` (`5 / 100` Slop, zero token glitches).
 - **Fastest Zero-Em-Dash Analytical Local Draft:** `qwen3.5:latest` (`54.5 tok/s`, `0` em dashes).
 - **`14B` Context Discovery:** Locking `num_ctx = 4096` lets `huihui_ai/qwen3-abliterated:14b` stay `100% GPU` at `37.7 tok/s` on a `12 GB` card (vs `0.78 tok/s` when `8K` context spills `10%` to CPU).
-- **Live Canvas Inspection:** All **`15` valid `10`-node snapshots** (combining these `10` new runs with `Gemini Neon`, `gemma4-heretic:12b-q4`, `graphite-architect:8b`, `graphite-architect:4b`, and `graphite-ssp:8b`) are bundled inside **Writing Craft Academy -> Real Results** with one-click **Read Full Result** and **Load Canvas**.
+- **Live Canvas Inspection:** All **`17` valid `10`-node snapshots** (combining these `12` new runs with `Gemini Neon`, `gemma4-heretic:12b-q4`, `graphite-architect:8b`, `graphite-architect:4b`, and `graphite-ssp:8b`) are bundled inside **Writing Craft Academy -> Real Results** with one-click **Read Full Result** and **Load Canvas**.
