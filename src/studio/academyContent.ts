@@ -495,6 +495,54 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
       'Writing, in its most fundamental sense, is the act of imprinting thought onto a surface that can be read, repeated, and expanded.',
   },
   {
+    id: 'llama31-8b',
+    model: 'llama3.1:8b (Local 100% GPU)',
+    tier: 'Local 8B',
+    words: '983 words',
+    slopScore: '14 / 100 (PASS)',
+    runtime: '68.5 tok/s (174.2s)',
+    hasValidSnapshot: true,
+    verdict: 'Fastest 8B on the card (68.5 tok/s) with 0 em dashes, but hallucinated Studio node roles.',
+    whatWorked:
+      'Ran 100% GPU at 68.5 tok/s, passed the mechanical Slop Gate (14/100), and produced clean, glitch-free grammar.',
+    honestFlaws:
+      'Wrote a textbook bullet-list school essay ("In conclusion...", repeated identical sentence verbatim) and hallucinated Voice DNA as speech dictation and Hostile Auditor as a cybersecurity intrusion lock.',
+    excerpt:
+      'The stone tablet was a laborious and time-consuming medium, requiring the writer to be highly skilled and deliberate in their movements.',
+  },
+  {
+    id: 'mistral-nemo-12b',
+    model: 'mistral-nemo:12b (Local 100% GPU)',
+    tier: 'Local 12B',
+    words: '972 words',
+    slopScore: '25 / 100 (FAIL)',
+    runtime: '46.2 tok/s (229.3s)',
+    hasValidSnapshot: true,
+    verdict: 'Readable 12B flow with 0 em dashes, but tripped Slop Gate and misread Voice DNA as dictation.',
+    whatWorked:
+      'Steady 46.2 tok/s on 100% GPU, covered all major writing eras cleanly, and avoided em dashes.',
+    honestFlaws:
+      'Failed Slop Gate at 25/100 (5 flags: "testament" twice, "unyielding") and misdescribed Voice DNA as voice dictation and Canon Locks as crash recovery.',
+    excerpt:
+      'Parchment hinted at the idea of rewriting, a radical concept in an age where mistakes were carved in stone.',
+  },
+  {
+    id: 'glm4-9b',
+    model: 'glm4:9b (Local 100% GPU)',
+    tier: 'Local 9B',
+    words: '1,128 words',
+    slopScore: '42 / 100 (FAIL)',
+    runtime: '63.4 tok/s (157.3s)',
+    hasValidSnapshot: true,
+    verdict: 'Fast 9B speed (63.4 tok/s) and close length, but highest AI-slop score in the entire 12-model local suite.',
+    whatWorked:
+      'Landed 72 words from target (1,128w) at 63.4 tok/s with 0 em dashes.',
+    honestFlaws:
+      'Failed Slop Gate hard at 42/100 (8 flags: "beacon", "testament" 3x, "not just X, but Y", "digital realm"), skipped typewriters completely, and defaulted to padded brochure prose.',
+    excerpt:
+      'The physical act of carving into stone required concentration and permanence, yet limited writing to solitary, unchangeable copies.',
+  },
+  {
     id: 'graphite-architect-14b',
     model: 'graphite-architect:14b (Local Fine-Tune)',
     tier: 'Local 14B',

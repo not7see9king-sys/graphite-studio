@@ -17,7 +17,10 @@ export type ValidShowcaseId =
   | 'granite42-abliterated-8b'
   | 'dolphin3-8b'
   | 'magnum-v4-12b'
-  | 'qwen35-abliterated-4b';
+  | 'qwen35-abliterated-4b'
+  | 'mistral-nemo-12b'
+  | 'llama31-8b'
+  | 'glm4-9b';
 
 export interface LoadedPhilosophyShowcase {
   id: ValidShowcaseId;
@@ -47,6 +50,9 @@ const SHOWCASE_IMPORTERS: Record<ValidShowcaseId, () => Promise<{ default: unkno
   'dolphin3-8b': () => import('./showcases/dolphin3-8b.json'),
   'magnum-v4-12b': () => import('./showcases/magnum-v4-12b.json'),
   'qwen35-abliterated-4b': () => import('./showcases/qwen35-abliterated-4b.json'),
+  'mistral-nemo-12b': () => import('./showcases/mistral-nemo-12b.json'),
+  'llama31-8b': () => import('./showcases/llama31-8b.json'),
+  'glm4-9b': () => import('./showcases/glm4-9b.json'),
 };
 
 export function isValidShowcaseId(id: string): id is ValidShowcaseId {

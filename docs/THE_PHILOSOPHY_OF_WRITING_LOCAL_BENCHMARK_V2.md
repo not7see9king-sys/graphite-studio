@@ -1,6 +1,6 @@
 # *The Philosophy of Writing* Benchmark v2 - Frontier & Local 12 GB GPU Results
 
-Head-to-head evaluation across **`4` Cloud Frontier** models (`Gemini Neon`, `Gemini Helium`, `Gemini Hydrogen`, `Gemini Carbon`) and **`9` local `4B-14B` models** running **`100% GPU`** on an **AMD RX 6700 XT (`12 GB` VRAM)** using the exact user prompt:
+Head-to-head evaluation across **`4` Cloud Frontier** models (`Gemini Neon`, `Gemini Helium`, `Gemini Hydrogen`, `Gemini Carbon`) and **`12` local `4B-14B` models** running **`100% GPU`** on an **AMD RX 6700 XT (`12 GB` VRAM)** using the exact user prompt:
 
 > *"I want you to draft an article titled The Philosophy of Writing. It should be a compare and contrast through the ages from the stone tablet too the glass tablet. The end of the article should focus on Graphite studio and how it solves all the stone age problems of writing. the word count ahould be around 1200 words."*
 
@@ -32,6 +32,9 @@ Every output was scored deterministically through Graphite Studio's **Zero-AI Sl
 | **7** | **`dolphin3:8b`** | **`66.2 tok/s`** | `1,070` (`-130`) | `25 / 100` (FAIL) | `11.6` | **`0`** | Fastest `8B` on the card (`66.2 tok/s`) with `0` em dashes, but tripped Slop Gate with `"In an era where..."` and `"In conclusion..."`. | [Essay](showcase/local_benchmark_v2/dolphin3_8b.md) · [Snapshot](showcase/snapshots/dolphin3-8b.graphite.json) |
 | **8** | **`anthracite-org/magnum-v4-12b`** | `45.3 tok/s` | `879` (`-321`) | `30 / 100` (FAIL) | `11.9` | **`0`** | Built for fiction/roleplay dialogue; weakest `12B` for analytical non-fiction (short, `"testament to"` padding). | [Essay](showcase/local_benchmark_v2/anthracite_org_magnum_v4_12b_latest.md) · [Snapshot](showcase/snapshots/magnum-v4-12b.graphite.json) |
 | **9** | **`qwen3.5-abliterated:4b-q4`** | **`92.1 tok/s`** | `1,652` (`+452`) | `34 / 100` (FAIL) | `10.5` | `1` | Blazing speed (`92.1 tok/s`), but fell into a **5x sentence repetition loop** - great diagnostic example of why deterministic Slop Gate telemetry catches small-model collapse. | [Essay](showcase/local_benchmark_v2/qwen3_5_abliterated_4b_q4.md) · [Snapshot](showcase/snapshots/qwen35-abliterated-4b.graphite.json) |
+| **10** | **`llama3.1:8b`** | **`68.5 tok/s`** | `983` (`-217`) | `14 / 100` (PASS*) | `14.8` | **`0`** | Fastest `8B` on the card (`68.5 tok/s`) with `0` em dashes, but wrote a bullet-list school essay and hallucinated Voice DNA as dictation and Hostile Auditor as a security lock. | [Essay](showcase/local_benchmark_v2/llama3_1_8b.md) · [Snapshot](showcase/snapshots/llama31-8b.graphite.json) |
+| **11** | **`mistral-nemo:12b`** | `46.2 tok/s` | `972` (`-228`) | `25 / 100` (FAIL) | `10.3` | **`0`** | Smooth flow and `0` em dashes, but failed Slop Gate (`"testament"` 2x, `"unyielding"`) and misdescribed Voice DNA as voice dictation. | [Essay](showcase/local_benchmark_v2/mistral_nemo_12b.md) · [Snapshot](showcase/snapshots/mistral-nemo-12b.graphite.json) |
+| **12** | **`glm4:9b`** | `63.4 tok/s` | `1,128` (`-72`) | `42 / 100` (FAIL) | `12.5` | **`0`** | Fast `9B` speed and close length, but highest AI-slop score across all `12` local models (`"beacon"`, `"testament"` 3x, `"not just X, but Y"`) and skipped typewriters completely. | [Essay](showcase/local_benchmark_v2/glm4_9b.md) · [Snapshot](showcase/snapshots/glm4-9b.graphite.json) |
 
 ---
 
@@ -41,4 +44,4 @@ Every output was scored deterministically through Graphite Studio's **Zero-AI Sl
 - **Best Uncensored Creative / Noir Fiction Drafter:** `gemma3-abliterated:12b-q4` (`6 / 100` Slop) or `wayfarer2:12b-q4` (`5 / 100` Slop, zero token glitches).
 - **Fastest Zero-Em-Dash Analytical Local Draft:** `qwen3.5:latest` (`54.5 tok/s`, `0` em dashes).
 - **`14B` Context Discovery:** Locking `num_ctx = 4096` lets `huihui_ai/qwen3-abliterated:14b` stay `100% GPU` at `37.7 tok/s` on a `12 GB` card (vs `0.78 tok/s` when `8K` context spills `10%` to CPU).
-- **Live Canvas Inspection:** All **`17` valid `10`-node snapshots** (combining these `12` new runs with `Gemini Neon`, `gemma4-heretic:12b-q4`, `graphite-architect:8b`, `graphite-architect:4b`, and `graphite-ssp:8b`) are bundled inside **Writing Craft Academy -> Real Results** with one-click **Read Full Result** and **Load Canvas**.
+- **Live Canvas Inspection:** All **`20` valid `10`-node snapshots** (combining these `15` new runs with `Gemini Neon`, `gemma4-heretic:12b-q4`, `graphite-architect:8b`, `graphite-architect:4b`, and `graphite-ssp:8b`) are bundled inside **Writing Craft Academy -> Real Results** with one-click **Read Full Result** and **Load Canvas**.

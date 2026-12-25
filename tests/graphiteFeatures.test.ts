@@ -877,17 +877,17 @@ describe('Graphite High-Leverage Features', () => {
 
     // 5. Academy honest expectations & Philosophy of Writing Real Results + live snapshots
     expect(ACADEMY_HONEST_EXPECTATION.headline).toContain('Stephen King');
-    expect(PHILOSOPHY_BENCHMARK_RESULTS.length).toBe(18);
-    expect(PHILOSOPHY_BENCHMARK_RESULTS.filter((r) => r.hasValidSnapshot).length).toBe(17);
+    expect(PHILOSOPHY_BENCHMARK_RESULTS.length).toBe(21);
+    expect(PHILOSOPHY_BENCHMARK_RESULTS.filter((r) => r.hasValidSnapshot).length).toBe(20);
     expect(PHILOSOPHY_BENCHMARK_RESULTS.find((r) => r.id === 'graphite-architect-14b')?.hasValidSnapshot).toBe(false);
     const academyHtml = renderToStaticMarkup(createElement(AcademyDrawer));
     expect(academyHtml).toContain('Real Results');
     expect(academyHtml).toContain('No Day-One Stephen King Button');
   });
 
-  it('loads all 17 valid Philosophy of Writing canvas snapshots with essays, Slop Gate reports, and auditor critiques', async () => {
+  it('loads all 20 valid Philosophy of Writing canvas snapshots with essays, Slop Gate reports, and auditor critiques', async () => {
     const validEntries = PHILOSOPHY_BENCHMARK_RESULTS.filter((r) => r.hasValidSnapshot);
-    expect(validEntries.length).toBe(17);
+    expect(validEntries.length).toBe(20);
     for (const entry of validEntries) {
       expect(isValidShowcaseId(entry.id)).toBe(true);
       if (!isValidShowcaseId(entry.id)) continue;

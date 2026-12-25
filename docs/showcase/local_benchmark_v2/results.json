@@ -142,5 +142,53 @@
     "file": "docs/showcase/local_benchmark_v2/huihui_ai_qwen3_abliterated_14b.md",
     "firstLine": "The act of writing has always been more than a mechanical process; it is a bridge between thought and expression, a means by which the abstr",
     "closingLine": "In the end, the philosophy of writing is not about the medium—it is about the relationship between the writer and the act of writing. Whether it is carved into "
+  },
+  {
+    "model": "mistral-nemo:12b",
+    "gpuSplit": "100% GPU",
+    "elapsedSec": 229.3,
+    "tokPerSec": 46.2,
+    "words": 972,
+    "wordDeltaFrom1200": 228,
+    "slopScore": 25,
+    "slopFlags": 4,
+    "fkGrade": 10.3,
+    "emDashes": 0,
+    "mentionsGraphite": true,
+    "file": "docs/showcase/local_benchmark_v2/mistral_nemo_12b.md",
+    "firstLine": "Writing, the most fundamental human art, has evolved through centuries, mirroring our civilizations' progress. Its journey, from being carve",
+    "closingLine": "Writing, in all its forms, is a testament to our humanity. It is a journey that began on stone and continues on silicon. And with tools like Graphite Studio, it"
+  },
+  {
+    "model": "glm4:9b",
+    "gpuSplit": "unknown",
+    "elapsedSec": 157.3,
+    "tokPerSec": 63.4,
+    "words": 1128,
+    "wordDeltaFrom1200": 72,
+    "slopScore": 42,
+    "slopFlags": 8,
+    "fkGrade": 12.5,
+    "emDashes": 0,
+    "mentionsGraphite": true,
+    "file": "docs/showcase/local_benchmark_v2/glm4_9b.md",
+    "firstLine": "From the rough surfaces of limestone tablets etched with flint to the sleek, glassy screens of contemporary smartphones, the act of writing ",
+    "closingLine": "The philosophy of writing, as it has evolved through the ages, is a testament to the human spirit's quest for knowledge and expression. From the rough surfaces "
+  },
+  {
+    "model": "llama3.1:8b",
+    "gpuSplit": "100% GPU",
+    "elapsedSec": 174.2,
+    "tokPerSec": 68.5,
+    "words": 983,
+    "wordDeltaFrom1200": 217,
+    "slopScore": 14,
+    "slopFlags": 2,
+    "fkGrade": 14.8,
+    "emDashes": 0,
+    "mentionsGraphite": true,
+    "file": "docs/showcase/local_benchmark_v2/llama3_1_8b.md",
+    "firstLine": "Writing has been a cornerstone of human civilization for thousands of years, with various tools and materials emerging to facilitate the wri",
+    "closingLine": "In conclusion, the Graphite Studio represents a major breakthrough in the evolution of writing, providing a platform that is both efficient and secure. By combi"
   }
 ]
