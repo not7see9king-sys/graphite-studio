@@ -85,6 +85,7 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const autoScrollRef = useRef<boolean>(true);
   const attachInputRef = useRef<HTMLInputElement | null>(null);
 
   const showThinking = Boolean(data.fields.showThinking ?? true);
@@ -92,17 +93,30 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
   const def = NODE_REGISTRY.chatArchitect;
   const isBusy = chatBusyNodeIds.includes(id);
   const messages = data.chatMessages ?? [];
+  const lastMsg = messages[messages.length - 1];
+  const lastContentLen = lastMsg?.content?.length ?? 0;
+  const lastThinkingLen = lastMsg?.thinking?.length ?? 0;
+  const lastTraceLen = lastMsg?.activityTrace?.length ?? 0;
 
   const linkedCount = useMemo(
     () => edges.filter((e) => e.source === id || e.target === id).length,
     [edges, id]
   );
 
+  // Re-engage auto-scroll whenever a new message starts (user sends or assistant begins)
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages.length, isBusy]);
+    autoScrollRef.current = true;
+  }, [messages.length]);
+
+  // Smoothly follow streaming tokens, thinking traces, and activity steps as the LLM types
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !autoScrollRef.current) return;
+    const raf = window.requestAnimationFrame(() => {
+      el.scrollTop = el.scrollHeight;
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [messages.length, lastContentLen, lastThinkingLen, lastTraceLen, isBusy]);
 
   const override = data.modelOverride;
   const activeProvider: AIProviderId = override?.enabled ? override.provider : engineConfig.provider;
@@ -546,9 +560,14 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
         </div>
       )}
 
-      {/* Conversation Thread (fills all remaining fixed height) */}
+      {/* Conversation Thread (fills all remaining fixed height, auto-scrolls while streaming) */}
       <div
         ref={scrollRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+          autoScrollRef.current = distFromBottom < 48;
+        }}
         className="nodrag nowheel flex-1 min-h-0 space-y-2.5 overflow-y-auto bg-slate-950/75 p-3"
       >
         {messages.map((msg, msgIdx) => {

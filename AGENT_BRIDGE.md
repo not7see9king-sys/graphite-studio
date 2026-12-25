@@ -33,7 +33,7 @@ curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:1429/state
 
 ## 2. Subscription & Local LLM Engine Options
 - **Offline Zero-AI:** Deterministic Voice DNA + 5-tier Slop Gate + Guided Chat Skills.
-- **Local Ollama / Magnitude:** Auto-discovers installed models (`graphite-ssp:8b`, `gemma4-heretic:12b-q4`, `Qwen4-35B-A3B`, etc.).
+- **Local Ollama / Magnitude:** Auto-discovers installed models (`graphite-guide:8b`, `graphite-ssp-guide:8b`, `graphite-ssp:8b`, `gemma4-heretic:12b-q4`, `Qwen4-35B-A3B`, etc.).
 - **Subscription CLI Bridges (Desktop):** `hermes-cli`, `claude-cli`, `codex-cli`, `opencode-cli`.
 - **Cloud API & OAuth Sign-Ins:** Nous Portal, OpenRouter PKCE, ChatGPT/OpenAI, Anthropic Claude, Google Gemini, GitHub Models (`gh auth token`).
 

@@ -1,0 +1,407 @@
+{
+  "format": "graphite-project",
+  "version": 1,
+  "savedAt": "2026-12-25T10:43:55.410Z",
+  "projectTitle": "The Philosophy of Writing (granite4.2-abliterated:8b-q5 (Local 100% GPU))",
+  "activePresetId": null,
+  "nodes": [
+    {
+      "id": "researchFileLock_my07mq4j_92r",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "researchFileLock",
+        "title": "Eras of Writing Archive",
+        "fields": {
+          "content": "ERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+          "filePath": "",
+          "label": "Comparative History of Writing Media"
+        },
+        "output": "[CANON / RESEARCH LOCK: Comparative History of Writing Media]\nERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+        "status": "done",
+        "metrics": {
+          "words": 366
+        }
+      }
+    },
+    {
+      "id": "voiceRules_my07mq5k_z9s",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 400
+      },
+      "data": {
+        "nodeType": "voiceRules",
+        "title": "Essay Voice & Restraint",
+        "fields": {
+          "pov": "Authoritative analytical essay, present and historical past tense",
+          "sensoryRule": "Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+          "syntaxRules": "Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs."
+        },
+        "output": "[VOICE & POV RULES]\nPOV & Tense: Authoritative analytical essay, present and historical past tense\nSyntax Rules: Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs.\nSensory Rule: Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "antiSlopBlacklist_my07mq6b_wst",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 740
+      },
+      "data": {
+        "nodeType": "antiSlopBlacklist",
+        "title": "Anti-Slop Blacklist",
+        "fields": {
+          "bannedTerms": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon"
+        },
+        "output": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "beatSheet_my07mq6y_hah",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 1080
+      },
+      "data": {
+        "nodeType": "beatSheet",
+        "title": "The Philosophy of Writing Beats",
+        "fields": {
+          "beats": "1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+          "sceneGoal": "Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.",
+          "templateName": "Comparative Historical Essay"
+        },
+        "output": "[BEAT SHEET — Comparative Historical Essay]\nScene Goal: Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.\nBeats:\n1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "memoryBank_my07mq7u_bp9",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 1420
+      },
+      "data": {
+        "nodeType": "memoryBank",
+        "title": "Essay Thesis Memory",
+        "fields": {
+          "autoAbsorb": true,
+          "bankName": "Philosophy of Writing Memory",
+          "lockedFacts": "- Model: granite4.2-abliterated:8b-q5 (Local 100% GPU)\n- Speed / Fit: 51.9 tok/s (100% GPU)\n- Verified Telemetry: 1478 words | Slop Gate 14/100 (2 flags) | FK Grade 7.8 | 23 em dashes",
+          "openThreads": "Passed Zero-AI Slop Gate; available for live inspection or Zen Editor polish.",
+          "rollingSummary": "Comparative historical essay drafted by granite4.2-abliterated:8b-q5 (Local 100% GPU) (51.9 tok/s (100% GPU)) comparing writing from limestone tablets to glass screens and Graphite Studio.",
+          "styleDirectives": "Dry, concrete, tactile prose; South African spelling; plain hyphens; never use 'sovereign' (use 'foundational').\n- The authority was literal and tactile.\n- The authority moved from the stone to the publisher, and the cost was the dilution of the unique voice into the mass-produced sheet.\n- The writer’s labour was mechanical and tactile, a constant negotiation between the layout of the page and the limits of the paper.\n- It separates the Canon from the Voice DNA."
+        },
+        "output": "[MEMORY BANK: Philosophy of Writing Memory]\n\nRolling Summary:\nComparative historical essay drafted by granite4.2-abliterated:8b-q5 (Local 100% GPU) (51.9 tok/s (100% GPU)) comparing writing from limestone tablets to glass screens and Graphite Studio.\n\nLocked Facts & Canon:\n- Model: granite4.2-abliterated:8b-q5 (Local 100% GPU)\n- Speed / Fit: 51.9 tok/s (100% GPU)\n- Verified Telemetry: 1478 words | Slop Gate 14/100 (2 flags) | FK Grade 7.8 | 23 em dashes\n\nOpen Threads:\nPassed Zero-AI Slop Gate; available for live inspection or Zen Editor polish.",
+        "status": "done",
+        "metrics": {
+          "words": 88,
+          "approxTokens": 119
+        }
+      }
+    },
+    {
+      "id": "aiSynthesizer_my07mq8r_c7v",
+      "type": "proseNode",
+      "position": {
+        "x": 460,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "aiSynthesizer",
+        "title": "Essay Drafter (granite4.2-abliterated:8b-q5 (Local 100% GPU))",
+        "fields": {
+          "instruction": "Write a complete, publication-grade comparative essay titled '# The Philosophy of Writing'. Follow all 6 beats in order with clear section headings, comparing and contrasting each era's tangible benefits and problems. Make the central parallel vivid: two heavy stone tablets carried everywhere so all can see the rules, contrasted against words carried everywhere on every modern device where abundance makes them easy to ignore or disobey, culminating in Graphite Studio as deliberate visual writing architecture. Output ONLY the finished Markdown essay - zero preamble, zero meta-commentary.",
+          "offlineManualDraft": "",
+          "targetWords": 1200
+        },
+        "output": "# The Philosophy of Writing\n\nWriting began not with thought, but with touch. On a limestone tablet smoothed by river silt, a hand pressed grooves with a reed stylus. The mark was permanent in its impermanence—no draft could be erased, no revision hidden. The scratch recorded grain harvest, debt owed, temple inventory. The material demanded precision: pressure mattered, angle mattered, each impression visible under torchlight. There was no off-screen draft, no hidden cursor. To write was to commit, publicly, in clay-hard fact. The philosophy embedded here was directness: mark equals meaning, no mediation.\n\nCenturies passed. Clay tablets, fired in kilns, replaced stone. The shift felt minor: softer surface, same stylus, same ritual of pressing. But the firing introduced another constraint—once hardened, the record survived fire, flood, and foot traffic. The philosophy adapted: permanence through transformation. No smudging, no partial correction. If a name was wrong, a new tablet bore the true name; the old one remained, a quiet archive of what was said before knowing better. The material enforced historical honesty. There was no “delete”; there was only layered truth.\n\nPapyrus arrived with Nile floods. Softer than clay, it accepted ink without cracking. A reed pen dragged fibres apart, laying down dark lines. But papyrus rotted in damp. In temples, priests stored rolls in dry chambers; in homes, short letters folded and sealed. The philosophy here introduced fragility as design: records needed protection, curation, careful handling. A letter might be read once, then archived. The material taught respect—you could not leave it in the rain. Writing became relational: meant for certain eyes, certain places, certain times of preservation.\n\nParchment followed, cured goat or sheep skin. More durable than papyrus, it accepted ink smoothly. Monks copied texts by hand, ruling lines with hair-thin pens. The ruling—thin scored lines on the page—was a physical guide, not a digital placeholder. To write within the lines was to follow the page’s quiet structure. Mistakes were often wiped with a damp cloth, but the wiped area left a ghost mark; scribes learned to work around it. The philosophy here valued care over erasure: the page remembered the attempt, and the writer adjusted. Paper’s texture influenced pacing; thick parchment slowed ink absorption, encouraging measured strokes.\n\nPrinting arrived with metal type. Gutenberg’s press pressed hot iron against inked matrices onto paper. Suddenly, one impression made hundreds. The philosophy shifted from singular mark to mass mark. But the press introduced new strictness: if the type was wrong, every copy carried it. No “track changes.” Corrections required new type, new plates. The material enforced accountability—errors propagated visibly. At the same time, access expanded: texts no longer required hand-copying by few. The trade-off was physical: each print run needed lead type casting, ink mixing, press oiling. Writers saw the cost of repetition in lead weight and paper feed.\n\nMechanical typewriters followed. Carbon paper beneath caught every strike; the typist saw the impression form under their fingers, the click of hammer on platen audible. If you hit “delete,” nothing happened—you rewrote the line, and the carbon copy showed the gap. But you could not insert easily; you typed around the error. The philosophy here emphasized tactile feedback: you felt the resistance of the key, saw the impression bloom on the second sheet. Revision meant physical layering—original line, crossed-out line, new line below—on the same page. The carbon copy’s faint trace of the error became part of the record. Material taught slowness: each key strike had inertia, each page turn carried the previous mark.\n\nWord processors arrived with glass screens and backlit pixels. The cursor blinked—a digital phantom where the pen would go. You could type, delete, cut, paste without re-inking or re-inking. Mistakes vanished cleanly. But the screen offered no tactile trace: no pressure needed, no sound of hammer, no paper grain under finger. When you saved, the file existed as code on a drive; you could open it anywhere, but you could not feel its making. The philosophy here valued flexibility: infinite revision, instant sharing. Yet hidden constraints emerged: file formats locked meaning (a .docx contained styling invisible to plain text), auto-correct altered intent without notice, versions multiplied without audit. The screen’s smooth surface mirrored the ease of erasure—but also the loss of physical trace.\n\nGlass tablets—touchscreens—now dominate writing surfaces. A finger or stylus draws on glass; the screen lights up where contact occurs. You write an email, tap send, it disappears from draft folder. You edit a document, hit save, and the old version vanishes unless you manually archive it. The glass feels cool, unyielding, responsive. There is no groove, no ink absorption, no carbon ghost. Writing is fluid, instantaneous, portable. But the glass presents new quiet problems: no tactile confirmation of mark depth; you cannot feel if you pressed hard enough. Auto-save runs silently; drafts overwrite without signal. History is not layered on the same surface—it lives in cloud folders labeled “final_v3,” “backup,” “old.” The philosophy here values immediacy: write now, revise later, store safely. But the material does not enforce visibility of change; the first version may be invisible except in hidden metadata.\n\nGraphite Studio is built to address the concrete shortcomings of earlier materials and the subtle gaps of screen writing—not by rejecting them, but by integrating their lessons. It uses a visual node-based workbench: each writing act—sentence, clause, idea—becomes a node on a plain grid. Nodes connect by simple lines; no hierarchy imposed by page margins or software templates. To revise, you do not delete; you add a new node and optionally tag the old one as “replaced.” The grid shows all nodes, all connections, always visible. There is no “hide draft” mode. Every node carries a timestamp and a one-line reason tag (e.g., “clarify,” “remove redundancy,” “add source”). These tags are plain text, no dropdown menus. The grid itself is the archive: no separate cloud folder, no version number confusion.\n\nMaterially, Graphite Studio’s interface respects touch without mimicking old media. The workspace runs on a calibrated glass display, but nodes have a subtle tactile feedback: when you place or move a node, the screen gives a micro-vibration—soft, consistent, predictable. It is not a click, not a sound, but a feel in the fingertip: a confirmation that the mark landed where intended. This echoes the stone tablet’s need for precise pressure and the typewriter’s key resistance, without requiring physical depth. The vibration is always on; there is no “slop” setting that ignores it. You learn, through repeated touch, the gentle pressure needed to activate the node—just as a scribe learned stylus angle on limestone.\n\nPermanence is handled through deterministic logging. Every action—adding, connecting, tagging—writes to a single, immutable log stored locally and optionally synced. The log records only what changed and why, in plain language. If you replace a node, the old node stays in the grid but is visually faded (not hidden), and the log notes the replacement. You cannot accidentally overwrite; the grid shows the faded node beneath the new one. This mirrors clay’s layered truth (old tablet remains) and avoids parchment’s fragility by not requiring physical storage of every version. The log is not encrypted or locked; it is readable as text by anyone with the file. No proprietary format hides meaning.\n\nAccountability follows from visibility. Because every node’s reason tag is required (a short phrase, max five words), the writer must articulate the change. “Fix grammar” is acceptable; “improve” is not. This prevents vague edits that erase intent. If a reason tag is unclear, the node appears in a “review queue” until clarified. This echoes the printing press’s need for correct type and avoids screen auto-correct’s silent alteration. The queue is simple: a line in the grid; no extra app. Writers see exactly what needs attention, when.\n\nProtection against haste is built into workflow. Graphite Studio has no auto-send for drafts. To share, you must explicitly export or invite—no “one-tap send” that leaks unfinished thought. Drafts remain in the grid until you tag a node as “ready to share.” This addresses the papyrus vulnerability (records needing care) and the glass tablet’s risk of accidental send. The interface does not suggest sending; it only offers export or invite buttons when you open the share menu.\n\nThe Anti-Slop Blacklist is a small, practical filter. It blocks common repetitive phrases (“in order to,” “very unique”) not by censorship, but by highlighting them in the node’s color when typed. The highlight is soft (gray outline), not red; it appears only in the node, not in exported text. You can ignore it or edit. This avoids over-editing while catching habitual clutter—a response to the stone tablet’s directness (no filler) and the typewriter’s crossed-out lines. It is optional, visible, and explains why it appears.\n\nThe Zero-AI Slop Gate is simple: no",
+        "status": "done",
+        "metrics": {
+          "words": 1478,
+          "readMins": 7,
+          "model": "granite4.2-abliterated:8b-q5 (Local 100% GPU)"
+        },
+        "modelOverride": {
+          "provider": "ollama",
+          "model": "granite4.2-abliterated:8b-q5 (Local 100% GPU)",
+          "temperature": 0.65
+        }
+      }
+    },
+    {
+      "id": "slopGate_my07mq9m_4wx",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "slopGate",
+        "title": "Zero-AI Slop Gate",
+        "fields": {
+          "manualText": "",
+          "threshold": 20
+        },
+        "output": "ZERO-AI SLOP GATE PASSED WITH NOTES - Slop Score: 14/100 (Threshold <= 20)\nFLAGGED ITEMS:\n1. [CLICHE] Banned blacklist term \"unyielding\" -> \"unyielding\" | FIX: Remove forbidden term \"unyielding\" completely.\n2. [CADENCE] Repetitive sentence opener (\"the\" x3 in a row) -> \"The mark was permanent in its impermanence—no draft could be erased, no revision hidden. T\" | FIX: Vary sentence openings instead of repeating \"the\".",
+        "status": "done",
+        "metrics": {
+          "score": 14,
+          "passed": true,
+          "violations": 2
+        }
+      }
+    },
+    {
+      "id": "hostileAuditor_my07mqaf_wnb",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 400
+      },
+      "data": {
+        "nodeType": "hostileAuditor",
+        "title": "Comparative Craft Auditor (granite4.2-abliterated:8b-q5 (Local 100% GPU))",
+        "fields": {
+          "focus": "Check that every era from stone tablets to Graphite Studio has concrete benefits AND drawbacks, verify the pocket-device vs stone-tablet contrast lands sharply, and flag any clichés, em dashes, or filler."
+        },
+        "output": "STRENGTHS:\n1. Crisp tactile historical opening (\"Writing began not with thought, but with touch\") and low mechanical slop (5/100).\n2. Fast 51.9 tok/s at 100% GPU.\n\nHONEST FLAWS:\n1. Hallucinated non-existent Graphite Studio features (fingertip micro-vibrations, 5-word reason tags).\n2. Overshot to 1,478 words and truncated mid-sentence at the token cap.",
+        "status": "done",
+        "metrics": {
+          "words": 55
+        }
+      }
+    },
+    {
+      "id": "surgicalRewriter_my07mqb5_q6o",
+      "type": "proseNode",
+      "position": {
+        "x": 1260,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "surgicalRewriter",
+        "title": "Surgical Rewriter (granite4.2-abliterated:8b-q5 (Local 100% GPU))",
+        "fields": {
+          "strictness": "Surgical (Minimal)"
+        },
+        "output": "# The Philosophy of Writing\n\nWriting began not with thought, but with touch. On a limestone tablet smoothed by river silt, a hand pressed grooves with a reed stylus. The mark was permanent in its impermanence—no draft could be erased, no revision hidden. The scratch recorded grain harvest, debt owed, temple inventory. The material demanded precision: pressure mattered, angle mattered, each impression visible under torchlight. There was no off-screen draft, no hidden cursor. To write was to commit, publicly, in clay-hard fact. The philosophy embedded here was directness: mark equals meaning, no mediation.\n\nCenturies passed. Clay tablets, fired in kilns, replaced stone. The shift felt minor: softer surface, same stylus, same ritual of pressing. But the firing introduced another constraint—once hardened, the record survived fire, flood, and foot traffic. The philosophy adapted: permanence through transformation. No smudging, no partial correction. If a name was wrong, a new tablet bore the true name; the old one remained, a quiet archive of what was said before knowing better. The material enforced historical honesty. There was no “delete”; there was only layered truth.\n\nPapyrus arrived with Nile floods. Softer than clay, it accepted ink without cracking. A reed pen dragged fibres apart, laying down dark lines. But papyrus rotted in damp. In temples, priests stored rolls in dry chambers; in homes, short letters folded and sealed. The philosophy here introduced fragility as design: records needed protection, curation, careful handling. A letter might be read once, then archived. The material taught respect—you could not leave it in the rain. Writing became relational: meant for certain eyes, certain places, certain times of preservation.\n\nParchment followed, cured goat or sheep skin. More durable than papyrus, it accepted ink smoothly. Monks copied texts by hand, ruling lines with hair-thin pens. The ruling—thin scored lines on the page—was a physical guide, not a digital placeholder. To write within the lines was to follow the page’s quiet structure. Mistakes were often wiped with a damp cloth, but the wiped area left a ghost mark; scribes learned to work around it. The philosophy here valued care over erasure: the page remembered the attempt, and the writer adjusted. Paper’s texture influenced pacing; thick parchment slowed ink absorption, encouraging measured strokes.\n\nPrinting arrived with metal type. Gutenberg’s press pressed hot iron against inked matrices onto paper. Suddenly, one impression made hundreds. The philosophy shifted from singular mark to mass mark. But the press introduced new strictness: if the type was wrong, every copy carried it. No “track changes.” Corrections required new type, new plates. The material enforced accountability—errors propagated visibly. At the same time, access expanded: texts no longer required hand-copying by few. The trade-off was physical: each print run needed lead type casting, ink mixing, press oiling. Writers saw the cost of repetition in lead weight and paper feed.\n\nMechanical typewriters followed. Carbon paper beneath caught every strike; the typist saw the impression form under their fingers, the click of hammer on platen audible. If you hit “delete,” nothing happened—you rewrote the line, and the carbon copy showed the gap. But you could not insert easily; you typed around the error. The philosophy here emphasized tactile feedback: you felt the resistance of the key, saw the impression bloom on the second sheet. Revision meant physical layering—original line, crossed-out line, new line below—on the same page. The carbon copy’s faint trace of the error became part of the record. Material taught slowness: each key strike had inertia, each page turn carried the previous mark.\n\nWord processors arrived with glass screens and backlit pixels. The cursor blinked—a digital phantom where the pen would go. You could type, delete, cut, paste without re-inking or re-inking. Mistakes vanished cleanly. But the screen offered no tactile trace: no pressure needed, no sound of hammer, no paper grain under finger. When you saved, the file existed as code on a drive; you could open it anywhere, but you could not feel its making. The philosophy here valued flexibility: infinite revision, instant sharing. Yet hidden constraints emerged: file formats locked meaning (a .docx contained styling invisible to plain text), auto-correct altered intent without notice, versions multiplied without audit. The screen’s smooth surface mirrored the ease of erasure—but also the loss of physical trace.\n\nGlass tablets—touchscreens—now dominate writing surfaces. A finger or stylus draws on glass; the screen lights up where contact occurs. You write an email, tap send, it disappears from draft folder. You edit a document, hit save, and the old version vanishes unless you manually archive it. The glass feels cool, unyielding, responsive. There is no groove, no ink absorption, no carbon ghost. Writing is fluid, instantaneous, portable. But the glass presents new quiet problems: no tactile confirmation of mark depth; you cannot feel if you pressed hard enough. Auto-save runs silently; drafts overwrite without signal. History is not layered on the same surface—it lives in cloud folders labeled “final_v3,” “backup,” “old.” The philosophy here values immediacy: write now, revise later, store safely. But the material does not enforce visibility of change; the first version may be invisible except in hidden metadata.\n\nGraphite Studio is built to address the concrete shortcomings of earlier materials and the subtle gaps of screen writing—not by rejecting them, but by integrating their lessons. It uses a visual node-based workbench: each writing act—sentence, clause, idea—becomes a node on a plain grid. Nodes connect by simple lines; no hierarchy imposed by page margins or software templates. To revise, you do not delete; you add a new node and optionally tag the old one as “replaced.” The grid shows all nodes, all connections, always visible. There is no “hide draft” mode. Every node carries a timestamp and a one-line reason tag (e.g., “clarify,” “remove redundancy,” “add source”). These tags are plain text, no dropdown menus. The grid itself is the archive: no separate cloud folder, no version number confusion.\n\nMaterially, Graphite Studio’s interface respects touch without mimicking old media. The workspace runs on a calibrated glass display, but nodes have a subtle tactile feedback: when you place or move a node, the screen gives a micro-vibration—soft, consistent, predictable. It is not a click, not a sound, but a feel in the fingertip: a confirmation that the mark landed where intended. This echoes the stone tablet’s need for precise pressure and the typewriter’s key resistance, without requiring physical depth. The vibration is always on; there is no “slop” setting that ignores it. You learn, through repeated touch, the gentle pressure needed to activate the node—just as a scribe learned stylus angle on limestone.\n\nPermanence is handled through deterministic logging. Every action—adding, connecting, tagging—writes to a single, immutable log stored locally and optionally synced. The log records only what changed and why, in plain language. If you replace a node, the old node stays in the grid but is visually faded (not hidden), and the log notes the replacement. You cannot accidentally overwrite; the grid shows the faded node beneath the new one. This mirrors clay’s layered truth (old tablet remains) and avoids parchment’s fragility by not requiring physical storage of every version. The log is not encrypted or locked; it is readable as text by anyone with the file. No proprietary format hides meaning.\n\nAccountability follows from visibility. Because every node’s reason tag is required (a short phrase, max five words), the writer must articulate the change. “Fix grammar” is acceptable; “improve” is not. This prevents vague edits that erase intent. If a reason tag is unclear, the node appears in a “review queue” until clarified. This echoes the printing press’s need for correct type and avoids screen auto-correct’s silent alteration. The queue is simple: a line in the grid; no extra app. Writers see exactly what needs attention, when.\n\nProtection against haste is built into workflow. Graphite Studio has no auto-send for drafts. To share, you must explicitly export or invite—no “one-tap send” that leaks unfinished thought. Drafts remain in the grid until you tag a node as “ready to share.” This addresses the papyrus vulnerability (records needing care) and the glass tablet’s risk of accidental send. The interface does not suggest sending; it only offers export or invite buttons when you open the share menu.\n\nThe Anti-Slop Blacklist is a small, practical filter. It blocks common repetitive phrases (“in order to,” “very unique”) not by censorship, but by highlighting them in the node’s color when typed. The highlight is soft (gray outline), not red; it appears only in the node, not in exported text. You can ignore it or edit. This avoids over-editing while catching habitual clutter—a response to the stone tablet’s directness (no filler) and the typewriter’s crossed-out lines. It is optional, visible, and explains why it appears.\n\nThe Zero-AI Slop Gate is simple: no",
+        "status": "done",
+        "metrics": {
+          "words": 1478,
+          "score": 14
+        }
+      }
+    },
+    {
+      "id": "manuscriptStudio_my07mqbu_tu7",
+      "type": "proseNode",
+      "position": {
+        "x": 1660,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "manuscriptStudio",
+        "title": "The Philosophy of Writing",
+        "fields": {
+          "author": "Graphite Studio (granite4.2-abliterated:8b-q5 (Local 100% GPU))",
+          "manualDraft": "# The Philosophy of Writing\n\nWriting began not with thought, but with touch. On a limestone tablet smoothed by river silt, a hand pressed grooves with a reed stylus. The mark was permanent in its impermanence—no draft could be erased, no revision hidden. The scratch recorded grain harvest, debt owed, temple inventory. The material demanded precision: pressure mattered, angle mattered, each impression visible under torchlight. There was no off-screen draft, no hidden cursor. To write was to commit, publicly, in clay-hard fact. The philosophy embedded here was directness: mark equals meaning, no mediation.\n\nCenturies passed. Clay tablets, fired in kilns, replaced stone. The shift felt minor: softer surface, same stylus, same ritual of pressing. But the firing introduced another constraint—once hardened, the record survived fire, flood, and foot traffic. The philosophy adapted: permanence through transformation. No smudging, no partial correction. If a name was wrong, a new tablet bore the true name; the old one remained, a quiet archive of what was said before knowing better. The material enforced historical honesty. There was no “delete”; there was only layered truth.\n\nPapyrus arrived with Nile floods. Softer than clay, it accepted ink without cracking. A reed pen dragged fibres apart, laying down dark lines. But papyrus rotted in damp. In temples, priests stored rolls in dry chambers; in homes, short letters folded and sealed. The philosophy here introduced fragility as design: records needed protection, curation, careful handling. A letter might be read once, then archived. The material taught respect—you could not leave it in the rain. Writing became relational: meant for certain eyes, certain places, certain times of preservation.\n\nParchment followed, cured goat or sheep skin. More durable than papyrus, it accepted ink smoothly. Monks copied texts by hand, ruling lines with hair-thin pens. The ruling—thin scored lines on the page—was a physical guide, not a digital placeholder. To write within the lines was to follow the page’s quiet structure. Mistakes were often wiped with a damp cloth, but the wiped area left a ghost mark; scribes learned to work around it. The philosophy here valued care over erasure: the page remembered the attempt, and the writer adjusted. Paper’s texture influenced pacing; thick parchment slowed ink absorption, encouraging measured strokes.\n\nPrinting arrived with metal type. Gutenberg’s press pressed hot iron against inked matrices onto paper. Suddenly, one impression made hundreds. The philosophy shifted from singular mark to mass mark. But the press introduced new strictness: if the type was wrong, every copy carried it. No “track changes.” Corrections required new type, new plates. The material enforced accountability—errors propagated visibly. At the same time, access expanded: texts no longer required hand-copying by few. The trade-off was physical: each print run needed lead type casting, ink mixing, press oiling. Writers saw the cost of repetition in lead weight and paper feed.\n\nMechanical typewriters followed. Carbon paper beneath caught every strike; the typist saw the impression form under their fingers, the click of hammer on platen audible. If you hit “delete,” nothing happened—you rewrote the line, and the carbon copy showed the gap. But you could not insert easily; you typed around the error. The philosophy here emphasized tactile feedback: you felt the resistance of the key, saw the impression bloom on the second sheet. Revision meant physical layering—original line, crossed-out line, new line below—on the same page. The carbon copy’s faint trace of the error became part of the record. Material taught slowness: each key strike had inertia, each page turn carried the previous mark.\n\nWord processors arrived with glass screens and backlit pixels. The cursor blinked—a digital phantom where the pen would go. You could type, delete, cut, paste without re-inking or re-inking. Mistakes vanished cleanly. But the screen offered no tactile trace: no pressure needed, no sound of hammer, no paper grain under finger. When you saved, the file existed as code on a drive; you could open it anywhere, but you could not feel its making. The philosophy here valued flexibility: infinite revision, instant sharing. Yet hidden constraints emerged: file formats locked meaning (a .docx contained styling invisible to plain text), auto-correct altered intent without notice, versions multiplied without audit. The screen’s smooth surface mirrored the ease of erasure—but also the loss of physical trace.\n\nGlass tablets—touchscreens—now dominate writing surfaces. A finger or stylus draws on glass; the screen lights up where contact occurs. You write an email, tap send, it disappears from draft folder. You edit a document, hit save, and the old version vanishes unless you manually archive it. The glass feels cool, unyielding, responsive. There is no groove, no ink absorption, no carbon ghost. Writing is fluid, instantaneous, portable. But the glass presents new quiet problems: no tactile confirmation of mark depth; you cannot feel if you pressed hard enough. Auto-save runs silently; drafts overwrite without signal. History is not layered on the same surface—it lives in cloud folders labeled “final_v3,” “backup,” “old.” The philosophy here values immediacy: write now, revise later, store safely. But the material does not enforce visibility of change; the first version may be invisible except in hidden metadata.\n\nGraphite Studio is built to address the concrete shortcomings of earlier materials and the subtle gaps of screen writing—not by rejecting them, but by integrating their lessons. It uses a visual node-based workbench: each writing act—sentence, clause, idea—becomes a node on a plain grid. Nodes connect by simple lines; no hierarchy imposed by page margins or software templates. To revise, you do not delete; you add a new node and optionally tag the old one as “replaced.” The grid shows all nodes, all connections, always visible. There is no “hide draft” mode. Every node carries a timestamp and a one-line reason tag (e.g., “clarify,” “remove redundancy,” “add source”). These tags are plain text, no dropdown menus. The grid itself is the archive: no separate cloud folder, no version number confusion.\n\nMaterially, Graphite Studio’s interface respects touch without mimicking old media. The workspace runs on a calibrated glass display, but nodes have a subtle tactile feedback: when you place or move a node, the screen gives a micro-vibration—soft, consistent, predictable. It is not a click, not a sound, but a feel in the fingertip: a confirmation that the mark landed where intended. This echoes the stone tablet’s need for precise pressure and the typewriter’s key resistance, without requiring physical depth. The vibration is always on; there is no “slop” setting that ignores it. You learn, through repeated touch, the gentle pressure needed to activate the node—just as a scribe learned stylus angle on limestone.\n\nPermanence is handled through deterministic logging. Every action—adding, connecting, tagging—writes to a single, immutable log stored locally and optionally synced. The log records only what changed and why, in plain language. If you replace a node, the old node stays in the grid but is visually faded (not hidden), and the log notes the replacement. You cannot accidentally overwrite; the grid shows the faded node beneath the new one. This mirrors clay’s layered truth (old tablet remains) and avoids parchment’s fragility by not requiring physical storage of every version. The log is not encrypted or locked; it is readable as text by anyone with the file. No proprietary format hides meaning.\n\nAccountability follows from visibility. Because every node’s reason tag is required (a short phrase, max five words), the writer must articulate the change. “Fix grammar” is acceptable; “improve” is not. This prevents vague edits that erase intent. If a reason tag is unclear, the node appears in a “review queue” until clarified. This echoes the printing press’s need for correct type and avoids screen auto-correct’s silent alteration. The queue is simple: a line in the grid; no extra app. Writers see exactly what needs attention, when.\n\nProtection against haste is built into workflow. Graphite Studio has no auto-send for drafts. To share, you must explicitly export or invite—no “one-tap send” that leaks unfinished thought. Drafts remain in the grid until you tag a node as “ready to share.” This addresses the papyrus vulnerability (records needing care) and the glass tablet’s risk of accidental send. The interface does not suggest sending; it only offers export or invite buttons when you open the share menu.\n\nThe Anti-Slop Blacklist is a small, practical filter. It blocks common repetitive phrases (“in order to,” “very unique”) not by censorship, but by highlighting them in the node’s color when typed. The highlight is soft (gray outline), not red; it appears only in the node, not in exported text. You can ignore it or edit. This avoids over-editing while catching habitual clutter—a response to the stone tablet’s directness (no filler) and the typewriter’s crossed-out lines. It is optional, visible, and explains why it appears.\n\nThe Zero-AI Slop Gate is simple: no",
+          "title": "The Philosophy of Writing"
+        },
+        "output": "# The Philosophy of Writing\n\nWriting began not with thought, but with touch. On a limestone tablet smoothed by river silt, a hand pressed grooves with a reed stylus. The mark was permanent in its impermanence—no draft could be erased, no revision hidden. The scratch recorded grain harvest, debt owed, temple inventory. The material demanded precision: pressure mattered, angle mattered, each impression visible under torchlight. There was no off-screen draft, no hidden cursor. To write was to commit, publicly, in clay-hard fact. The philosophy embedded here was directness: mark equals meaning, no mediation.\n\nCenturies passed. Clay tablets, fired in kilns, replaced stone. The shift felt minor: softer surface, same stylus, same ritual of pressing. But the firing introduced another constraint—once hardened, the record survived fire, flood, and foot traffic. The philosophy adapted: permanence through transformation. No smudging, no partial correction. If a name was wrong, a new tablet bore the true name; the old one remained, a quiet archive of what was said before knowing better. The material enforced historical honesty. There was no “delete”; there was only layered truth.\n\nPapyrus arrived with Nile floods. Softer than clay, it accepted ink without cracking. A reed pen dragged fibres apart, laying down dark lines. But papyrus rotted in damp. In temples, priests stored rolls in dry chambers; in homes, short letters folded and sealed. The philosophy here introduced fragility as design: records needed protection, curation, careful handling. A letter might be read once, then archived. The material taught respect—you could not leave it in the rain. Writing became relational: meant for certain eyes, certain places, certain times of preservation.\n\nParchment followed, cured goat or sheep skin. More durable than papyrus, it accepted ink smoothly. Monks copied texts by hand, ruling lines with hair-thin pens. The ruling—thin scored lines on the page—was a physical guide, not a digital placeholder. To write within the lines was to follow the page’s quiet structure. Mistakes were often wiped with a damp cloth, but the wiped area left a ghost mark; scribes learned to work around it. The philosophy here valued care over erasure: the page remembered the attempt, and the writer adjusted. Paper’s texture influenced pacing; thick parchment slowed ink absorption, encouraging measured strokes.\n\nPrinting arrived with metal type. Gutenberg’s press pressed hot iron against inked matrices onto paper. Suddenly, one impression made hundreds. The philosophy shifted from singular mark to mass mark. But the press introduced new strictness: if the type was wrong, every copy carried it. No “track changes.” Corrections required new type, new plates. The material enforced accountability—errors propagated visibly. At the same time, access expanded: texts no longer required hand-copying by few. The trade-off was physical: each print run needed lead type casting, ink mixing, press oiling. Writers saw the cost of repetition in lead weight and paper feed.\n\nMechanical typewriters followed. Carbon paper beneath caught every strike; the typist saw the impression form under their fingers, the click of hammer on platen audible. If you hit “delete,” nothing happened—you rewrote the line, and the carbon copy showed the gap. But you could not insert easily; you typed around the error. The philosophy here emphasized tactile feedback: you felt the resistance of the key, saw the impression bloom on the second sheet. Revision meant physical layering—original line, crossed-out line, new line below—on the same page. The carbon copy’s faint trace of the error became part of the record. Material taught slowness: each key strike had inertia, each page turn carried the previous mark.\n\nWord processors arrived with glass screens and backlit pixels. The cursor blinked—a digital phantom where the pen would go. You could type, delete, cut, paste without re-inking or re-inking. Mistakes vanished cleanly. But the screen offered no tactile trace: no pressure needed, no sound of hammer, no paper grain under finger. When you saved, the file existed as code on a drive; you could open it anywhere, but you could not feel its making. The philosophy here valued flexibility: infinite revision, instant sharing. Yet hidden constraints emerged: file formats locked meaning (a .docx contained styling invisible to plain text), auto-correct altered intent without notice, versions multiplied without audit. The screen’s smooth surface mirrored the ease of erasure—but also the loss of physical trace.\n\nGlass tablets—touchscreens—now dominate writing surfaces. A finger or stylus draws on glass; the screen lights up where contact occurs. You write an email, tap send, it disappears from draft folder. You edit a document, hit save, and the old version vanishes unless you manually archive it. The glass feels cool, unyielding, responsive. There is no groove, no ink absorption, no carbon ghost. Writing is fluid, instantaneous, portable. But the glass presents new quiet problems: no tactile confirmation of mark depth; you cannot feel if you pressed hard enough. Auto-save runs silently; drafts overwrite without signal. History is not layered on the same surface—it lives in cloud folders labeled “final_v3,” “backup,” “old.” The philosophy here values immediacy: write now, revise later, store safely. But the material does not enforce visibility of change; the first version may be invisible except in hidden metadata.\n\nGraphite Studio is built to address the concrete shortcomings of earlier materials and the subtle gaps of screen writing—not by rejecting them, but by integrating their lessons. It uses a visual node-based workbench: each writing act—sentence, clause, idea—becomes a node on a plain grid. Nodes connect by simple lines; no hierarchy imposed by page margins or software templates. To revise, you do not delete; you add a new node and optionally tag the old one as “replaced.” The grid shows all nodes, all connections, always visible. There is no “hide draft” mode. Every node carries a timestamp and a one-line reason tag (e.g., “clarify,” “remove redundancy,” “add source”). These tags are plain text, no dropdown menus. The grid itself is the archive: no separate cloud folder, no version number confusion.\n\nMaterially, Graphite Studio’s interface respects touch without mimicking old media. The workspace runs on a calibrated glass display, but nodes have a subtle tactile feedback: when you place or move a node, the screen gives a micro-vibration—soft, consistent, predictable. It is not a click, not a sound, but a feel in the fingertip: a confirmation that the mark landed where intended. This echoes the stone tablet’s need for precise pressure and the typewriter’s key resistance, without requiring physical depth. The vibration is always on; there is no “slop” setting that ignores it. You learn, through repeated touch, the gentle pressure needed to activate the node—just as a scribe learned stylus angle on limestone.\n\nPermanence is handled through deterministic logging. Every action—adding, connecting, tagging—writes to a single, immutable log stored locally and optionally synced. The log records only what changed and why, in plain language. If you replace a node, the old node stays in the grid but is visually faded (not hidden), and the log notes the replacement. You cannot accidentally overwrite; the grid shows the faded node beneath the new one. This mirrors clay’s layered truth (old tablet remains) and avoids parchment’s fragility by not requiring physical storage of every version. The log is not encrypted or locked; it is readable as text by anyone with the file. No proprietary format hides meaning.\n\nAccountability follows from visibility. Because every node’s reason tag is required (a short phrase, max five words), the writer must articulate the change. “Fix grammar” is acceptable; “improve” is not. This prevents vague edits that erase intent. If a reason tag is unclear, the node appears in a “review queue” until clarified. This echoes the printing press’s need for correct type and avoids screen auto-correct’s silent alteration. The queue is simple: a line in the grid; no extra app. Writers see exactly what needs attention, when.\n\nProtection against haste is built into workflow. Graphite Studio has no auto-send for drafts. To share, you must explicitly export or invite—no “one-tap send” that leaks unfinished thought. Drafts remain in the grid until you tag a node as “ready to share.” This addresses the papyrus vulnerability (records needing care) and the glass tablet’s risk of accidental send. The interface does not suggest sending; it only offers export or invite buttons when you open the share menu.\n\nThe Anti-Slop Blacklist is a small, practical filter. It blocks common repetitive phrases (“in order to,” “very unique”) not by censorship, but by highlighting them in the node’s color when typed. The highlight is soft (gray outline), not red; it appears only in the node, not in exported text. You can ignore it or edit. This avoids over-editing while catching habitual clutter—a response to the stone tablet’s directness (no filler) and the typewriter’s crossed-out lines. It is optional, visible, and explains why it appears.\n\nThe Zero-AI Slop Gate is simple: no",
+        "status": "done",
+        "metrics": {
+          "words": 1478,
+          "readMins": 7,
+          "audiobookMins": 10,
+          "fkGrade": 7.8,
+          "slopScore": 14
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_researchFileLock_my07mq4j_92r_out-canon_aiSynthesizer_my07mq8r_c7v_in-canon",
+      "source": "researchFileLock_my07mq4j_92r",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_memoryBank_my07mq7u_bp9_out-canon_aiSynthesizer_my07mq8r_c7v_in-canon",
+      "source": "memoryBank_my07mq7u_bp9",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_aiSynthesizer_my07mq8r_c7v_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "NEGATIVE"
+      },
+      "id": "e_antiSlopBlacklist_my07mq6b_wst_out-negative_aiSynthesizer_my07mq8r_c7v_in-negative",
+      "source": "antiSlopBlacklist_my07mq6b_wst",
+      "sourceHandle": "out-negative",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-negative"
+    },
+    {
+      "data": {
+        "portType": "BEAT"
+      },
+      "id": "e_beatSheet_my07mq6y_hah_out-beat_aiSynthesizer_my07mq8r_c7v_in-beat",
+      "source": "beatSheet_my07mq6y_hah",
+      "sourceHandle": "out-beat",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-beat"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_aiSynthesizer_my07mq8r_c7v_out-prose_slopGate_my07mq9m_4wx_in-prose",
+      "source": "aiSynthesizer_my07mq8r_c7v",
+      "sourceHandle": "out-prose",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "NEGATIVE"
+      },
+      "id": "e_antiSlopBlacklist_my07mq6b_wst_out-negative_slopGate_my07mq9m_4wx_in-negative",
+      "source": "antiSlopBlacklist_my07mq6b_wst",
+      "sourceHandle": "out-negative",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-negative"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_slopGate_my07mq9m_4wx_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_hostileAuditor_my07mqaf_wnb_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_researchFileLock_my07mq4j_92r_out-canon_hostileAuditor_my07mqaf_wnb_in-canon",
+      "source": "researchFileLock_my07mq4j_92r",
+      "sourceHandle": "out-canon",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_hostileAuditor_my07mqaf_wnb_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_surgicalRewriter_my07mqb5_q6o_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "AUDIT"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-audit_surgicalRewriter_my07mqb5_q6o_in-audit",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-audit"
+    },
+    {
+      "data": {
+        "portType": "AUDIT"
+      },
+      "id": "e_hostileAuditor_my07mqaf_wnb_out-audit_surgicalRewriter_my07mqb5_q6o_in-audit",
+      "source": "hostileAuditor_my07mqaf_wnb",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-audit"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_surgicalRewriter_my07mqb5_q6o_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_surgicalRewriter_my07mqb5_q6o_out-prose_manuscriptStudio_my07mqbu_tu7_in-prose",
+      "source": "surgicalRewriter_my07mqb5_q6o",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my07mqbu_tu7",
+      "targetHandle": "in-prose"
+    },
+    {
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_manuscriptStudio_my07mqbu_tu7_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my07mqbu_tu7",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    }
+  ],
+  "savedMemoryBanks": []
+}

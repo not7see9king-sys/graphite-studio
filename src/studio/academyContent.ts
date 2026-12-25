@@ -199,7 +199,7 @@ export const ACADEMY_LESSONS: AcademyLesson[] = [
 export interface PhilosophyBenchmarkEntry {
   id: string;
   model: string;
-  tier: 'Cloud Frontier' | 'Local 12B' | 'Local 8B' | 'Local 4B' | 'Local 14B';
+  tier: 'Cloud Frontier' | 'Local 12B' | 'Local 9B' | 'Local 8B' | 'Local 4B' | 'Local 14B';
   words: string;
   slopScore: string;
   runtime: string;
@@ -239,6 +239,38 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
       'Across five thousand years, we cut the mass from forty kilograms of rock down to two hundred grams of glass and silicon. In one curious respect, nothing changed: we still carry the words everywhere we go.',
   },
   {
+    id: 'gemini-helium',
+    model: 'Gemini Helium (Cloud Frontier)',
+    tier: 'Cloud Frontier',
+    words: '1,214 words',
+    slopScore: '0 / 100 (PASS)',
+    runtime: 'Full 10/10 pipeline',
+    hasValidSnapshot: true,
+    verdict: 'Publication-ready co-leader - zero slop flags, zero em dashes, tightest pocket-paradox argument.',
+    whatWorked:
+      'Hit 1,214 words (+14 over target) with 0/100 Slop Score, 0 em dashes, FK Grade 10.9, crisp South African spelling, and an accurate mineral metaphor mapping every Graphite Studio node to its physical ancestor.',
+    honestFlaws:
+      'Cloud-hosted frontier tier; like any analytical essay draft, it gains extra bite when a writer threads in a personal anecdote from their own desk.',
+    excerpt:
+      'Every era solved one constraint by trading away another: stone bought authority with weight; print bought reach with rigidity; paper cards bought structure with fragility; glass bought speed with distraction.',
+  },
+  {
+    id: 'gemma4-12b',
+    model: 'gemma4:12b (Local 100% GPU)',
+    tier: 'Local 12B',
+    words: '1,342 words',
+    slopScore: '17 / 100 (PASS)',
+    runtime: '53.3 tok/s (146.6s)',
+    hasValidSnapshot: true,
+    verdict: 'Best overall local 12 GB GPU all-rounder - sharp thesis, zero hallucinations, accurate Studio mapping.',
+    whatWorked:
+      'Ran 100% resident on an RX 6700 XT at 53.3 tok/s with a memorable thesis ("The act of recording a thought is an act of physical resistance") and mapped Canon Locks, Slop Gate, and Memory Banks accurately.',
+    honestFlaws:
+      'Ran 142 words over target, kept 10 em dashes, and triggered 2 Slop Gate rhythm notes that benefit from a quick Zen Editor tighten.',
+    excerpt:
+      'The act of recording a thought is an act of physical resistance. To write is to force a fleeting internal impulse into a persistent external form.',
+  },
+  {
     id: 'gemma4-heretic-12b',
     model: 'gemma4-heretic:12b-q4 (Local)',
     tier: 'Local 12B',
@@ -246,13 +278,77 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
     slopScore: '5 / 100 (PASS)',
     runtime: '~90s local GPU',
     hasValidSnapshot: true,
-    verdict: 'Strongest long-form local essay draft, with persuasive Graphite Studio framing.',
+    verdict: 'Strongest uncensored long-form local essay draft, with persuasive Graphite Studio framing.',
     whatWorked:
-      'Hit the full 1,200-word target locally on a 12 GB GPU with clear historical transitions and strong argument framing around visible craft architecture.',
+      'Hit the exact 1,200-word target (1,202 words) locally on a 12 GB GPU with clear historical transitions and strong argument framing around visible craft architecture.',
     honestFlaws:
       'Surgical Rewriter timed out on the local pass, and cadence drifted slightly uniform in the middle paragraphs (1 Slop Gate cadence note). Needs manual tightening in Zen Editor.',
     excerpt:
       'To own the law in this era was to own a physical burden. Yet this weight served a specific civic purpose.',
+  },
+  {
+    id: 'gemma3-abliterated-12b',
+    model: 'gemma3-abliterated:12b-q4 (Local)',
+    tier: 'Local 12B',
+    words: '1,156 words',
+    slopScore: '6 / 100 (PASS)',
+    runtime: '39.1 tok/s (164.6s)',
+    hasValidSnapshot: true,
+    verdict: 'Closest local word-count accuracy (1,156w) with low slop, held back by minor Q4 token glitches.',
+    whatWorked:
+      'Landed 44 words from the 1,200 target on 100% GPU with a 6/100 Slop Score and strong contrast between material resistance and modern frictionless screens.',
+    honestFlaws:
+      'Produced minor Q4 abliteration token glitches ("wasn\',", "didn\'", "Host Hostile Auditor") and 21 em dashes - quick to fix in Zen Editor Clean Format, but visible raw.',
+    excerpt:
+      'The act of writing, at its most basic, is the formalization of thought. But the method - the material, the process - shapes what survives.',
+  },
+  {
+    id: 'qwen35-latest',
+    model: 'qwen3.5:latest (Local 9B)',
+    tier: 'Local 9B',
+    words: '1,581 words',
+    slopScore: '17 / 100 (PASS)',
+    runtime: '54.5 tok/s (241.1s)',
+    hasValidSnapshot: true,
+    verdict: 'Strong tactile prose and 0 em dashes on 100% GPU, though verbose and slightly drifted on Voice DNA.',
+    whatWorked:
+      'Opened sharply ("Writing begins with friction"), maintained FK Grade 9.6 with zero em dashes at 54.5 tok/s, and passed the Zero-AI Slop Gate cleanly.',
+    honestFlaws:
+      'Overshot the 1,200-word budget by 381 words (1,581w) and briefly misdescribed Voice DNA as an audio/voice signature instead of a prose cadence anchor.',
+    excerpt:
+      'Writing begins with friction. In the earliest epochs, the hand met resistance against a surface of limestone or fired clay.',
+  },
+  {
+    id: 'wayfarer2-12b',
+    model: 'wayfarer2:12b-q4 (Local)',
+    tier: 'Local 12B',
+    words: '938 words',
+    slopScore: '5 / 100 (PASS)',
+    runtime: '44.9 tok/s (149.5s)',
+    hasValidSnapshot: true,
+    verdict: 'Cleanest raw local 12B prose with zero token glitches, though shorter and denser (FK 13.8).',
+    whatWorked:
+      'Zero token corruption, 5/100 Slop Score (1 flag), accurate description of Graphite Studio nodes, and steady 44.9 tok/s GPU speed.',
+    honestFlaws:
+      'Stopped 262 words short of target (938w) and leaned slightly formal and brochure-toned in the closing section.',
+    excerpt:
+      'From the limestone tablets of ancient civilizations to the glass screens of modern technology, each tool traded weight for speed.',
+  },
+  {
+    id: 'qwen3-abliterated-14b',
+    model: 'huihui_ai/qwen3-abliterated:14b (Local)',
+    tier: 'Local 14B',
+    words: '1,103 words',
+    slopScore: '22 / 100 (FAIL)',
+    runtime: '37.7 tok/s (246.5s)',
+    hasValidSnapshot: true,
+    verdict: 'Proved 14B Q4 fits 100% GPU at 4K context (37.7 tok/s), but tripped the Slop Gate on AI crutches.',
+    whatWorked:
+      'Hit 1,103 words (-97 from target) at 37.7 tok/s on 12 GB VRAM with disciplined FK Grade 10.6 and solid structural coverage.',
+    honestFlaws:
+      'Just missed the <= 20 Slop Gate threshold (22/100, 3 flags) due to repeated "not X, but Y" antitheses and a stray "testament" cliché.',
+    excerpt:
+      'The act of writing has always been a bridge between fleeting thought and durable record, shaped by every surface it touches.',
   },
   {
     id: 'graphite-architect-8b',
@@ -262,7 +358,7 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
     slopScore: '9 / 100 (PASS)',
     runtime: '112.1s clean Docker',
     hasValidSnapshot: true,
-    verdict: 'Best local 12 GB GPU all-rounder - completed all 10 nodes including Surgical Rewriter.',
+    verdict: 'Clean fine-tuned 8B all-rounder - completed all 10 nodes including Surgical Rewriter.',
     whatWorked:
       'Zero pipeline errors, strong opening imagery, crisp closing line, and followed South African spelling and plain-hyphen rules reliably.',
     honestFlaws:
@@ -303,6 +399,70 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
       'A writer can carry the rules everywhere, yet not everyone chooses to read or follow them.',
   },
   {
+    id: 'granite42-abliterated-8b',
+    model: 'granite4.2-abliterated:8b-q5 (Local)',
+    tier: 'Local 8B',
+    words: '1,478 words',
+    slopScore: '14 / 100 (PASS w/ notes)',
+    runtime: '51.9 tok/s (139.8s)',
+    hasValidSnapshot: true,
+    verdict: 'Vivid historical opening, but hallucinated non-existent Graphite features and truncated mid-sentence.',
+    whatWorked:
+      'Strong tactile opening ("Writing began not with thought, but with touch") at 51.9 tok/s and accessible FK Grade 7.8.',
+    honestFlaws:
+      'Invented fictional Graphite hardware/UI features (fingertip micro-vibrations, 5-word reason tags), used 23 em dashes, and cut off mid-sentence at the token cap.',
+    excerpt:
+      'Writing began not with thought, but with touch. On a limestone tablet smoothed by river silt, a hand pressed grooves with a reed stylus.',
+  },
+  {
+    id: 'dolphin3-8b',
+    model: 'dolphin3:8b (Local 100% GPU)',
+    tier: 'Local 8B',
+    words: '1,070 words',
+    slopScore: '25 / 100 (FAIL)',
+    runtime: '66.2 tok/s (97.3s)',
+    hasValidSnapshot: true,
+    verdict: 'Fastest 8B model on the card (66.2 tok/s) with 0 em dashes, but tripped Slop Gate on textbook AI clichés.',
+    whatWorked:
+      'Rapid 66.2 tok/s local speed, clean 1,070-word length, and zero em dashes - great for rough speed-brainstorming before audit.',
+    honestFlaws:
+      'Failed the Zero-AI Slop Gate (25/100, 7 flags) due to generic school-essay openers and closers ("In an era where...", "In conclusion...").',
+    excerpt:
+      'In an era where words flow effortlessly across glass screens, the physical friction that once governed writing has quietly disappeared.',
+  },
+  {
+    id: 'magnum-v4-12b',
+    model: 'anthracite-org/magnum-v4-12b (Local)',
+    tier: 'Local 12B',
+    words: '879 words',
+    slopScore: '30 / 100 (FAIL)',
+    runtime: '45.3 tok/s (118.1s)',
+    hasValidSnapshot: true,
+    verdict: 'Built for fiction/roleplay dialogue, weakest 12B choice for analytical non-fiction essays.',
+    whatWorked:
+      'Zero em dashes and steady 45.3 tok/s GPU speed.',
+    honestFlaws:
+      'Stopped short at 879 words and failed Slop Gate at 30/100 (7 flags), leaning on padded transitions and "testament to" filler.',
+    excerpt:
+      'Graphite Studio addresses the practical challenges of writing across eras, yet analytical essays demand sharper evidence than generic praise.',
+  },
+  {
+    id: 'qwen35-abliterated-4b',
+    model: 'qwen3.5-abliterated:4b-q4 (Local)',
+    tier: 'Local 4B',
+    words: '1,652 words',
+    slopScore: '34 / 100 (FAIL)',
+    runtime: '92.1 tok/s (100.1s)',
+    hasValidSnapshot: true,
+    verdict: 'Diagnostic cautionary run - blazing 92.1 tok/s, but fell into a 5x sentence repetition loop.',
+    whatWorked:
+      'Ran at 92.1 tok/s on 100% GPU with a solid opening section on early writing surfaces.',
+    honestFlaws:
+      'Failed the Slop Gate (34/100) after locking into severe multi-sentence repetition loops in the middle and closing sections - proving why deterministic telemetry matters on small Q4 models.',
+    excerpt:
+      'Writing, in its most fundamental sense, is the act of imprinting thought onto a surface that can be read, repeated, and expanded.',
+  },
+  {
     id: 'graphite-architect-14b',
     model: 'graphite-architect:14b (Local Fine-Tune)',
     tier: 'Local 14B',
@@ -310,12 +470,12 @@ export const PHILOSOPHY_BENCHMARK_RESULTS: PhilosophyBenchmarkEntry[] = [
     slopScore: 'Lowest train loss (0.7860)',
     runtime: 'Spilled 10% CPU on RX 6700 XT',
     hasValidSnapshot: false,
-    verdict: 'Strongest trained open weights, but requires 16 GB+ VRAM (or headless 12 GB) for real-time use.',
+    verdict: 'Strongest trained open weights, but requires 16 GB+ VRAM (or 4K-ctx headless 12 GB) for real-time use.',
     whatWorked:
       'Achieved the lowest A100 training loss (0.7860, step-70 0.0127) across the entire Graphite family.',
     honestFlaws:
-      'On a desktop 12 GB GPU where the OS uses ~2.3 GB VRAM, the 9.9 GB Q4_K_M footprint spilled 10% onto CPU (0.78 tok/s) and timed out. Hardware fit matters as much as weights.',
+      'At 8K context on a desktop 12 GB GPU where the OS uses ~2.3 GB VRAM, the 9.9 GB Q4_K_M footprint spilled 10% onto CPU (0.78 tok/s) and timed out. Dropping context to 4K or using 16 GB+ VRAM unlocks full GPU speed.',
     excerpt:
-      'Lesson for local writers: pick the largest model that stays 100% resident in GPU VRAM - a clean 8B on GPU beats a stalled 14B spilling onto CPU.',
+      'Lesson for local writers: pick the largest model that stays 100% resident in GPU VRAM - a clean 12B on GPU beats a stalled 14B spilling onto CPU.',
   },
 ];

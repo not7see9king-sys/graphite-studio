@@ -738,6 +738,11 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
       `LANGUAGE REQUIREMENT: Always reply strictly in English (matching the user's language). Never output Chinese, Japanese, Korean, or other non-English characters unless the user explicitly asks for them.`,
       `ACTIVE SKILL: ${skill.name}`,
       skill.systemDirective,
+      ...(/graphite[-_ ]?guide/i.test(modelCfg.model)
+        ? [
+            `GUIDE MODE: You are the senior guide. Lead with the craft point in 1-3 sentences, then the smallest useful action. Reference connected nodes by plain names. Preserve existing text with append/prepend. Keep full prose out of the chat; put it in manuscriptStudio. Ask one question only when the direction is ambiguous.`,
+          ]
+        : []),
       ``,
       memoryBlock,
       ``,

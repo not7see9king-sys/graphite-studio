@@ -94,5 +94,53 @@
     "file": "docs/showcase/local_benchmark_v2/dolphin3_8b.md",
     "firstLine": "In an era where words flow effortlessly across glass screens, it is fascinating to reflect on the evolution of writing. From the earliest st",
     "closingLine": "In conclusion, the philosophy of writing has evolved significantly over time, shaped by the materials and technologies available to humanity. Graphite Studio st"
+  },
+  {
+    "model": "qwen3.5:latest",
+    "gpuSplit": "unknown",
+    "elapsedSec": 241.1,
+    "tokPerSec": 54.5,
+    "words": 1581,
+    "wordDeltaFrom1200": 381,
+    "slopScore": 17,
+    "slopFlags": 2,
+    "fkGrade": 9.6,
+    "emDashes": 0,
+    "mentionsGraphite": true,
+    "file": "docs/showcase/local_benchmark_v2/qwen3_5_latest.md",
+    "firstLine": "Writing begins with friction. In the earliest epochs, the hand met resistance against a surface of limestone or fired clay. Scribes did not ",
+    "closingLine": "In this way, Graphite Studio does not replace the stone tablet or the typewriter; it evolves them for a new era. It brings back the physicality of writing witho"
+  },
+  {
+    "model": "qwen3.5-abliterated:4b-q4",
+    "gpuSplit": "unknown",
+    "elapsedSec": 100.1,
+    "tokPerSec": 92.1,
+    "words": 1652,
+    "wordDeltaFrom1200": 452,
+    "slopScore": 16,
+    "slopFlags": 2,
+    "fkGrade": 10.5,
+    "emDashes": 1,
+    "mentionsGraphite": true,
+    "file": "docs/showcase/local_benchmark_v2/qwen3_5_abliterated_4b_q4.md",
+    "firstLine": "Writing, in its most fundamental sense, is the act of imprinting thought onto a surface that can be read, repeated, and expanded. From the r",
+    "closingLine": "The platform’s “Canon Locks” ensure that each node is locked in place, so that the writer’s work does not slip or drift. The platform"
+  },
+  {
+    "model": "huihui_ai/qwen3-abliterated:14b",
+    "gpuSplit": "unknown",
+    "elapsedSec": 246.5,
+    "tokPerSec": 37.7,
+    "words": 1103,
+    "wordDeltaFrom1200": 97,
+    "slopScore": 22,
+    "slopFlags": 3,
+    "fkGrade": 10.6,
+    "emDashes": 5,
+    "mentionsGraphite": true,
+    "file": "docs/showcase/local_benchmark_v2/huihui_ai_qwen3_abliterated_14b.md",
+    "firstLine": "The act of writing has always been more than a mechanical process; it is a bridge between thought and expression, a means by which the abstr",
+    "closingLine": "In the end, the philosophy of writing is not about the medium—it is about the relationship between the writer and the act of writing. Whether it is carved into "
   }
 ]

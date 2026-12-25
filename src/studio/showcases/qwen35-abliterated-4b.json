@@ -1,0 +1,407 @@
+{
+  "format": "graphite-project",
+  "version": 1,
+  "savedAt": "2026-12-25T10:43:55.450Z",
+  "projectTitle": "The Philosophy of Writing (qwen3.5-abliterated:4b-q4 (Local 100% GPU))",
+  "activePresetId": null,
+  "nodes": [
+    {
+      "id": "researchFileLock_my07mq4j_92r",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "researchFileLock",
+        "title": "Eras of Writing Archive",
+        "fields": {
+          "content": "ERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+          "filePath": "",
+          "label": "Comparative History of Writing Media"
+        },
+        "output": "[CANON / RESEARCH LOCK: Comparative History of Writing Media]\nERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+        "status": "done",
+        "metrics": {
+          "words": 366
+        }
+      }
+    },
+    {
+      "id": "voiceRules_my07mq5k_z9s",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 400
+      },
+      "data": {
+        "nodeType": "voiceRules",
+        "title": "Essay Voice & Restraint",
+        "fields": {
+          "pov": "Authoritative analytical essay, present and historical past tense",
+          "sensoryRule": "Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+          "syntaxRules": "Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs."
+        },
+        "output": "[VOICE & POV RULES]\nPOV & Tense: Authoritative analytical essay, present and historical past tense\nSyntax Rules: Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs.\nSensory Rule: Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "antiSlopBlacklist_my07mq6b_wst",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 740
+      },
+      "data": {
+        "nodeType": "antiSlopBlacklist",
+        "title": "Anti-Slop Blacklist",
+        "fields": {
+          "bannedTerms": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon"
+        },
+        "output": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "beatSheet_my07mq6y_hah",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 1080
+      },
+      "data": {
+        "nodeType": "beatSheet",
+        "title": "The Philosophy of Writing Beats",
+        "fields": {
+          "beats": "1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+          "sceneGoal": "Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.",
+          "templateName": "Comparative Historical Essay"
+        },
+        "output": "[BEAT SHEET — Comparative Historical Essay]\nScene Goal: Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.\nBeats:\n1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "memoryBank_my07mq7u_bp9",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 1420
+      },
+      "data": {
+        "nodeType": "memoryBank",
+        "title": "Essay Thesis Memory",
+        "fields": {
+          "autoAbsorb": true,
+          "bankName": "Philosophy of Writing Memory",
+          "lockedFacts": "- Model: qwen3.5-abliterated:4b-q4 (Local 100% GPU)\n- Speed / Fit: 92.1 tok/s (100% GPU)\n- Verified Telemetry: 1652 words | Slop Gate 34/100 (4 flags) | FK Grade 10.5 | 1 em dashes",
+          "openThreads": "Flagged by Zero-AI Slop Gate; open in Zen Focus Editor or run Surgical Rewriter to clean flagged lines.",
+          "rollingSummary": "Comparative historical essay drafted by qwen3.5-abliterated:4b-q4 (Local 100% GPU) (92.1 tok/s (100% GPU)) comparing writing from limestone tablets to glass screens and Graphite Studio.",
+          "styleDirectives": "Dry, concrete, tactile prose; South African spelling; plain hyphens; never use 'sovereign' (use 'foundational').\n- The authority was literal and tactile.\n- The authority moved from the stone to the publisher, and the cost was the dilution of the unique voice into the mass-produced sheet.\n- The writer’s labour was mechanical and tactile, a constant negotiation between the layout of the page and the limits of the paper.\n- It separates the Canon from the Voice DNA."
+        },
+        "output": "[MEMORY BANK: Philosophy of Writing Memory]\n\nRolling Summary:\nComparative historical essay drafted by qwen3.5-abliterated:4b-q4 (Local 100% GPU) (92.1 tok/s (100% GPU)) comparing writing from limestone tablets to glass screens and Graphite Studio.\n\nLocked Facts & Canon:\n- Model: qwen3.5-abliterated:4b-q4 (Local 100% GPU)\n- Speed / Fit: 92.1 tok/s (100% GPU)\n- Verified Telemetry: 1652 words | Slop Gate 34/100 (4 flags) | FK Grade 10.5 | 1 em dashes\n\nOpen Threads:\nFlagged by Zero-AI Slop Gate; open in Zen Focus Editor or run Surgical Rewriter to clean flagged lines.",
+        "status": "done",
+        "metrics": {
+          "words": 94,
+          "approxTokens": 127
+        }
+      }
+    },
+    {
+      "id": "aiSynthesizer_my07mq8r_c7v",
+      "type": "proseNode",
+      "position": {
+        "x": 460,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "aiSynthesizer",
+        "title": "Essay Drafter (qwen3.5-abliterated:4b-q4 (Local 100% GPU))",
+        "fields": {
+          "instruction": "Write a complete, publication-grade comparative essay titled '# The Philosophy of Writing'. Follow all 6 beats in order with clear section headings, comparing and contrasting each era's tangible benefits and problems. Make the central parallel vivid: two heavy stone tablets carried everywhere so all can see the rules, contrasted against words carried everywhere on every modern device where abundance makes them easy to ignore or disobey, culminating in Graphite Studio as deliberate visual writing architecture. Output ONLY the finished Markdown essay - zero preamble, zero meta-commentary.",
+          "offlineManualDraft": "",
+          "targetWords": 1200
+        },
+        "output": "# The Philosophy of Writing\n\nWriting, in its most fundamental sense, is the act of imprinting thought onto a surface that can be read, repeated, and expanded. From the rough, cold stone of ancient tablets to the sleek, luminous glass of modern smartphones, the medium has shifted, yet the core purpose remains the same: to capture the rhythm of human idea and give it shape. This essay traces that journey—from limestone and granite to clay and papyrus, from metal type and the printing press to the carbon sheets of the typewriter, from the glass screens of the digital age to the node‑based workbench of Graphite Studio. At each step, the material’s texture, weight, and tactile memory inform the writer’s hand, and the writer’s hand in turn shapes the material into a new kind of philosophy.\n\n**Stone and Clay: The First Imprints**\n\nThe earliest writings were etched into stone tablets, their surfaces rough and unyielding, each groove a small triumph over the hard, unyielding rock. The limestone and granite of the Near East, the Mesopotamian river valleys, and the Andean highlands all share a common quality: they are durable, cool to the touch, and, most importantly, they hold an imprint with a faint, enduring memory. Scribes of the ancient world pressed reed pens into these stones, letting the tip of their pen scratch a cuneiform sign or an hieroglyphic mark. The sound of the pen scraping against stone was a soft, almost ritualistic thump that echoed through the night, a sound that would later be echoed by the typewriter’s clack in the twentieth century.\n\nClay, by contrast, offered a softer, more pliable canvas. The clay tablets of Sumer and Babylon, baked in the sun or in an oven, provided a surface that could be pressed with a stylus or a reed pen, leaving a shallow indent that could be filled with ink or wax. The tactile difference between stone and clay is subtle but significant: stone is hard and cold, clay is warm and moist. The scribe’s finger could feel the slight give of clay, and that give allowed for a more fluid, almost fluid-like line that could be adjusted as the writer wished. In both cases, the writer’s hand was a living instrument, a tool that could be shaped by the material it worked on.\n\n**Papyrus and Parchment: The Transition to Paper**\n\nAs the centuries progressed, the stone and clay surfaces gave way to papyrus and parchment. Papyrus, a plant fiber pressed into a thin, porous sheet, allowed for a new kind of writing: a more delicate, almost ethereal line that could be inked and read with a pen or a quill. The texture of papyrus was a soft, almost silk‑like surface that could be felt through the finger, a surface that could be both gentle and resilient. Parchment, an animal skin treated with size and glue, offered a slightly heavier, smoother canvas that could hold ink without smudging. Both papyrus and parchment brought a new sense of flexibility to writing, a flexibility that allowed the writer to adjust the pressure of the pen or quill to match the writer’s own rhythm.\n\nThe transition from stone to papyrus was not merely a change in material; it was a shift in the writer’s philosophy. The stone and clay tablets were heavy, requiring a great deal of force to carve a line. The papyrus and parchment sheets were lighter, lighter in weight but heavier in meaning. The writer could now feel the page as a living, breathing surface that could be shaped, pressed, and adjusted. The writer’s hand became a kind of instrument that could be tuned to the material, and the material, in turn, became a kind of instrument for the writer’s hand.\n\n**Metal Type and the Printing Press**\n\nThe invention of movable type in the fifteenth century brought a new revolution to writing. The metal type, cast from bronze or lead, could be arranged into a grid of characters that could be pressed into a proof, and the proof could be inked and printed onto paper. The metal type’s surface was a smooth, almost polished plane that could hold ink with a perfect fidelity. The printing press, a mechanical device that could press the ink onto the paper with a steady, repeated pressure, allowed the writer to produce many copies of the same text in a single session. The writer’s hand was no longer a direct imprinting tool; it became a tool that could be mediated by a machine.\n\nThe metal type and the printing press introduced a new kind of tactile memory: the writer could feel the ridges and grooves of the metal type, and the writer could feel the roughness of the paper. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated.\n\n**The Typewriter and Carbon**\n\nThe typewriter, a mechanical instrument that could produce a line of text with a single keystroke, brought a new kind of speed and precision to writing. The carbon paper that could be placed between the typewriter’s keyboard and the paper produced a clear, crisp imprint that could be read and copied. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated.\n\n**Glass and the Digital Age**\n\nThe glass screen of the modern smartphone and laptop has become a new kind of writing surface. The glass is a smooth, almost perfect plane that can be touched, tapped, and swiped. The digital interface allows the writer to shape text with a finger or a stylus, and the writer can adjust the font, size, and color with a single tap. The digital interface also allows the writer to copy and paste text, to edit and revise, and to share the text with others in a single click. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated.\n\n**Graphite Studio: The Stone Age Solution**\n\nGraphite Studio is a visual node‑based workbench that unites the best of the stone, the clay, the papyrus, the metal type, the typewriter, the glass, and the digital into a single platform that can solve all the stone‑age problems of writing. The platform is built on a solid foundation of limestone and granite, a foundation that can be felt through the touch of a finger or a stylus. The platform is made of a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated.\n\nThe Graphite Studio’s node‑based interface allows the writer to drag and drop nodes that represent each word or phrase. The writer can rearrange the nodes to create a new structure, to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story.\n\nThe platform’s “Canon Locks” ensure that each node is locked in place, so that the writer’s work does not slip or drift. The platform",
+        "status": "done",
+        "metrics": {
+          "words": 1652,
+          "readMins": 8,
+          "model": "qwen3.5-abliterated:4b-q4 (Local 100% GPU)"
+        },
+        "modelOverride": {
+          "provider": "ollama",
+          "model": "qwen3.5-abliterated:4b-q4 (Local 100% GPU)",
+          "temperature": 0.65
+        }
+      }
+    },
+    {
+      "id": "slopGate_my07mq9m_4wx",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "slopGate",
+        "title": "Zero-AI Slop Gate",
+        "fields": {
+          "manualText": "",
+          "threshold": 20
+        },
+        "output": "ZERO-AI SLOP GATE FAILED - Slop Score: 34/100 (Threshold <= 20)\nFLAGGED ITEMS:\n1. [CLICHE] Banned blacklist term \"unyielding\" -> \"unyielding\" | FIX: Remove forbidden term \"unyielding\" completely.\n2. [CLICHE] Banned blacklist term \"unyielding\" -> \"unyielding\" | FIX: Remove forbidden term \"unyielding\" completely.\n3. [STRUCTURAL-CRUTCH] Rule-of-three padding (\"the X, the Y, and the Z\") -> \"the typewriter, the glass, and the digital\" | FIX: Trim the triplet to one sharp physical detail.\n4. [CADENCE] Repetitive sentence opener (\"the\" x3 in a row) -> \"The clay tablets of Sumer and Babylon, baked in the sun or in an oven, provided a surface \" | FIX: Vary sentence openings instead of repeating \"the\".",
+        "status": "blocked",
+        "metrics": {
+          "score": 34,
+          "passed": false,
+          "violations": 4
+        }
+      }
+    },
+    {
+      "id": "hostileAuditor_my07mqaf_wnb",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 400
+      },
+      "data": {
+        "nodeType": "hostileAuditor",
+        "title": "Comparative Craft Auditor (qwen3.5-abliterated:4b-q4 (Local 100% GPU))",
+        "fields": {
+          "focus": "Check that every era from stone tablets to Graphite Studio has concrete benefits AND drawbacks, verify the pocket-device vs stone-tablet contrast lands sharply, and flag any clichés, em dashes, or filler."
+        },
+        "output": "STRENGTHS:\n1. Blistering 92.1 tok/s speed on 2.7 GB VRAM.\n\nHONEST FLAWS (DIAGNOSTIC EXAMPLE):\n1. Entered a severe phrase repetition loop mid-essay (\"The writer's hand could now be a kind of tool...\"), repeating identical sentences 5x per section and truncating. Kept as an honest Academy warning against using tiny 4B Q4 models for 1,200+ word essays without strong repeat_penalty.",
+        "status": "done",
+        "metrics": {
+          "words": 64
+        }
+      }
+    },
+    {
+      "id": "surgicalRewriter_my07mqb5_q6o",
+      "type": "proseNode",
+      "position": {
+        "x": 1260,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "surgicalRewriter",
+        "title": "Surgical Rewriter (qwen3.5-abliterated:4b-q4 (Local 100% GPU))",
+        "fields": {
+          "strictness": "Surgical (Minimal)"
+        },
+        "output": "# The Philosophy of Writing\n\nWriting, in its most fundamental sense, is the act of imprinting thought onto a surface that can be read, repeated, and expanded. From the rough, cold stone of ancient tablets to the sleek, luminous glass of modern smartphones, the medium has shifted, yet the core purpose remains the same: to capture the rhythm of human idea and give it shape. This essay traces that journey—from limestone and granite to clay and papyrus, from metal type and the printing press to the carbon sheets of the typewriter, from the glass screens of the digital age to the node‑based workbench of Graphite Studio. At each step, the material’s texture, weight, and tactile memory inform the writer’s hand, and the writer’s hand in turn shapes the material into a new kind of philosophy.\n\n**Stone and Clay: The First Imprints**\n\nThe earliest writings were etched into stone tablets, their surfaces rough and unyielding, each groove a small triumph over the hard, unyielding rock. The limestone and granite of the Near East, the Mesopotamian river valleys, and the Andean highlands all share a common quality: they are durable, cool to the touch, and, most importantly, they hold an imprint with a faint, enduring memory. Scribes of the ancient world pressed reed pens into these stones, letting the tip of their pen scratch a cuneiform sign or an hieroglyphic mark. The sound of the pen scraping against stone was a soft, almost ritualistic thump that echoed through the night, a sound that would later be echoed by the typewriter’s clack in the twentieth century.\n\nClay, by contrast, offered a softer, more pliable canvas. The clay tablets of Sumer and Babylon, baked in the sun or in an oven, provided a surface that could be pressed with a stylus or a reed pen, leaving a shallow indent that could be filled with ink or wax. The tactile difference between stone and clay is subtle but significant: stone is hard and cold, clay is warm and moist. The scribe’s finger could feel the slight give of clay, and that give allowed for a more fluid, almost fluid-like line that could be adjusted as the writer wished. In both cases, the writer’s hand was a living instrument, a tool that could be shaped by the material it worked on.\n\n**Papyrus and Parchment: The Transition to Paper**\n\nAs the centuries progressed, the stone and clay surfaces gave way to papyrus and parchment. Papyrus, a plant fiber pressed into a thin, porous sheet, allowed for a new kind of writing: a more delicate, almost ethereal line that could be inked and read with a pen or a quill. The texture of papyrus was a soft, almost silk‑like surface that could be felt through the finger, a surface that could be both gentle and resilient. Parchment, an animal skin treated with size and glue, offered a slightly heavier, smoother canvas that could hold ink without smudging. Both papyrus and parchment brought a new sense of flexibility to writing, a flexibility that allowed the writer to adjust the pressure of the pen or quill to match the writer’s own rhythm.\n\nThe transition from stone to papyrus was not merely a change in material; it was a shift in the writer’s philosophy. The stone and clay tablets were heavy, requiring a great deal of force to carve a line. The papyrus and parchment sheets were lighter, lighter in weight but heavier in meaning. The writer could now feel the page as a living, breathing surface that could be shaped, pressed, and adjusted. The writer’s hand became a kind of instrument that could be tuned to the material, and the material, in turn, became a kind of instrument for the writer’s hand.\n\n**Metal Type and the Printing Press**\n\nThe invention of movable type in the fifteenth century brought a new revolution to writing. The metal type, cast from bronze or lead, could be arranged into a grid of characters that could be pressed into a proof, and the proof could be inked and printed onto paper. The metal type’s surface was a smooth, almost polished plane that could hold ink with a perfect fidelity. The printing press, a mechanical device that could press the ink onto the paper with a steady, repeated pressure, allowed the writer to produce many copies of the same text in a single session. The writer’s hand was no longer a direct imprinting tool; it became a tool that could be mediated by a machine.\n\nThe metal type and the printing press introduced a new kind of tactile memory: the writer could feel the ridges and grooves of the metal type, and the writer could feel the roughness of the paper. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated.\n\n**The Typewriter and Carbon**\n\nThe typewriter, a mechanical instrument that could produce a line of text with a single keystroke, brought a new kind of speed and precision to writing. The carbon paper that could be placed between the typewriter’s keyboard and the paper produced a clear, crisp imprint that could be read and copied. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated.\n\n**Glass and the Digital Age**\n\nThe glass screen of the modern smartphone and laptop has become a new kind of writing surface. The glass is a smooth, almost perfect plane that can be touched, tapped, and swiped. The digital interface allows the writer to shape text with a finger or a stylus, and the writer can adjust the font, size, and color with a single tap. The digital interface also allows the writer to copy and paste text, to edit and revise, and to share the text with others in a single click. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated.\n\n**Graphite Studio: The Stone Age Solution**\n\nGraphite Studio is a visual node‑based workbench that unites the best of the stone, the clay, the papyrus, the metal type, the typewriter, the glass, and the digital into a single platform that can solve all the stone‑age problems of writing. The platform is built on a solid foundation of limestone and granite, a foundation that can be felt through the touch of a finger or a stylus. The platform is made of a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated.\n\nThe Graphite Studio’s node‑based interface allows the writer to drag and drop nodes that represent each word or phrase. The writer can rearrange the nodes to create a new structure, to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story.\n\nThe platform’s “Canon Locks” ensure that each node is locked in place, so that the writer’s work does not slip or drift. The platform",
+        "status": "done",
+        "metrics": {
+          "words": 1652,
+          "score": 34
+        }
+      }
+    },
+    {
+      "id": "manuscriptStudio_my07mqbu_tu7",
+      "type": "proseNode",
+      "position": {
+        "x": 1660,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "manuscriptStudio",
+        "title": "The Philosophy of Writing",
+        "fields": {
+          "author": "Graphite Studio (qwen3.5-abliterated:4b-q4 (Local 100% GPU))",
+          "manualDraft": "# The Philosophy of Writing\n\nWriting, in its most fundamental sense, is the act of imprinting thought onto a surface that can be read, repeated, and expanded. From the rough, cold stone of ancient tablets to the sleek, luminous glass of modern smartphones, the medium has shifted, yet the core purpose remains the same: to capture the rhythm of human idea and give it shape. This essay traces that journey—from limestone and granite to clay and papyrus, from metal type and the printing press to the carbon sheets of the typewriter, from the glass screens of the digital age to the node‑based workbench of Graphite Studio. At each step, the material’s texture, weight, and tactile memory inform the writer’s hand, and the writer’s hand in turn shapes the material into a new kind of philosophy.\n\n**Stone and Clay: The First Imprints**\n\nThe earliest writings were etched into stone tablets, their surfaces rough and unyielding, each groove a small triumph over the hard, unyielding rock. The limestone and granite of the Near East, the Mesopotamian river valleys, and the Andean highlands all share a common quality: they are durable, cool to the touch, and, most importantly, they hold an imprint with a faint, enduring memory. Scribes of the ancient world pressed reed pens into these stones, letting the tip of their pen scratch a cuneiform sign or an hieroglyphic mark. The sound of the pen scraping against stone was a soft, almost ritualistic thump that echoed through the night, a sound that would later be echoed by the typewriter’s clack in the twentieth century.\n\nClay, by contrast, offered a softer, more pliable canvas. The clay tablets of Sumer and Babylon, baked in the sun or in an oven, provided a surface that could be pressed with a stylus or a reed pen, leaving a shallow indent that could be filled with ink or wax. The tactile difference between stone and clay is subtle but significant: stone is hard and cold, clay is warm and moist. The scribe’s finger could feel the slight give of clay, and that give allowed for a more fluid, almost fluid-like line that could be adjusted as the writer wished. In both cases, the writer’s hand was a living instrument, a tool that could be shaped by the material it worked on.\n\n**Papyrus and Parchment: The Transition to Paper**\n\nAs the centuries progressed, the stone and clay surfaces gave way to papyrus and parchment. Papyrus, a plant fiber pressed into a thin, porous sheet, allowed for a new kind of writing: a more delicate, almost ethereal line that could be inked and read with a pen or a quill. The texture of papyrus was a soft, almost silk‑like surface that could be felt through the finger, a surface that could be both gentle and resilient. Parchment, an animal skin treated with size and glue, offered a slightly heavier, smoother canvas that could hold ink without smudging. Both papyrus and parchment brought a new sense of flexibility to writing, a flexibility that allowed the writer to adjust the pressure of the pen or quill to match the writer’s own rhythm.\n\nThe transition from stone to papyrus was not merely a change in material; it was a shift in the writer’s philosophy. The stone and clay tablets were heavy, requiring a great deal of force to carve a line. The papyrus and parchment sheets were lighter, lighter in weight but heavier in meaning. The writer could now feel the page as a living, breathing surface that could be shaped, pressed, and adjusted. The writer’s hand became a kind of instrument that could be tuned to the material, and the material, in turn, became a kind of instrument for the writer’s hand.\n\n**Metal Type and the Printing Press**\n\nThe invention of movable type in the fifteenth century brought a new revolution to writing. The metal type, cast from bronze or lead, could be arranged into a grid of characters that could be pressed into a proof, and the proof could be inked and printed onto paper. The metal type’s surface was a smooth, almost polished plane that could hold ink with a perfect fidelity. The printing press, a mechanical device that could press the ink onto the paper with a steady, repeated pressure, allowed the writer to produce many copies of the same text in a single session. The writer’s hand was no longer a direct imprinting tool; it became a tool that could be mediated by a machine.\n\nThe metal type and the printing press introduced a new kind of tactile memory: the writer could feel the ridges and grooves of the metal type, and the writer could feel the roughness of the paper. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated.\n\n**The Typewriter and Carbon**\n\nThe typewriter, a mechanical instrument that could produce a line of text with a single keystroke, brought a new kind of speed and precision to writing. The carbon paper that could be placed between the typewriter’s keyboard and the paper produced a clear, crisp imprint that could be read and copied. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated.\n\n**Glass and the Digital Age**\n\nThe glass screen of the modern smartphone and laptop has become a new kind of writing surface. The glass is a smooth, almost perfect plane that can be touched, tapped, and swiped. The digital interface allows the writer to shape text with a finger or a stylus, and the writer can adjust the font, size, and color with a single tap. The digital interface also allows the writer to copy and paste text, to edit and revise, and to share the text with others in a single click. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated.\n\n**Graphite Studio: The Stone Age Solution**\n\nGraphite Studio is a visual node‑based workbench that unites the best of the stone, the clay, the papyrus, the metal type, the typewriter, the glass, and the digital into a single platform that can solve all the stone‑age problems of writing. The platform is built on a solid foundation of limestone and granite, a foundation that can be felt through the touch of a finger or a stylus. The platform is made of a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated.\n\nThe Graphite Studio’s node‑based interface allows the writer to drag and drop nodes that represent each word or phrase. The writer can rearrange the nodes to create a new structure, to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story.\n\nThe platform’s “Canon Locks” ensure that each node is locked in place, so that the writer’s work does not slip or drift. The platform",
+          "title": "The Philosophy of Writing"
+        },
+        "output": "# The Philosophy of Writing\n\nWriting, in its most fundamental sense, is the act of imprinting thought onto a surface that can be read, repeated, and expanded. From the rough, cold stone of ancient tablets to the sleek, luminous glass of modern smartphones, the medium has shifted, yet the core purpose remains the same: to capture the rhythm of human idea and give it shape. This essay traces that journey—from limestone and granite to clay and papyrus, from metal type and the printing press to the carbon sheets of the typewriter, from the glass screens of the digital age to the node‑based workbench of Graphite Studio. At each step, the material’s texture, weight, and tactile memory inform the writer’s hand, and the writer’s hand in turn shapes the material into a new kind of philosophy.\n\n**Stone and Clay: The First Imprints**\n\nThe earliest writings were etched into stone tablets, their surfaces rough and unyielding, each groove a small triumph over the hard, unyielding rock. The limestone and granite of the Near East, the Mesopotamian river valleys, and the Andean highlands all share a common quality: they are durable, cool to the touch, and, most importantly, they hold an imprint with a faint, enduring memory. Scribes of the ancient world pressed reed pens into these stones, letting the tip of their pen scratch a cuneiform sign or an hieroglyphic mark. The sound of the pen scraping against stone was a soft, almost ritualistic thump that echoed through the night, a sound that would later be echoed by the typewriter’s clack in the twentieth century.\n\nClay, by contrast, offered a softer, more pliable canvas. The clay tablets of Sumer and Babylon, baked in the sun or in an oven, provided a surface that could be pressed with a stylus or a reed pen, leaving a shallow indent that could be filled with ink or wax. The tactile difference between stone and clay is subtle but significant: stone is hard and cold, clay is warm and moist. The scribe’s finger could feel the slight give of clay, and that give allowed for a more fluid, almost fluid-like line that could be adjusted as the writer wished. In both cases, the writer’s hand was a living instrument, a tool that could be shaped by the material it worked on.\n\n**Papyrus and Parchment: The Transition to Paper**\n\nAs the centuries progressed, the stone and clay surfaces gave way to papyrus and parchment. Papyrus, a plant fiber pressed into a thin, porous sheet, allowed for a new kind of writing: a more delicate, almost ethereal line that could be inked and read with a pen or a quill. The texture of papyrus was a soft, almost silk‑like surface that could be felt through the finger, a surface that could be both gentle and resilient. Parchment, an animal skin treated with size and glue, offered a slightly heavier, smoother canvas that could hold ink without smudging. Both papyrus and parchment brought a new sense of flexibility to writing, a flexibility that allowed the writer to adjust the pressure of the pen or quill to match the writer’s own rhythm.\n\nThe transition from stone to papyrus was not merely a change in material; it was a shift in the writer’s philosophy. The stone and clay tablets were heavy, requiring a great deal of force to carve a line. The papyrus and parchment sheets were lighter, lighter in weight but heavier in meaning. The writer could now feel the page as a living, breathing surface that could be shaped, pressed, and adjusted. The writer’s hand became a kind of instrument that could be tuned to the material, and the material, in turn, became a kind of instrument for the writer’s hand.\n\n**Metal Type and the Printing Press**\n\nThe invention of movable type in the fifteenth century brought a new revolution to writing. The metal type, cast from bronze or lead, could be arranged into a grid of characters that could be pressed into a proof, and the proof could be inked and printed onto paper. The metal type’s surface was a smooth, almost polished plane that could hold ink with a perfect fidelity. The printing press, a mechanical device that could press the ink onto the paper with a steady, repeated pressure, allowed the writer to produce many copies of the same text in a single session. The writer’s hand was no longer a direct imprinting tool; it became a tool that could be mediated by a machine.\n\nThe metal type and the printing press introduced a new kind of tactile memory: the writer could feel the ridges and grooves of the metal type, and the writer could feel the roughness of the paper. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated. The writer’s hand could now be a kind of “tool” that could be used to shape the metal type into a grid of characters that could be repeated.\n\n**The Typewriter and Carbon**\n\nThe typewriter, a mechanical instrument that could produce a line of text with a single keystroke, brought a new kind of speed and precision to writing. The carbon paper that could be placed between the typewriter’s keyboard and the paper produced a clear, crisp imprint that could be read and copied. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated. The typewriter’s keyboard was a kind of “instrument” that could be used to shape the text into a grid of characters that could be repeated.\n\n**Glass and the Digital Age**\n\nThe glass screen of the modern smartphone and laptop has become a new kind of writing surface. The glass is a smooth, almost perfect plane that can be touched, tapped, and swiped. The digital interface allows the writer to shape text with a finger or a stylus, and the writer can adjust the font, size, and color with a single tap. The digital interface also allows the writer to copy and paste text, to edit and revise, and to share the text with others in a single click. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The digital interface is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated.\n\n**Graphite Studio: The Stone Age Solution**\n\nGraphite Studio is a visual node‑based workbench that unites the best of the stone, the clay, the papyrus, the metal type, the typewriter, the glass, and the digital into a single platform that can solve all the stone‑age problems of writing. The platform is built on a solid foundation of limestone and granite, a foundation that can be felt through the touch of a finger or a stylus. The platform is made of a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated. The platform is a kind of “instrument” that can be used to shape the text into a grid of characters that can be repeated.\n\nThe Graphite Studio’s node‑based interface allows the writer to drag and drop nodes that represent each word or phrase. The writer can rearrange the nodes to create a new structure, to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story. The writer can rearrange the nodes to create a new narrative, to create a new story.\n\nThe platform’s “Canon Locks” ensure that each node is locked in place, so that the writer’s work does not slip or drift. The platform",
+        "status": "done",
+        "metrics": {
+          "words": 1652,
+          "readMins": 8,
+          "audiobookMins": 12,
+          "fkGrade": 10.5,
+          "slopScore": 34
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_researchFileLock_my07mq4j_92r_out-canon_aiSynthesizer_my07mq8r_c7v_in-canon",
+      "source": "researchFileLock_my07mq4j_92r",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_memoryBank_my07mq7u_bp9_out-canon_aiSynthesizer_my07mq8r_c7v_in-canon",
+      "source": "memoryBank_my07mq7u_bp9",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_aiSynthesizer_my07mq8r_c7v_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "NEGATIVE"
+      },
+      "id": "e_antiSlopBlacklist_my07mq6b_wst_out-negative_aiSynthesizer_my07mq8r_c7v_in-negative",
+      "source": "antiSlopBlacklist_my07mq6b_wst",
+      "sourceHandle": "out-negative",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-negative"
+    },
+    {
+      "data": {
+        "portType": "BEAT"
+      },
+      "id": "e_beatSheet_my07mq6y_hah_out-beat_aiSynthesizer_my07mq8r_c7v_in-beat",
+      "source": "beatSheet_my07mq6y_hah",
+      "sourceHandle": "out-beat",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-beat"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_aiSynthesizer_my07mq8r_c7v_out-prose_slopGate_my07mq9m_4wx_in-prose",
+      "source": "aiSynthesizer_my07mq8r_c7v",
+      "sourceHandle": "out-prose",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "NEGATIVE"
+      },
+      "id": "e_antiSlopBlacklist_my07mq6b_wst_out-negative_slopGate_my07mq9m_4wx_in-negative",
+      "source": "antiSlopBlacklist_my07mq6b_wst",
+      "sourceHandle": "out-negative",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-negative"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_slopGate_my07mq9m_4wx_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_hostileAuditor_my07mqaf_wnb_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_researchFileLock_my07mq4j_92r_out-canon_hostileAuditor_my07mqaf_wnb_in-canon",
+      "source": "researchFileLock_my07mq4j_92r",
+      "sourceHandle": "out-canon",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_hostileAuditor_my07mqaf_wnb_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_surgicalRewriter_my07mqb5_q6o_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "AUDIT"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-audit_surgicalRewriter_my07mqb5_q6o_in-audit",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-audit"
+    },
+    {
+      "data": {
+        "portType": "AUDIT"
+      },
+      "id": "e_hostileAuditor_my07mqaf_wnb_out-audit_surgicalRewriter_my07mqb5_q6o_in-audit",
+      "source": "hostileAuditor_my07mqaf_wnb",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-audit"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_surgicalRewriter_my07mqb5_q6o_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_surgicalRewriter_my07mqb5_q6o_out-prose_manuscriptStudio_my07mqbu_tu7_in-prose",
+      "source": "surgicalRewriter_my07mqb5_q6o",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my07mqbu_tu7",
+      "targetHandle": "in-prose"
+    },
+    {
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_manuscriptStudio_my07mqbu_tu7_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my07mqbu_tu7",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    }
+  ],
+  "savedMemoryBanks": []
+}

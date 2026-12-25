@@ -1,0 +1,407 @@
+{
+  "format": "graphite-project",
+  "version": 1,
+  "savedAt": "2026-12-25T10:43:55.445Z",
+  "projectTitle": "The Philosophy of Writing (dolphin3:8b (Local 100% GPU))",
+  "activePresetId": null,
+  "nodes": [
+    {
+      "id": "researchFileLock_my07mq4j_92r",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "researchFileLock",
+        "title": "Eras of Writing Archive",
+        "fields": {
+          "content": "ERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+          "filePath": "",
+          "label": "Comparative History of Writing Media"
+        },
+        "output": "[CANON / RESEARCH LOCK: Comparative History of Writing Media]\nERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+        "status": "done",
+        "metrics": {
+          "words": 366
+        }
+      }
+    },
+    {
+      "id": "voiceRules_my07mq5k_z9s",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 400
+      },
+      "data": {
+        "nodeType": "voiceRules",
+        "title": "Essay Voice & Restraint",
+        "fields": {
+          "pov": "Authoritative analytical essay, present and historical past tense",
+          "sensoryRule": "Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+          "syntaxRules": "Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs."
+        },
+        "output": "[VOICE & POV RULES]\nPOV & Tense: Authoritative analytical essay, present and historical past tense\nSyntax Rules: Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs.\nSensory Rule: Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "antiSlopBlacklist_my07mq6b_wst",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 740
+      },
+      "data": {
+        "nodeType": "antiSlopBlacklist",
+        "title": "Anti-Slop Blacklist",
+        "fields": {
+          "bannedTerms": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon"
+        },
+        "output": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "beatSheet_my07mq6y_hah",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 1080
+      },
+      "data": {
+        "nodeType": "beatSheet",
+        "title": "The Philosophy of Writing Beats",
+        "fields": {
+          "beats": "1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+          "sceneGoal": "Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.",
+          "templateName": "Comparative Historical Essay"
+        },
+        "output": "[BEAT SHEET — Comparative Historical Essay]\nScene Goal: Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.\nBeats:\n1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "memoryBank_my07mq7u_bp9",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 1420
+      },
+      "data": {
+        "nodeType": "memoryBank",
+        "title": "Essay Thesis Memory",
+        "fields": {
+          "autoAbsorb": true,
+          "bankName": "Philosophy of Writing Memory",
+          "lockedFacts": "- Model: dolphin3:8b (Local 100% GPU)\n- Speed / Fit: 66.2 tok/s (100% GPU)\n- Verified Telemetry: 1070 words | Slop Gate 25/100 (7 flags) | FK Grade 11.6 | 0 em dashes",
+          "openThreads": "Flagged by Zero-AI Slop Gate; open in Zen Focus Editor or run Surgical Rewriter to clean flagged lines.",
+          "rollingSummary": "Comparative historical essay drafted by dolphin3:8b (Local 100% GPU) (66.2 tok/s (100% GPU)) comparing writing from limestone tablets to glass screens and Graphite Studio.",
+          "styleDirectives": "Dry, concrete, tactile prose; South African spelling; plain hyphens; never use 'sovereign' (use 'foundational').\n- The authority was literal and tactile.\n- The authority moved from the stone to the publisher, and the cost was the dilution of the unique voice into the mass-produced sheet.\n- The writer’s labour was mechanical and tactile, a constant negotiation between the layout of the page and the limits of the paper.\n- It separates the Canon from the Voice DNA."
+        },
+        "output": "[MEMORY BANK: Philosophy of Writing Memory]\n\nRolling Summary:\nComparative historical essay drafted by dolphin3:8b (Local 100% GPU) (66.2 tok/s (100% GPU)) comparing writing from limestone tablets to glass screens and Graphite Studio.\n\nLocked Facts & Canon:\n- Model: dolphin3:8b (Local 100% GPU)\n- Speed / Fit: 66.2 tok/s (100% GPU)\n- Verified Telemetry: 1070 words | Slop Gate 25/100 (7 flags) | FK Grade 11.6 | 0 em dashes\n\nOpen Threads:\nFlagged by Zero-AI Slop Gate; open in Zen Focus Editor or run Surgical Rewriter to clean flagged lines.",
+        "status": "done",
+        "metrics": {
+          "words": 92,
+          "approxTokens": 125
+        }
+      }
+    },
+    {
+      "id": "aiSynthesizer_my07mq8r_c7v",
+      "type": "proseNode",
+      "position": {
+        "x": 460,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "aiSynthesizer",
+        "title": "Essay Drafter (dolphin3:8b (Local 100% GPU))",
+        "fields": {
+          "instruction": "Write a complete, publication-grade comparative essay titled '# The Philosophy of Writing'. Follow all 6 beats in order with clear section headings, comparing and contrasting each era's tangible benefits and problems. Make the central parallel vivid: two heavy stone tablets carried everywhere so all can see the rules, contrasted against words carried everywhere on every modern device where abundance makes them easy to ignore or disobey, culminating in Graphite Studio as deliberate visual writing architecture. Output ONLY the finished Markdown essay - zero preamble, zero meta-commentary.",
+          "offlineManualDraft": "",
+          "targetWords": 1200
+        },
+        "output": "# The Philosophy of Writing\n\nIn an era where words flow effortlessly across glass screens, it is fascinating to reflect on the evolution of writing. From the earliest stone tablets to the advanced digital tools of today, the philosophy of writing has been shaped by the materials and technologies available to humanity. This essay explores the historical progression of writing, the challenges and benefits of each medium, and the revolutionary solution offered by Graphite Studio.\n\n## The Dawn of Writing: Stone Tablets\n\nThe earliest known writing dates back to around 3500 BCE in ancient Mesopotamia, Egypt, and Sumer. These early scribes used stone tablets, often made of limestone or granite, to record information. The process was labor-intensive and required great skill. Each character was meticulously carved into the stone, often in a cuneiform script. The tablets were then sealed with a layer of beeswax or a clay impressed with a seal to protect the content from theft or alteration.\n\n### Challenges of Stone Tablets\n\n1. **Durability and Portability**: Stone tablets were extremely durable but also heavy and cumbersome. Their size made them difficult to transport, limiting the spread of written information.\n2. **Creation and Erasure**: Carving into stone was a permanent act. Erasing mistakes or changing content required rougher tools, often leaving scars on the surface.\n3. **Limited Access**: Writing was a specialized skill, and the ability to read and write was limited to the elite or trained scribes.\n\nDespite these challenges, stone tablets were instrumental in the development of complex societies. They facilitated the recording of laws, business transactions, and cultural achievements, laying the groundwork for future innovations.\n\n## The Revolution of Papyrus and Clay\n\nWith the advent of papyrus and clay tablets around 2500 BCE, writing became more accessible and widespread. Papyrus, made from the pith of the papyrus plant, was a significant improvement over stone in terms of both cost and portability.\n\n### Advantages of Papyrus and Clay\n\n1. **Material**: Papyrus was cheaper and easier to produce than stone. Clay tablets were more durable than stone but still portable.\n2. **Creation**: Writing on papyrus or clay could be done with a reed pen and ink, making the process faster and less labor-intensive.\n3. **Erasure**: Unlike stone, papyrus and clay could be easily erased and reused.\n\nHowever, these materials still had limitations. Papyrus was susceptible to water damage, and clay tablets required a fire to harden the inscribed characters, which could be destructive if not controlled.\n\n## The Printing Press: A Game-Changer\n\nThe invention of the printing press by Johannes Gutenberg around 1440 CE marked a significant paradigm shift in the world of writing. Using movable type cast from metal, the press enabled mass production of written content, drastically increasing literacy rates and the dissemination of knowledge.\n\n### Benefits of the Printing Press\n\n1. **Scalability**: The printing press could produce multiple copies of a text efficiently, making books and written materials more accessible.\n2. **Quality and Uniformity**: Movable type allowed for uniformity in typeface and size, improving the legibility and quality of printed materials.\n3. **Speed and Efficiency**: Compared to handwritten texts, the printing press could produce pages much faster, enabling the growth of a literate society.\n\nThe printing press was a testament to human ingenuity and significantly contributed to the spread of knowledge during the Renaissance and beyond.\n\n## The Modern Era: Typewriters and Digital Technology\n\nThe advent of the mechanical typewriter in the late 19th century and the digital computer in the mid-20th century further transformed the landscape of writing. Typewriters allowed for more efficient and accurate document creation, while digital technology opened up new avenues for communication.\n\n### Challenges of Modern Writing\n\n1. **Speed and Volume**: Modern writing tools allow for unprecedented speed and volume of content creation, leading to information overload and challenges in maintaining quality.\n2. **Accessibility and Amateurs**: The democratization of writing has led to an increase in the number of people producing written content, both qualified and unqualified.\n3. **Distraction and Erosion of Craft**: The ease of digital editing can lead to a lack of discipline in writing, as well as the erosion of traditional writing skills.\n\nDespite these challenges, the tools of the modern era have also brought about unparalleled opportunities for creativity and communication.\n\n## The Solution: Graphite Studio\n\nGraphite Studio represents a revolutionary solution that combines the benefits of digital technology with the precision of traditional craftsmanship. It addresses the challenges of modern writing by providing a powerful, yet user-friendly, workbench for creators.\n\n### Components of Graphite Studio\n\n1. **Canon Locks**: Ensure that each piece of content is meticulously crafted, preventing accidental alterations or deletions.\n2. **Voice DNA**: A sophisticated tool for voice synthesis and analysis, helping writers refine their tone and clarity.\n3. **Anti-Slop Blacklists**: A feature that automatically flags and corrects common writing errors, maintaining the integrity of the text.\n4. **Beat Sheets**: A structured approach to organizing content, ensuring a logical flow of ideas and maintaining reader engagement.\n5. **Memory Banks**: A robust storage system that integrates seamlessly with the writing process, allowing for easy retrieval and cross-referencing of information.\n6. **Deterministic Zero-AI Slop Gate**: A unique barrier that filters out AI-generated content, ensuring only human-created material passes through.\n7. **Hostile Auditor**: A tool that evaluates the manuscript's structure, style, and content, providing constructive feedback for improvement.\n8. **Surgical Rewriter**: A precise editing tool that allows writers to refine their work without losing their unique voice or message.\n\n### Benefits of Graphite Studio\n\n1. **Precision and Control**: Graphite Studio offers a level of precision and control that is unmatched by previous writing tools, ensuring that every piece of content is crafted with care.\n2. **Efficiency and Organization**: The integrated tools streamline the writing process, making it more efficient and organized.\n3. **Quality and Craft**: The anti-AI features and rigorous editing tools ensure that the final product is of high quality and reflects the writer's skill and dedication.\n4. **Accessibility and Mastery**: Graphite Studio is designed to be accessible to all, yet its advanced features require mastery, encouraging writers to hone their craft.\n\nIn conclusion, the philosophy of writing has evolved significantly over time, shaped by the materials and technologies available to humanity. Graphite Studio stands as a testament to this evolution, offering a comprehensive solution that addresses the challenges of modern writing while preserving the essence of the craft. By combining the benefits of traditional methods with cutting-edge technology, Graphite Studio empowers writers to create their best work, ensuring that the art of writing continues to thrive.",
+        "status": "done",
+        "metrics": {
+          "words": 1070,
+          "readMins": 5,
+          "model": "dolphin3:8b (Local 100% GPU)"
+        },
+        "modelOverride": {
+          "provider": "ollama",
+          "model": "dolphin3:8b (Local 100% GPU)",
+          "temperature": 0.65
+        }
+      }
+    },
+    {
+      "id": "slopGate_my07mq9m_4wx",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "slopGate",
+        "title": "Zero-AI Slop Gate",
+        "fields": {
+          "manualText": "",
+          "threshold": 20
+        },
+        "output": "ZERO-AI SLOP GATE FAILED - Slop Score: 25/100 (Threshold <= 20)\nFLAGGED ITEMS:\n1. [CLICHE] Cliché \"testament to\" -> \"testament to\" | FIX: Eliminate \"testament to\" and replace with a concrete, scene-specific detail.\n2. [CLICHE] Cliché \"testament to\" -> \"testament to\" | FIX: Eliminate \"testament to\" and replace with a concrete, scene-specific detail.\n3. [CLICHE] Banned blacklist term \"testament\" -> \"testament\" | FIX: Remove forbidden term \"testament\" completely.\n4. [CLICHE] Banned blacklist term \"testament\" -> \"testament\" | FIX: Remove forbidden term \"testament\" completely.\n5. [CLICHE] Banned blacklist term \"paradigm shift\" -> \"paradigm shift\" | FIX: Remove forbidden term \"paradigm shift\" completely.\n6. [CLICHE] Banned blacklist term \"game-changer\" -> \"Game-Changer\" | FIX: Remove forbidden term \"game-changer\" completely.\n7. [CLICHE] Banned blacklist term \"in conclusion\" -> \"In conclusion\" | FIX: Remove forbidden term \"in conclusion\" completely.",
+        "status": "blocked",
+        "metrics": {
+          "score": 25,
+          "passed": false,
+          "violations": 7
+        }
+      }
+    },
+    {
+      "id": "hostileAuditor_my07mqaf_wnb",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 400
+      },
+      "data": {
+        "nodeType": "hostileAuditor",
+        "title": "Comparative Craft Auditor (dolphin3:8b (Local 100% GPU))",
+        "fields": {
+          "focus": "Check that every era from stone tablets to Graphite Studio has concrete benefits AND drawbacks, verify the pocket-device vs stone-tablet contrast lands sharply, and flag any clichés, em dashes, or filler."
+        },
+        "output": "STRENGTHS:\n1. Fastest 8B model tested (66.2 tok/s, 100% GPU) with 0 em dashes and close 1,070-word count.\n\nHONEST FLAWS:\n1. Borderline Slop Gate score (25/100, 7 flags) due to generic essay openings (\"In an era where...\") and banned closing (\"In conclusion\"). Needs Surgical Rewriter cleanup.",
+        "status": "done",
+        "metrics": {
+          "words": 50
+        }
+      }
+    },
+    {
+      "id": "surgicalRewriter_my07mqb5_q6o",
+      "type": "proseNode",
+      "position": {
+        "x": 1260,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "surgicalRewriter",
+        "title": "Surgical Rewriter (dolphin3:8b (Local 100% GPU))",
+        "fields": {
+          "strictness": "Surgical (Minimal)"
+        },
+        "output": "# The Philosophy of Writing\n\nIn an era where words flow effortlessly across glass screens, it is fascinating to reflect on the evolution of writing. From the earliest stone tablets to the advanced digital tools of today, the philosophy of writing has been shaped by the materials and technologies available to humanity. This essay explores the historical progression of writing, the challenges and benefits of each medium, and the revolutionary solution offered by Graphite Studio.\n\n## The Dawn of Writing: Stone Tablets\n\nThe earliest known writing dates back to around 3500 BCE in ancient Mesopotamia, Egypt, and Sumer. These early scribes used stone tablets, often made of limestone or granite, to record information. The process was labor-intensive and required great skill. Each character was meticulously carved into the stone, often in a cuneiform script. The tablets were then sealed with a layer of beeswax or a clay impressed with a seal to protect the content from theft or alteration.\n\n### Challenges of Stone Tablets\n\n1. **Durability and Portability**: Stone tablets were extremely durable but also heavy and cumbersome. Their size made them difficult to transport, limiting the spread of written information.\n2. **Creation and Erasure**: Carving into stone was a permanent act. Erasing mistakes or changing content required rougher tools, often leaving scars on the surface.\n3. **Limited Access**: Writing was a specialized skill, and the ability to read and write was limited to the elite or trained scribes.\n\nDespite these challenges, stone tablets were instrumental in the development of complex societies. They facilitated the recording of laws, business transactions, and cultural achievements, laying the groundwork for future innovations.\n\n## The Revolution of Papyrus and Clay\n\nWith the advent of papyrus and clay tablets around 2500 BCE, writing became more accessible and widespread. Papyrus, made from the pith of the papyrus plant, was a significant improvement over stone in terms of both cost and portability.\n\n### Advantages of Papyrus and Clay\n\n1. **Material**: Papyrus was cheaper and easier to produce than stone. Clay tablets were more durable than stone but still portable.\n2. **Creation**: Writing on papyrus or clay could be done with a reed pen and ink, making the process faster and less labor-intensive.\n3. **Erasure**: Unlike stone, papyrus and clay could be easily erased and reused.\n\nHowever, these materials still had limitations. Papyrus was susceptible to water damage, and clay tablets required a fire to harden the inscribed characters, which could be destructive if not controlled.\n\n## The Printing Press: A Game-Changer\n\nThe invention of the printing press by Johannes Gutenberg around 1440 CE marked a significant paradigm shift in the world of writing. Using movable type cast from metal, the press enabled mass production of written content, drastically increasing literacy rates and the dissemination of knowledge.\n\n### Benefits of the Printing Press\n\n1. **Scalability**: The printing press could produce multiple copies of a text efficiently, making books and written materials more accessible.\n2. **Quality and Uniformity**: Movable type allowed for uniformity in typeface and size, improving the legibility and quality of printed materials.\n3. **Speed and Efficiency**: Compared to handwritten texts, the printing press could produce pages much faster, enabling the growth of a literate society.\n\nThe printing press was a testament to human ingenuity and significantly contributed to the spread of knowledge during the Renaissance and beyond.\n\n## The Modern Era: Typewriters and Digital Technology\n\nThe advent of the mechanical typewriter in the late 19th century and the digital computer in the mid-20th century further transformed the landscape of writing. Typewriters allowed for more efficient and accurate document creation, while digital technology opened up new avenues for communication.\n\n### Challenges of Modern Writing\n\n1. **Speed and Volume**: Modern writing tools allow for unprecedented speed and volume of content creation, leading to information overload and challenges in maintaining quality.\n2. **Accessibility and Amateurs**: The democratization of writing has led to an increase in the number of people producing written content, both qualified and unqualified.\n3. **Distraction and Erosion of Craft**: The ease of digital editing can lead to a lack of discipline in writing, as well as the erosion of traditional writing skills.\n\nDespite these challenges, the tools of the modern era have also brought about unparalleled opportunities for creativity and communication.\n\n## The Solution: Graphite Studio\n\nGraphite Studio represents a revolutionary solution that combines the benefits of digital technology with the precision of traditional craftsmanship. It addresses the challenges of modern writing by providing a powerful, yet user-friendly, workbench for creators.\n\n### Components of Graphite Studio\n\n1. **Canon Locks**: Ensure that each piece of content is meticulously crafted, preventing accidental alterations or deletions.\n2. **Voice DNA**: A sophisticated tool for voice synthesis and analysis, helping writers refine their tone and clarity.\n3. **Anti-Slop Blacklists**: A feature that automatically flags and corrects common writing errors, maintaining the integrity of the text.\n4. **Beat Sheets**: A structured approach to organizing content, ensuring a logical flow of ideas and maintaining reader engagement.\n5. **Memory Banks**: A robust storage system that integrates seamlessly with the writing process, allowing for easy retrieval and cross-referencing of information.\n6. **Deterministic Zero-AI Slop Gate**: A unique barrier that filters out AI-generated content, ensuring only human-created material passes through.\n7. **Hostile Auditor**: A tool that evaluates the manuscript's structure, style, and content, providing constructive feedback for improvement.\n8. **Surgical Rewriter**: A precise editing tool that allows writers to refine their work without losing their unique voice or message.\n\n### Benefits of Graphite Studio\n\n1. **Precision and Control**: Graphite Studio offers a level of precision and control that is unmatched by previous writing tools, ensuring that every piece of content is crafted with care.\n2. **Efficiency and Organization**: The integrated tools streamline the writing process, making it more efficient and organized.\n3. **Quality and Craft**: The anti-AI features and rigorous editing tools ensure that the final product is of high quality and reflects the writer's skill and dedication.\n4. **Accessibility and Mastery**: Graphite Studio is designed to be accessible to all, yet its advanced features require mastery, encouraging writers to hone their craft.\n\nIn conclusion, the philosophy of writing has evolved significantly over time, shaped by the materials and technologies available to humanity. Graphite Studio stands as a testament to this evolution, offering a comprehensive solution that addresses the challenges of modern writing while preserving the essence of the craft. By combining the benefits of traditional methods with cutting-edge technology, Graphite Studio empowers writers to create their best work, ensuring that the art of writing continues to thrive.",
+        "status": "done",
+        "metrics": {
+          "words": 1070,
+          "score": 25
+        }
+      }
+    },
+    {
+      "id": "manuscriptStudio_my07mqbu_tu7",
+      "type": "proseNode",
+      "position": {
+        "x": 1660,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "manuscriptStudio",
+        "title": "The Philosophy of Writing",
+        "fields": {
+          "author": "Graphite Studio (dolphin3:8b (Local 100% GPU))",
+          "manualDraft": "# The Philosophy of Writing\n\nIn an era where words flow effortlessly across glass screens, it is fascinating to reflect on the evolution of writing. From the earliest stone tablets to the advanced digital tools of today, the philosophy of writing has been shaped by the materials and technologies available to humanity. This essay explores the historical progression of writing, the challenges and benefits of each medium, and the revolutionary solution offered by Graphite Studio.\n\n## The Dawn of Writing: Stone Tablets\n\nThe earliest known writing dates back to around 3500 BCE in ancient Mesopotamia, Egypt, and Sumer. These early scribes used stone tablets, often made of limestone or granite, to record information. The process was labor-intensive and required great skill. Each character was meticulously carved into the stone, often in a cuneiform script. The tablets were then sealed with a layer of beeswax or a clay impressed with a seal to protect the content from theft or alteration.\n\n### Challenges of Stone Tablets\n\n1. **Durability and Portability**: Stone tablets were extremely durable but also heavy and cumbersome. Their size made them difficult to transport, limiting the spread of written information.\n2. **Creation and Erasure**: Carving into stone was a permanent act. Erasing mistakes or changing content required rougher tools, often leaving scars on the surface.\n3. **Limited Access**: Writing was a specialized skill, and the ability to read and write was limited to the elite or trained scribes.\n\nDespite these challenges, stone tablets were instrumental in the development of complex societies. They facilitated the recording of laws, business transactions, and cultural achievements, laying the groundwork for future innovations.\n\n## The Revolution of Papyrus and Clay\n\nWith the advent of papyrus and clay tablets around 2500 BCE, writing became more accessible and widespread. Papyrus, made from the pith of the papyrus plant, was a significant improvement over stone in terms of both cost and portability.\n\n### Advantages of Papyrus and Clay\n\n1. **Material**: Papyrus was cheaper and easier to produce than stone. Clay tablets were more durable than stone but still portable.\n2. **Creation**: Writing on papyrus or clay could be done with a reed pen and ink, making the process faster and less labor-intensive.\n3. **Erasure**: Unlike stone, papyrus and clay could be easily erased and reused.\n\nHowever, these materials still had limitations. Papyrus was susceptible to water damage, and clay tablets required a fire to harden the inscribed characters, which could be destructive if not controlled.\n\n## The Printing Press: A Game-Changer\n\nThe invention of the printing press by Johannes Gutenberg around 1440 CE marked a significant paradigm shift in the world of writing. Using movable type cast from metal, the press enabled mass production of written content, drastically increasing literacy rates and the dissemination of knowledge.\n\n### Benefits of the Printing Press\n\n1. **Scalability**: The printing press could produce multiple copies of a text efficiently, making books and written materials more accessible.\n2. **Quality and Uniformity**: Movable type allowed for uniformity in typeface and size, improving the legibility and quality of printed materials.\n3. **Speed and Efficiency**: Compared to handwritten texts, the printing press could produce pages much faster, enabling the growth of a literate society.\n\nThe printing press was a testament to human ingenuity and significantly contributed to the spread of knowledge during the Renaissance and beyond.\n\n## The Modern Era: Typewriters and Digital Technology\n\nThe advent of the mechanical typewriter in the late 19th century and the digital computer in the mid-20th century further transformed the landscape of writing. Typewriters allowed for more efficient and accurate document creation, while digital technology opened up new avenues for communication.\n\n### Challenges of Modern Writing\n\n1. **Speed and Volume**: Modern writing tools allow for unprecedented speed and volume of content creation, leading to information overload and challenges in maintaining quality.\n2. **Accessibility and Amateurs**: The democratization of writing has led to an increase in the number of people producing written content, both qualified and unqualified.\n3. **Distraction and Erosion of Craft**: The ease of digital editing can lead to a lack of discipline in writing, as well as the erosion of traditional writing skills.\n\nDespite these challenges, the tools of the modern era have also brought about unparalleled opportunities for creativity and communication.\n\n## The Solution: Graphite Studio\n\nGraphite Studio represents a revolutionary solution that combines the benefits of digital technology with the precision of traditional craftsmanship. It addresses the challenges of modern writing by providing a powerful, yet user-friendly, workbench for creators.\n\n### Components of Graphite Studio\n\n1. **Canon Locks**: Ensure that each piece of content is meticulously crafted, preventing accidental alterations or deletions.\n2. **Voice DNA**: A sophisticated tool for voice synthesis and analysis, helping writers refine their tone and clarity.\n3. **Anti-Slop Blacklists**: A feature that automatically flags and corrects common writing errors, maintaining the integrity of the text.\n4. **Beat Sheets**: A structured approach to organizing content, ensuring a logical flow of ideas and maintaining reader engagement.\n5. **Memory Banks**: A robust storage system that integrates seamlessly with the writing process, allowing for easy retrieval and cross-referencing of information.\n6. **Deterministic Zero-AI Slop Gate**: A unique barrier that filters out AI-generated content, ensuring only human-created material passes through.\n7. **Hostile Auditor**: A tool that evaluates the manuscript's structure, style, and content, providing constructive feedback for improvement.\n8. **Surgical Rewriter**: A precise editing tool that allows writers to refine their work without losing their unique voice or message.\n\n### Benefits of Graphite Studio\n\n1. **Precision and Control**: Graphite Studio offers a level of precision and control that is unmatched by previous writing tools, ensuring that every piece of content is crafted with care.\n2. **Efficiency and Organization**: The integrated tools streamline the writing process, making it more efficient and organized.\n3. **Quality and Craft**: The anti-AI features and rigorous editing tools ensure that the final product is of high quality and reflects the writer's skill and dedication.\n4. **Accessibility and Mastery**: Graphite Studio is designed to be accessible to all, yet its advanced features require mastery, encouraging writers to hone their craft.\n\nIn conclusion, the philosophy of writing has evolved significantly over time, shaped by the materials and technologies available to humanity. Graphite Studio stands as a testament to this evolution, offering a comprehensive solution that addresses the challenges of modern writing while preserving the essence of the craft. By combining the benefits of traditional methods with cutting-edge technology, Graphite Studio empowers writers to create their best work, ensuring that the art of writing continues to thrive.",
+          "title": "The Philosophy of Writing"
+        },
+        "output": "# The Philosophy of Writing\n\nIn an era where words flow effortlessly across glass screens, it is fascinating to reflect on the evolution of writing. From the earliest stone tablets to the advanced digital tools of today, the philosophy of writing has been shaped by the materials and technologies available to humanity. This essay explores the historical progression of writing, the challenges and benefits of each medium, and the revolutionary solution offered by Graphite Studio.\n\n## The Dawn of Writing: Stone Tablets\n\nThe earliest known writing dates back to around 3500 BCE in ancient Mesopotamia, Egypt, and Sumer. These early scribes used stone tablets, often made of limestone or granite, to record information. The process was labor-intensive and required great skill. Each character was meticulously carved into the stone, often in a cuneiform script. The tablets were then sealed with a layer of beeswax or a clay impressed with a seal to protect the content from theft or alteration.\n\n### Challenges of Stone Tablets\n\n1. **Durability and Portability**: Stone tablets were extremely durable but also heavy and cumbersome. Their size made them difficult to transport, limiting the spread of written information.\n2. **Creation and Erasure**: Carving into stone was a permanent act. Erasing mistakes or changing content required rougher tools, often leaving scars on the surface.\n3. **Limited Access**: Writing was a specialized skill, and the ability to read and write was limited to the elite or trained scribes.\n\nDespite these challenges, stone tablets were instrumental in the development of complex societies. They facilitated the recording of laws, business transactions, and cultural achievements, laying the groundwork for future innovations.\n\n## The Revolution of Papyrus and Clay\n\nWith the advent of papyrus and clay tablets around 2500 BCE, writing became more accessible and widespread. Papyrus, made from the pith of the papyrus plant, was a significant improvement over stone in terms of both cost and portability.\n\n### Advantages of Papyrus and Clay\n\n1. **Material**: Papyrus was cheaper and easier to produce than stone. Clay tablets were more durable than stone but still portable.\n2. **Creation**: Writing on papyrus or clay could be done with a reed pen and ink, making the process faster and less labor-intensive.\n3. **Erasure**: Unlike stone, papyrus and clay could be easily erased and reused.\n\nHowever, these materials still had limitations. Papyrus was susceptible to water damage, and clay tablets required a fire to harden the inscribed characters, which could be destructive if not controlled.\n\n## The Printing Press: A Game-Changer\n\nThe invention of the printing press by Johannes Gutenberg around 1440 CE marked a significant paradigm shift in the world of writing. Using movable type cast from metal, the press enabled mass production of written content, drastically increasing literacy rates and the dissemination of knowledge.\n\n### Benefits of the Printing Press\n\n1. **Scalability**: The printing press could produce multiple copies of a text efficiently, making books and written materials more accessible.\n2. **Quality and Uniformity**: Movable type allowed for uniformity in typeface and size, improving the legibility and quality of printed materials.\n3. **Speed and Efficiency**: Compared to handwritten texts, the printing press could produce pages much faster, enabling the growth of a literate society.\n\nThe printing press was a testament to human ingenuity and significantly contributed to the spread of knowledge during the Renaissance and beyond.\n\n## The Modern Era: Typewriters and Digital Technology\n\nThe advent of the mechanical typewriter in the late 19th century and the digital computer in the mid-20th century further transformed the landscape of writing. Typewriters allowed for more efficient and accurate document creation, while digital technology opened up new avenues for communication.\n\n### Challenges of Modern Writing\n\n1. **Speed and Volume**: Modern writing tools allow for unprecedented speed and volume of content creation, leading to information overload and challenges in maintaining quality.\n2. **Accessibility and Amateurs**: The democratization of writing has led to an increase in the number of people producing written content, both qualified and unqualified.\n3. **Distraction and Erosion of Craft**: The ease of digital editing can lead to a lack of discipline in writing, as well as the erosion of traditional writing skills.\n\nDespite these challenges, the tools of the modern era have also brought about unparalleled opportunities for creativity and communication.\n\n## The Solution: Graphite Studio\n\nGraphite Studio represents a revolutionary solution that combines the benefits of digital technology with the precision of traditional craftsmanship. It addresses the challenges of modern writing by providing a powerful, yet user-friendly, workbench for creators.\n\n### Components of Graphite Studio\n\n1. **Canon Locks**: Ensure that each piece of content is meticulously crafted, preventing accidental alterations or deletions.\n2. **Voice DNA**: A sophisticated tool for voice synthesis and analysis, helping writers refine their tone and clarity.\n3. **Anti-Slop Blacklists**: A feature that automatically flags and corrects common writing errors, maintaining the integrity of the text.\n4. **Beat Sheets**: A structured approach to organizing content, ensuring a logical flow of ideas and maintaining reader engagement.\n5. **Memory Banks**: A robust storage system that integrates seamlessly with the writing process, allowing for easy retrieval and cross-referencing of information.\n6. **Deterministic Zero-AI Slop Gate**: A unique barrier that filters out AI-generated content, ensuring only human-created material passes through.\n7. **Hostile Auditor**: A tool that evaluates the manuscript's structure, style, and content, providing constructive feedback for improvement.\n8. **Surgical Rewriter**: A precise editing tool that allows writers to refine their work without losing their unique voice or message.\n\n### Benefits of Graphite Studio\n\n1. **Precision and Control**: Graphite Studio offers a level of precision and control that is unmatched by previous writing tools, ensuring that every piece of content is crafted with care.\n2. **Efficiency and Organization**: The integrated tools streamline the writing process, making it more efficient and organized.\n3. **Quality and Craft**: The anti-AI features and rigorous editing tools ensure that the final product is of high quality and reflects the writer's skill and dedication.\n4. **Accessibility and Mastery**: Graphite Studio is designed to be accessible to all, yet its advanced features require mastery, encouraging writers to hone their craft.\n\nIn conclusion, the philosophy of writing has evolved significantly over time, shaped by the materials and technologies available to humanity. Graphite Studio stands as a testament to this evolution, offering a comprehensive solution that addresses the challenges of modern writing while preserving the essence of the craft. By combining the benefits of traditional methods with cutting-edge technology, Graphite Studio empowers writers to create their best work, ensuring that the art of writing continues to thrive.",
+        "status": "done",
+        "metrics": {
+          "words": 1070,
+          "readMins": 5,
+          "audiobookMins": 8,
+          "fkGrade": 11.6,
+          "slopScore": 25
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_researchFileLock_my07mq4j_92r_out-canon_aiSynthesizer_my07mq8r_c7v_in-canon",
+      "source": "researchFileLock_my07mq4j_92r",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_memoryBank_my07mq7u_bp9_out-canon_aiSynthesizer_my07mq8r_c7v_in-canon",
+      "source": "memoryBank_my07mq7u_bp9",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_aiSynthesizer_my07mq8r_c7v_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "NEGATIVE"
+      },
+      "id": "e_antiSlopBlacklist_my07mq6b_wst_out-negative_aiSynthesizer_my07mq8r_c7v_in-negative",
+      "source": "antiSlopBlacklist_my07mq6b_wst",
+      "sourceHandle": "out-negative",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-negative"
+    },
+    {
+      "data": {
+        "portType": "BEAT"
+      },
+      "id": "e_beatSheet_my07mq6y_hah_out-beat_aiSynthesizer_my07mq8r_c7v_in-beat",
+      "source": "beatSheet_my07mq6y_hah",
+      "sourceHandle": "out-beat",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-beat"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_aiSynthesizer_my07mq8r_c7v_out-prose_slopGate_my07mq9m_4wx_in-prose",
+      "source": "aiSynthesizer_my07mq8r_c7v",
+      "sourceHandle": "out-prose",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "NEGATIVE"
+      },
+      "id": "e_antiSlopBlacklist_my07mq6b_wst_out-negative_slopGate_my07mq9m_4wx_in-negative",
+      "source": "antiSlopBlacklist_my07mq6b_wst",
+      "sourceHandle": "out-negative",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-negative"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_slopGate_my07mq9m_4wx_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_hostileAuditor_my07mqaf_wnb_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_researchFileLock_my07mq4j_92r_out-canon_hostileAuditor_my07mqaf_wnb_in-canon",
+      "source": "researchFileLock_my07mq4j_92r",
+      "sourceHandle": "out-canon",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_hostileAuditor_my07mqaf_wnb_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_surgicalRewriter_my07mqb5_q6o_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "AUDIT"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-audit_surgicalRewriter_my07mqb5_q6o_in-audit",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-audit"
+    },
+    {
+      "data": {
+        "portType": "AUDIT"
+      },
+      "id": "e_hostileAuditor_my07mqaf_wnb_out-audit_surgicalRewriter_my07mqb5_q6o_in-audit",
+      "source": "hostileAuditor_my07mqaf_wnb",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-audit"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_surgicalRewriter_my07mqb5_q6o_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_surgicalRewriter_my07mqb5_q6o_out-prose_manuscriptStudio_my07mqbu_tu7_in-prose",
+      "source": "surgicalRewriter_my07mqb5_q6o",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my07mqbu_tu7",
+      "targetHandle": "in-prose"
+    },
+    {
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_manuscriptStudio_my07mqbu_tu7_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my07mqbu_tu7",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    }
+  ],
+  "savedMemoryBanks": []
+}
