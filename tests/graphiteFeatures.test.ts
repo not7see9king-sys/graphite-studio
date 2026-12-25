@@ -485,6 +485,7 @@ describe('Graphite High-Leverage Features', () => {
         onRedo: () => {},
         onRunPipeline: () => {},
         onOpenCommandPalette: () => {},
+        onClearWorkspace: () => {},
         onOpenThemeStudio: () => {},
         onOpenMarketplace: () => {},
         onDuplicateNode: () => {},
@@ -497,6 +498,8 @@ describe('Graphite High-Leverage Features', () => {
     expect(ctxHtml).toContain('Add Node (35)');
     expect(ctxHtml).toContain('Add Sticky Note');
     expect(ctxHtml).toContain('Quick Add: Web Browser');
+    // Destructive actions must be reachable from the right-click menu, not only the Studio menu.
+    expect(ctxHtml).toContain('Clear Workspace');
   });
 
   it('executes Legal Contradiction Auditor, Spreadsheet Totals, Database Query, and Email Drafter deterministically offline', async () => {

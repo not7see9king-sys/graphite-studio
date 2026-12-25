@@ -598,6 +598,7 @@ export function GraphWorkspace() {
           onOpenCommandPalette={() => setActiveModal('commandPalette')}
           onOpenThemeStudio={() => setActiveModal('theme')}
           onOpenMarketplace={() => setActiveModal('marketplace')}
+          onClearWorkspace={() => setActiveModal('clearConfirm')}
           onDuplicateNode={(nid) => duplicateNode(nid)}
           onTogglePin={(nid) => togglePinNode(nid)}
           onOpenZen={(nid) => setActiveModal('zen', nid)}

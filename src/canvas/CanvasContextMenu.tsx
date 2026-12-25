@@ -52,6 +52,7 @@ interface CanvasContextMenuProps {
   onRedo: () => void;
   onRunPipeline: (startFromNodeId?: string) => void;
   onOpenCommandPalette: () => void;
+  onClearWorkspace: () => void;
   onOpenThemeStudio: () => void;
   onOpenMarketplace: () => void;
   onDuplicateNode: (nodeId: string) => void;
@@ -406,6 +407,17 @@ export function CanvasContextMenu(props: CanvasContextMenuProps) {
           >
             <Command className="h-3.5 w-3.5 text-slate-400" />
             Command Palette (Ctrl+K)
+          </button>
+
+          <div className="my-1 border-t border-slate-800" />
+
+          <button
+            type="button"
+            onClick={() => { props.onClearWorkspace(); onClose(); }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-rose-300 hover:bg-rose-500/20"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Clear Workspace
           </button>
         </div>
 
