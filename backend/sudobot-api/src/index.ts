@@ -16,6 +16,8 @@ interface Env {
   APP_ORIGIN: string;
   GOOGLE_REDIRECT_URI: string;
   BETA_UPLOADS_DISABLED?: string;
+  /** Optional PBKDF2 iteration override (min 100_000). Defaults to 600_000. */
+  PBKDF2_ITERATIONS?: string;
   JWT_SECRET: string;
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
@@ -55,30 +57,81 @@ async function verifyJwt(token: string, secret: string): Promise<Record<string, 
   const parts = token.split('.');
   if (parts.length !== 3) return null;
   const expected = await hmacSign(secret, `${parts[0]}.${parts[1]}`);
-  if (expected !== parts[2]) return null;
+  if (!constantTimeEqual(expected, parts[2])) return null;
   const json = atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'));
   const payload = JSON.parse(json) as { exp?: number };
   if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) return null;
   return payload;
 }
 
-async function hashPassword(password: string, saltHex?: string): Promise<string> {
-  const salt = saltHex
-    ? new Uint8Array(saltHex.match(/.{2}/g)!.map((h) => parseInt(h, 16)))
-    : crypto.getRandomValues(new Uint8Array(16));
+const PBKDF2_DEFAULT_ITERATIONS = 600_000;
+const PBKDF2_MIN_ITERATIONS = 100_000;
+const LEGACY_PBKDF2_ITERATIONS = 100_000;
+
+function pbkdf2Iterations(env: Env): number {
+  const raw = Number(env.PBKDF2_ITERATIONS ?? '');
+  if (Number.isFinite(raw) && raw >= PBKDF2_MIN_ITERATIONS) return Math.floor(raw);
+  return PBKDF2_DEFAULT_ITERATIONS;
+}
+
+const toHex = (u: Uint8Array) => Array.from(u).map((b) => b.toString(16).padStart(2, '0')).join('');
+
+function fromHex(hex: string): Uint8Array<ArrayBuffer> {
+  const pairs = hex.match(/.{2}/g) ?? [];
+  return new Uint8Array(pairs.map((h) => parseInt(h, 16)));
+}
+
+async function pbkdf2(
+  password: string,
+  salt: Uint8Array<ArrayBuffer>,
+  iterations: number
+): Promise<Uint8Array> {
   const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const derived = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, keyMaterial, 256);
-  const toHex = (u: Uint8Array) => Array.from(u).map((b) => b.toString(16).padStart(2, '0')).join('');
-  return `${toHex(salt)}:${toHex(new Uint8Array(derived))}`;
+  const derived = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    keyMaterial,
+    256
+  );
+  return new Uint8Array(derived);
 }
 
-async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const [saltHex] = stored.split(':');
-  if (!saltHex) return false;
-  return (await hashPassword(password, saltHex)) === stored;
+/** Stored format: pbkdf2$sha256$<iterations>$<saltHex>$<hashHex> */
+async function hashPassword(password: string, iterations: number): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const derived = await pbkdf2(password, salt, iterations);
+  return `pbkdf2$sha256$${iterations}$${toHex(salt)}$${toHex(derived)}`;
 }
 
-function jsonResp(data: unknown, status = 200, origin = '*'): Response {
+/**
+ * Verifies against the iteration-aware format and the legacy `<salt>:<hash>` (100k) format.
+ * Reports needsUpgrade so the caller can silently re-hash a legacy credential on login.
+ */
+async function verifyPassword(
+  password: string,
+  stored: string,
+  targetIterations: number
+): Promise<{ ok: boolean; needsUpgrade: boolean }> {
+  const parts = stored.split('$');
+  if (parts[0] === 'pbkdf2' && parts.length === 5) {
+    const iterations = Number(parts[2]);
+    if (!Number.isFinite(iterations) || iterations < 1) return { ok: false, needsUpgrade: false };
+    const actual = toHex(await pbkdf2(password, fromHex(parts[3]), iterations));
+    return { ok: constantTimeEqual(actual, parts[4]), needsUpgrade: iterations < targetIterations };
+  }
+  const legacy = stored.split(':');
+  if (legacy.length === 2 && legacy[0] && legacy[1]) {
+    const actual = toHex(await pbkdf2(password, fromHex(legacy[0]), LEGACY_PBKDF2_ITERATIONS));
+    return { ok: constantTimeEqual(actual, legacy[1]), needsUpgrade: true };
+  }
+  return { ok: false, needsUpgrade: false };
+}
+
+function jsonResp(
+  data: unknown,
+  status = 200,
+  origin = '*',
+  extraHeaders: Record<string, string> = {}
+): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
@@ -86,6 +139,11 @@ function jsonResp(data: unknown, status = 200, origin = '*'): Response {
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Max-Age': '600',
+      Vary: 'Origin',
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+      ...extraHeaders,
     },
   });
 }
@@ -97,6 +155,136 @@ function constantTimeEqual(a: string, b: string): boolean {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
   return diff === 0;
+}
+
+const FALLBACK_ORIGIN = 'https://sudobot.work';
+
+/**
+ * Only first-party surfaces may read API responses: the sudobot.work web build,
+ * Tauri's desktop webview origin, and loopback during local development.
+ * Returns the caller's own origin when allowed, otherwise the canonical app origin
+ * so the browser blocks the read instead of the API serving data to strangers.
+ */
+function resolveCorsOrigin(request: Request, env: Env): string {
+  const fallback = env.APP_ORIGIN || FALLBACK_ORIGIN;
+  const raw = request.headers.get('Origin');
+  if (!raw) return fallback;
+  let host: string;
+  try {
+    host = new URL(raw).hostname.toLowerCase();
+  } catch {
+    return fallback;
+  }
+  const isProdWeb = host === 'sudobot.work' || host.endsWith('.sudobot.work');
+  const isDevWeb = host === '127.0.0.1' || host === 'localhost';
+  const isDesktopWebview = host === 'tauri.localhost' || raw.startsWith('tauri://');
+  return isProdWeb || isDevWeb || isDesktopWebview ? raw : fallback;
+}
+
+function clientIp(request: Request): string {
+  return request.headers.get('CF-Connecting-IP') || 'unknown';
+}
+
+function escapeHtml(input: string): string {
+  return input.replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string
+  );
+}
+
+// --- AUTH THROTTLE (D1-backed; no Durable Object required) ---
+const THROTTLE_WINDOW_SEC = 900;
+const THROTTLE_MAX_FAILURES = 5;
+const THROTTLE_LOCK_SEC = 900;
+const THROTTLE_MAX_AGE_SEC = 86_400;
+
+/** Returns seconds the caller must wait, or 0 when they may proceed. */
+async function throttleWait(env: Env, key: string): Promise<number> {
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare(
+    'SELECT failures, window_start, locked_until FROM auth_throttle WHERE key = ?'
+  )
+    .bind(key)
+    .first<{ failures: number; window_start: number; locked_until: number | null }>();
+  if (!row) return 0;
+  if (row.locked_until && row.locked_until > now) return row.locked_until - now;
+  if (now - row.window_start >= THROTTLE_WINDOW_SEC) return 0;
+  if (row.failures >= THROTTLE_MAX_FAILURES) return THROTTLE_WINDOW_SEC - (now - row.window_start);
+  return 0;
+}
+
+async function throttleFail(env: Env, key: string): Promise<void> {
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare('SELECT failures, window_start FROM auth_throttle WHERE key = ?')
+    .bind(key)
+    .first<{ failures: number; window_start: number }>();
+  let failures = 1;
+  let windowStart = now;
+  if (row && now - row.window_start < THROTTLE_WINDOW_SEC) {
+    failures = row.failures + 1;
+    windowStart = row.window_start;
+  }
+  const lockedUntil = failures >= THROTTLE_MAX_FAILURES ? now + THROTTLE_LOCK_SEC : null;
+  await env.DB.prepare(
+    `INSERT INTO auth_throttle (key, failures, window_start, locked_until) VALUES (?, ?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET
+       failures = excluded.failures,
+       window_start = excluded.window_start,
+       locked_until = excluded.locked_until`
+  )
+    .bind(key, failures, windowStart, lockedUntil)
+    .run();
+  // Opportunistic prune keeps the table tiny without a cron trigger.
+  await env.DB.prepare('DELETE FROM auth_throttle WHERE window_start < ?')
+    .bind(now - THROTTLE_MAX_AGE_SEC)
+    .run();
+}
+
+async function throttleClear(env: Env, key: string): Promise<void> {
+  await env.DB.prepare('DELETE FROM auth_throttle WHERE key = ?').bind(key).run();
+}
+
+function throttleResponse(waitSeconds: number, origin: string): Response {
+  const minutes = Math.max(1, Math.ceil(waitSeconds / 60));
+  return jsonResp(
+    { error: `Too many failed attempts. Try again in ${minutes} minute(s).` },
+    429,
+    origin,
+    { 'Retry-After': String(Math.max(1, waitSeconds)) }
+  );
+}
+
+/** OAuth state is HMAC-signed and time-boxed so it cannot be forged or replayed. */
+async function signOAuthState(
+  payload: { target: string; redirect: string | null },
+  secret: string
+): Promise<string> {
+  const body = b64url(
+    enc.encode(JSON.stringify({ ...payload, iat: Math.floor(Date.now() / 1000) }))
+  );
+  const sig = await hmacSign(secret, `state.${body}`);
+  return `${body}.${sig}`;
+}
+
+async function verifyOAuthState(
+  raw: string,
+  secret: string
+): Promise<{ target: string; redirect: string | null } | null> {
+  const [body, sig] = raw.split('.');
+  if (!body || !sig) return null;
+  const expected = await hmacSign(secret, `state.${body}`);
+  if (!constantTimeEqual(expected, sig)) return null;
+  try {
+    const json = atob(body.replace(/-/g, '+').replace(/_/g, '/'));
+    const parsed = JSON.parse(json) as { target?: string; redirect?: string | null; iat?: number };
+    const age = Math.floor(Date.now() / 1000) - Number(parsed.iat ?? 0);
+    if (!Number.isFinite(age) || age > THROTTLE_WINDOW_SEC || age < -60) return null;
+    return {
+      target: parsed.target === 'desktop' ? 'desktop' : 'web',
+      redirect: isAllowedWebRedirect(parsed.redirect ?? null),
+    };
+  } catch {
+    return null;
+  }
 }
 
 async function verifyStripeWebhook(rawBody: string, sigHeader: string, secret: string): Promise<boolean> {
@@ -131,7 +319,8 @@ function isAllowedWebRedirect(candidate: string | null): string | null {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const origin = request.headers.get('Origin') || env.APP_ORIGIN || '*';
+    const origin = resolveCorsOrigin(request, env);
+    const ip = clientIp(request);
     try {
 
     if (request.method === 'OPTIONS') {
@@ -161,33 +350,71 @@ export default {
 
     // --- EMAIL SIGN UP ---
     if (request.method === 'POST' && url.pathname === '/api/auth/signup') {
+      const signupKey = `signup-ip:${ip}`;
+      const signupWait = await throttleWait(env, signupKey);
+      if (signupWait > 0) return throttleResponse(signupWait, origin);
+
       const { email, password, name } = (await request.json()) as { email?: string; password?: string; name?: string };
-      if (!email || !password || password.length < 8) {
+      const cleanEmail = (email || '').toLowerCase().trim();
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || !password || password.length < 8) {
+        await throttleFail(env, signupKey);
         return jsonResp({ error: 'Valid email and password (min 8 chars) required.' }, 400, origin);
       }
       const id = `usr_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
-      const pwHash = await hashPassword(password);
+      const pwHash = await hashPassword(password, pbkdf2Iterations(env));
       try {
         await env.DB.prepare('INSERT INTO users (id, email, name, password_hash) VALUES (?, ?, ?, ?)')
-          .bind(id, email.toLowerCase().trim(), name || email.split('@')[0], pwHash)
+          .bind(id, cleanEmail, name || cleanEmail.split('@')[0], pwHash)
           .run();
       } catch {
         return jsonResp({ error: 'An account with that email already exists.' }, 409, origin);
       }
-      const token = await createJwt({ sub: id, email: email.toLowerCase().trim(), plan: 'free' }, env.JWT_SECRET);
-      return jsonResp({ token, user: { id, email: email.toLowerCase().trim(), name: name || email.split('@')[0], plan: 'free' } }, 201, origin);
+      const token = await createJwt({ sub: id, email: cleanEmail, plan: 'free' }, env.JWT_SECRET);
+      return jsonResp(
+        { token, user: { id, email: cleanEmail, name: name || cleanEmail.split('@')[0], plan: 'free' } },
+        201,
+        origin
+      );
     }
 
     // --- EMAIL SIGN IN ---
     if (request.method === 'POST' && url.pathname === '/api/auth/login') {
       const { email, password } = (await request.json()) as { email?: string; password?: string };
       if (!email || !password) return jsonResp({ error: 'Email and password required.' }, 400, origin);
+
+      const cleanEmail = email.toLowerCase().trim();
+      const emailKey = `login:${cleanEmail}`;
+      const ipKey = `login-ip:${ip}`;
+      const [emailWait, ipWait] = await Promise.all([
+        throttleWait(env, emailKey),
+        throttleWait(env, ipKey),
+      ]);
+      const wait = Math.max(emailWait, ipWait);
+      if (wait > 0) return throttleResponse(wait, origin);
+
       const row = await env.DB.prepare('SELECT id, email, name, password_hash, plan FROM users WHERE email = ?')
-        .bind(email.toLowerCase().trim())
+        .bind(cleanEmail)
         .first<{ id: string; email: string; name: string; password_hash: string | null; plan: string }>();
-      if (!row || !row.password_hash || !(await verifyPassword(password, row.password_hash))) {
+
+      const targetIterations = pbkdf2Iterations(env);
+      const verdict = row?.password_hash
+        ? await verifyPassword(password, row.password_hash, targetIterations)
+        : { ok: false, needsUpgrade: false };
+
+      if (!row || !row.password_hash || !verdict.ok) {
+        await Promise.all([throttleFail(env, emailKey), throttleFail(env, ipKey)]);
         return jsonResp({ error: 'Invalid email or password.' }, 401, origin);
       }
+
+      await Promise.all([throttleClear(env, emailKey), throttleClear(env, ipKey)]);
+
+      if (verdict.needsUpgrade) {
+        const upgraded = await hashPassword(password, targetIterations);
+        await env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = datetime(\'now\') WHERE id = ?')
+          .bind(upgraded, row.id)
+          .run();
+      }
+
       const token = await createJwt({ sub: row.id, email: row.email, plan: row.plan }, env.JWT_SECRET);
       return jsonResp({ token, user: { id: row.id, email: row.email, name: row.name, plan: row.plan } }, 200, origin);
     }
@@ -224,8 +451,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/api/auth/google') {
       const target = url.searchParams.get('target') === 'desktop' ? 'desktop' : 'web';
       const customRedirect = isAllowedWebRedirect(url.searchParams.get('redirect'));
-      const statePayload = JSON.stringify({ target, redirect: customRedirect });
-      const state = b64url(enc.encode(statePayload));
+      const state = await signOAuthState({ target, redirect: customRedirect }, env.JWT_SECRET);
       const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
       authUrl.searchParams.set('client_id', env.GOOGLE_CLIENT_ID);
       authUrl.searchParams.set('redirect_uri', env.GOOGLE_REDIRECT_URI);
@@ -238,22 +464,18 @@ export default {
 
     if (request.method === 'GET' && url.pathname === '/api/auth/google/callback') {
       const code = url.searchParams.get('code');
-      const rawState = url.searchParams.get('state') || 'web';
-      let target = 'web';
-      let customRedirect: string | null = null;
-      if (rawState === 'desktop' || rawState === 'web') {
-        target = rawState;
-      } else {
-        try {
-          const decoded = atob(rawState.replace(/-/g, '+').replace(/_/g, '/'));
-          const parsed = JSON.parse(decoded) as { target?: string; redirect?: string | null };
-          target = parsed.target === 'desktop' ? 'desktop' : 'web';
-          customRedirect = isAllowedWebRedirect(parsed.redirect ?? null);
-        } catch {
-          target = 'web';
-        }
-      }
+      const rawState = url.searchParams.get('state') || '';
       if (!code) return jsonResp({ error: 'Missing Google OAuth code.' }, 400, origin);
+      const stateClaim = await verifyOAuthState(rawState, env.JWT_SECRET);
+      if (!stateClaim) {
+        return jsonResp(
+          { error: 'Invalid or expired OAuth state. Start the sign-in flow again.' },
+          400,
+          origin
+        );
+      }
+      const target = stateClaim.target;
+      const customRedirect = stateClaim.redirect;
       const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -297,16 +519,41 @@ export default {
           .run();
       }
       const jwt = await createJwt({ sub: row.id, email: row.email, plan: row.plan }, env.JWT_SECRET);
+      // RFC 8252 loopback redirect: the token is delivered to the local desktop bridge
+      // in the query string because the bridge reads raw requests, not fragments.
+      // Constrained to 127.0.0.1 with no caching and no referrer leak.
       if (target === 'desktop') {
-        return Response.redirect(`http://127.0.0.1:1429/oauth/sudobot?auth_token=${encodeURIComponent(jwt)}`, 302);
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: `http://127.0.0.1:1429/oauth/sudobot?auth_token=${encodeURIComponent(jwt)}`,
+            'Cache-Control': 'no-store',
+            'Referrer-Policy': 'no-referrer',
+          },
+        });
       }
+      // Web returns keep the token in the fragment so it never reaches a server log.
       if (customRedirect) {
         const cleanBase = customRedirect.split('#')[0];
-        return Response.redirect(`${cleanBase}#auth_token=${encodeURIComponent(jwt)}`, 302);
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: `${cleanBase}#auth_token=${encodeURIComponent(jwt)}`,
+            'Cache-Control': 'no-store',
+            'Referrer-Policy': 'no-referrer',
+          },
+        });
       }
       // Fallback self-contained completion page if no return_to web URL was supplied
-      const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;background:#0b1120;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px"><div style="max-width:480px;width:100%;padding:24px;border:1px solid #1e293b;border-radius:16px;background:#0f172a"><h2 style="margin:0 0 8px;color:#38bdf8">Signed in as ${row.email}</h2><p style="margin:0 0 12px;color:#94a3b8;font-size:13px">Copy this session token and paste it into Graphite Studio -&gt; Account -&gt; Complete with Token:</p><textarea readonly onclick="this.select()" style="width:100%;height:88px;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;font-family:monospace;font-size:11px">${jwt}</textarea></div></body></html>`;
-      return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;background:#0b1120;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px"><div style="max-width:480px;width:100%;padding:24px;border:1px solid #1e293b;border-radius:16px;background:#0f172a"><h2 style="margin:0 0 8px;color:#38bdf8">Signed in as ${escapeHtml(row.email)}</h2><p style="margin:0 0 12px;color:#94a3b8;font-size:13px">Copy this session token and paste it into Graphite Studio -&gt; Account -&gt; Complete with Token:</p><textarea readonly onclick="this.select()" style="width:100%;height:88px;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px;font-family:monospace;font-size:11px">${escapeHtml(jwt)}</textarea></div></body></html>`;
+      return new Response(html, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Referrer-Policy': 'no-referrer',
+        },
+      });
     }
 
     // --- STRIPE CHECKOUT (PRO ONE-TIME + BUSINESS/ENTERPRISE SUBSCRIPTIONS) ---
@@ -456,8 +703,28 @@ export default {
 
     return jsonResp({ ok: true, service: 'Graphite Studio API (sudobot.work/graphite)' }, 200, origin);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unexpected server error.';
-      return jsonResp({ error: msg }, 500, origin);
+      // Log server-side; never return internal error text to the client.
+      console.error('[graphite-api] unhandled', err instanceof Error ? err.stack : err);
+      return jsonResp({ error: 'Unexpected server error. Please try again.' }, 500, origin);
     }
   },
+};
+
+// Exported for tests/authHardening.test.ts so the auth and CORS logic can be exercised
+// directly. This adds no HTTP surface to the Worker.
+export const __internals = {
+  hashPassword,
+  verifyPassword,
+  pbkdf2,
+  pbkdf2Iterations,
+  toHex,
+  fromHex,
+  createJwt,
+  verifyJwt,
+  signOAuthState,
+  verifyOAuthState,
+  resolveCorsOrigin,
+  throttleWait,
+  throttleFail,
+  throttleClear,
 };

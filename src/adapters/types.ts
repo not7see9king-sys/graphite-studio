@@ -120,6 +120,7 @@ export interface PlatformAdapter {
   installUpdateAndRestart(
     downloadUrl: string,
     assetName: string,
+    sha256: string | null,
     onProgress?: (percent: number) => void
   ): Promise<UpdateInstallResult>;
   relaunchApp(): Promise<void>;

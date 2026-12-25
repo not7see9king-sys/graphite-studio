@@ -163,6 +163,7 @@ export class TauriAdapter implements PlatformAdapter {
   async installUpdateAndRestart(
     downloadUrl: string,
     assetName: string,
+    sha256: string | null,
     onProgress?: (percent: number) => void
   ): Promise<UpdateInstallResult> {
     const { invoke } = await import('@tauri-apps/api/core');
@@ -174,6 +175,7 @@ export class TauriAdapter implements PlatformAdapter {
       return await invoke<UpdateInstallResult>('download_and_install_update', {
         downloadUrl,
         assetName,
+        expectedSha256: sha256,
       });
     } finally {
       unlisten();

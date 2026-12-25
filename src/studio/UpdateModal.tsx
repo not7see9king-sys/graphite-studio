@@ -63,6 +63,15 @@ export function UpdateModal() {
       showToast('Opened Graphite Studio Releases page.');
       return;
     }
+    // Fail closed: an artifact with no published SHA-256 is never executed automatically.
+    if (!availableUpdate.matchedAsset.sha256) {
+      const message =
+        'This release did not publish a SHA-256 digest, so the in-app installer will not run it. Download it manually from the Releases page.';
+      setStatusMessage(message);
+      showToast(message);
+      await adapter.openExternalUrl(availableUpdate.releaseUrl || GITHUB_RELEASES_URL);
+      return;
+    }
     setInstalling(true);
     setProgress(5);
     setStatusMessage(`Downloading ${availableUpdate.matchedAsset.name}...`);
@@ -70,6 +79,7 @@ export function UpdateModal() {
       const result = await adapter.installUpdateAndRestart(
         availableUpdate.matchedAsset.downloadUrl,
         availableUpdate.matchedAsset.name,
+        availableUpdate.matchedAsset.sha256,
         (pct) => setProgress(pct)
       );
       setProgress(100);

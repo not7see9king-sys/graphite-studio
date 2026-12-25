@@ -21,9 +21,9 @@ Stop cramming world bibles, research exhibits, outlines, voice rules, and drafts
   - Local clean build: `docker compose up -d --build` -> `http://127.0.0.1:4173/`
 
 ```bash
-# Run instantly with Docker
+# Run instantly with Docker (bound to loopback: the /ollama proxy is unauthenticated)
 docker pull ghcr.io/not7see9king-sys/graphite-studio:latest
-docker run -d -p 4173:80 --name graphite-studio ghcr.io/not7see9king-sys/graphite-studio:latest
+docker run -d -p 127.0.0.1:4173:80 --name graphite-studio ghcr.io/not7see9king-sys/graphite-studio:latest
 
 # Or build locally from source with Docker Compose
 docker compose up -d --build

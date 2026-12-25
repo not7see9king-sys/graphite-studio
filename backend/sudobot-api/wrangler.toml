@@ -21,6 +21,8 @@ database_id = "87228f8e-757b-4002-aa04-7a74f499253f"
 
 # Configure secrets with `npx wrangler secret put <NAME>`:
 # - JWT_SECRET
+# - PBKDF2_ITERATIONS   (optional; defaults to 600000, minimum 100000. Lower it if you are
+#                        on the Workers free plan and 600k PBKDF2 exceeds the CPU budget.)
 # - GOOGLE_CLIENT_ID
 # - GOOGLE_CLIENT_SECRET
 # - STRIPE_SECRET_KEY

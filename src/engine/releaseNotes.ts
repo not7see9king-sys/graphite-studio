@@ -44,6 +44,8 @@ export interface AvailableUpdateInfo {
     name: string;
     downloadUrl: string;
     sizeBytes: number;
+    /** Published SHA-256 digest (`sha256:<hex>` normalised to hex). Required to install. */
+    sha256: string | null;
   } | null;
 }
 
@@ -81,6 +83,8 @@ interface GithubReleaseAsset {
   name: string;
   browser_download_url: string;
   size: number;
+  /** GitHub publishes `sha256:<hex>` per asset; older assets may omit it. */
+  digest?: string | null;
 }
 
 interface GithubReleasePayload {
@@ -93,10 +97,17 @@ interface GithubReleasePayload {
   assets?: GithubReleaseAsset[];
 }
 
+/** Accepts `sha256:<hex>`, `sha256=<hex>` or bare hex; returns lowercase hex or null. */
+export function normaliseDigest(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const body = raw.trim().replace(/^sha256[:=]/i, '').trim().toLowerCase();
+  return /^[0-9a-f]{64}$/.test(body) ? body : null;
+}
+
 function pickBestAssetForOs(
   assets: GithubReleaseAsset[],
   os: 'linux' | 'windows' | 'macos'
-): AvailableUpdateInfo['matchedAsset'] {
+): GithubReleaseAsset | null {
   if (!assets.length) return null;
   const pick = (pred: (name: string) => boolean) => assets.find((a) => pred(a.name.toLowerCase()));
   let chosen: GithubReleaseAsset | undefined;
@@ -111,12 +122,39 @@ function pickBestAssetForOs(
   } else {
     chosen = pick((n) => n.endsWith('.dmg'));
   }
-  if (!chosen) return null;
-  return {
-    name: chosen.name,
-    downloadUrl: chosen.browser_download_url,
-    sizeBytes: chosen.size,
-  };
+  return chosen ?? null;
+}
+
+/** Parses a `sha256sum`-style manifest (hex, two spaces, filename) for one asset. */
+export function parseSha256Sums(manifest: string, assetName: string): string | null {
+  for (const rawLine of manifest.split('\n')) {
+    const match = rawLine.trim().match(/^([0-9a-fA-F]{64})\s+\*?(.+)$/);
+    if (!match) continue;
+    if (match[2].trim() === assetName) return normaliseDigest(match[1]);
+  }
+  return null;
+}
+
+/**
+ * Resolves the digest for the chosen asset, preferring GitHub's own per-asset `digest`.
+ * Falls back to a published `SHA256SUMS`/`SHA256SUMS.txt` release asset so older
+ * releases can still be installed without weakening the fail-closed check.
+ */
+async function resolvePublishedDigest(
+  assets: GithubReleaseAsset[],
+  chosen: GithubReleaseAsset
+): Promise<string | null> {
+  const direct = normaliseDigest(chosen.digest);
+  if (direct) return direct;
+  const sums = assets.find((a) => /^sha256sums(\.txt)?$/i.test(a.name));
+  if (!sums) return null;
+  try {
+    const res = await fetch(sums.browser_download_url, { headers: { Accept: 'text/plain' } });
+    if (!res.ok) return null;
+    return parseSha256Sums(await res.text(), chosen.name);
+  } catch {
+    return null;
+  }
 }
 
 export async function checkForStudioUpdate(currentVersion = APP_VERSION): Promise<AvailableUpdateInfo> {
@@ -144,6 +182,8 @@ export async function checkForStudioUpdate(currentVersion = APP_VERSION): Promis
 
   const latestVersion = latest.tag_name.replace(/^v/i, '');
   const os = detectClientOs();
+  const assets = latest.assets ?? [];
+  const chosen = pickBestAssetForOs(assets, os);
   return {
     currentVersion,
     latestVersion,
@@ -152,7 +192,14 @@ export async function checkForStudioUpdate(currentVersion = APP_VERSION): Promis
     releaseUrl: latest.html_url || GITHUB_RELEASES_URL,
     publishedAt: latest.published_at || '',
     releaseNotes: latest.body || '',
-    matchedAsset: pickBestAssetForOs(latest.assets ?? [], os),
+    matchedAsset: chosen
+      ? {
+          name: chosen.name,
+          downloadUrl: chosen.browser_download_url,
+          sizeBytes: chosen.size,
+          sha256: await resolvePublishedDigest(assets, chosen),
+        }
+      : null,
   };
 }
 

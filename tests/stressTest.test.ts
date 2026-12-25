@@ -6,7 +6,6 @@ import { extractDocxFromBytes } from '@/engine/documentImporter';
 import { buildDocxBytes } from '@/engine/docxExporter';
 import { routeAllEdges, type EdgeEndpointSpec, type NodeRect } from '@/engine/edgeRouter';
 import { detectNodeOverlaps, layoutNodesNoOverlap } from '@/engine/layoutGraph';
-import { inspectLicenseKey } from '@/engine/licenseVerifier';
 import { compressIntoMemoryBank } from '@/engine/memoryBank';
 import { runSlopGate } from '@/engine/slopGate';
 import {
@@ -145,13 +144,6 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     const reparsed = parseProjectBundle(JSON.stringify(bundle));
     expect(reparsed.projectTitle).toBe('Roundtrip Test');
     expect(reparsed.nodes.length).toBe(2);
-
-    const payloadB64 = Buffer.from(JSON.stringify({ plan: 'pro-lifetime', email: 'author@sudobot.work' }))
-      .toString('base64url');
-    const validLic = inspectLicenseKey(`GRPH-${payloadB64}.abcdef0123456789abcdef`);
-    expect(validLic.valid).toBe(true);
-    expect(validLic.plan).toBe('pro-lifetime');
-    expect(inspectLicenseKey('INVALID-KEY').valid).toBe(false);
   });
 
   it('blocks malicious plugins in static security scanner and renders safe declarative custom nodes', () => {

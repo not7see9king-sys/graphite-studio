@@ -1,3 +1,4 @@
+use crate::commands::local_bridges::sha256_bytes;
 use futures_util::StreamExt;
 use serde::Serialize;
 use std::fs;
@@ -5,6 +6,13 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::Command;
 use tauri::{AppHandle, Emitter};
+
+/// Only artifacts published under this repository's own release path may be installed.
+/// GitHub's CDN hosts (objects.githubusercontent.com / release-assets.githubusercontent.com)
+/// serve assets for every repository on the platform and are therefore NOT trustworthy
+/// allowlist entries; reqwest follows the redirect from github.com to the CDN by itself.
+const RELEASE_DOWNLOAD_PREFIX: &str =
+    "https://github.com/not7see9king-sys/graphite-studio/releases/download/";
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -25,16 +33,55 @@ pub struct UpdateInstallResult {
 
 fn validate_update_url(url: &str) -> Result<(), String> {
     let trimmed = url.trim();
-    let allowed = trimmed.starts_with("https://github.com/not7see9king-sys/graphite-studio/")
-        || trimmed.starts_with("https://objects.githubusercontent.com/")
-        || trimmed.starts_with("https://release-assets.githubusercontent.com/");
-    if !allowed {
+    if !trimmed.starts_with(RELEASE_DOWNLOAD_PREFIX) {
         return Err(
-            "Security Guard: Update downloads are restricted to official Graphite Studio GitHub Releases."
+            "Security Guard: Update downloads are restricted to this repository's GitHub Release assets."
                 .to_string(),
         );
     }
+    if trimmed.contains("..") || trimmed.contains(char::is_whitespace) {
+        return Err("Security Guard: Malformed update URL.".to_string());
+    }
     Ok(())
+}
+
+/// Normalises a published digest (`sha256:<hex>` or bare hex) and rejects anything malformed.
+/// The digest is mandatory: an artifact whose hash cannot be checked is never executed.
+fn parse_expected_sha256(raw: &str) -> Result<String, String> {
+    let body = raw.trim();
+    let hex = body
+        .strip_prefix("sha256:")
+        .or_else(|| body.strip_prefix("sha256="))
+        .unwrap_or(body)
+        .trim()
+        .to_ascii_lowercase();
+    if hex.len() != 64 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err(
+            "Security Guard: The release did not publish a valid SHA-256 digest for this asset; refusing to install."
+                .to_string(),
+        );
+    }
+    Ok(hex)
+}
+
+fn sha256_hex_of_file(path: &PathBuf) -> Result<String, String> {
+    let bytes = fs::read(path).map_err(|e| format!("Failed to read downloaded update: {}", e))?;
+    Ok(sha256_bytes(&bytes)
+        .iter()
+        .map(|b| format!("{:02x}", b))
+        .collect::<String>())
+}
+
+/// Constant-time-ish comparison; the lengths are fixed at 64 hex characters.
+fn digest_matches(actual: &str, expected: &str) -> bool {
+    if actual.len() != expected.len() {
+        return false;
+    }
+    let mut diff: u8 = 0;
+    for (a, b) in actual.bytes().zip(expected.bytes()) {
+        diff |= a ^ b;
+    }
+    diff == 0
 }
 
 fn sanitize_asset_name(name: &str) -> String {
@@ -59,8 +106,10 @@ pub async fn download_and_install_update(
     app: AppHandle,
     download_url: String,
     asset_name: String,
+    expected_sha256: Option<String>,
 ) -> Result<UpdateInstallResult, String> {
     validate_update_url(&download_url)?;
+    let expected_digest = parse_expected_sha256(expected_sha256.as_deref().unwrap_or_default())?;
     let safe_name = sanitize_asset_name(&asset_name);
 
     let client = reqwest::Client::builder()
@@ -131,6 +180,17 @@ pub async fn download_and_install_update(
     if downloaded < 1024 {
         let _ = fs::remove_file(&dest_path);
         return Err("Downloaded update payload was unexpectedly small; aborted.".to_string());
+    }
+
+    // Integrity gate: verify the bytes against the digest published with the release
+    // BEFORE anything is chmod'd, renamed, or handed to an OS installer.
+    let actual_digest = sha256_hex_of_file(&dest_path)?;
+    if !digest_matches(&actual_digest, &expected_digest) {
+        let _ = fs::remove_file(&dest_path);
+        return Err(format!(
+            "Security Guard: Update digest mismatch (expected {}, got {}). The download was discarded and nothing was installed.",
+            expected_digest, actual_digest
+        ));
     }
 
     // 1. Linux AppImage self-replacement & instant restart
@@ -207,4 +267,60 @@ pub async fn download_and_install_update(
 #[tauri::command]
 pub fn relaunch_app(app: AppHandle) {
     app.restart();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_cdn_and_foreign_hosts() {
+        // GitHub's shared CDN hosts serve any repository's assets: never an allowlist entry.
+        assert!(validate_update_url("https://objects.githubusercontent.com/abc/evil.exe").is_err());
+        assert!(validate_update_url(
+            "https://release-assets.githubusercontent.com/x/graphite-studio/setup.exe"
+        )
+        .is_err());
+        assert!(validate_update_url("https://github.com/someone-else/graphite-studio/releases/download/v1/a.AppImage").is_err());
+        assert!(validate_update_url("http://github.com/not7see9king-sys/graphite-studio/releases/download/v1/a.AppImage").is_err());
+    }
+
+    #[test]
+    fn accepts_only_own_release_assets() {
+        assert!(validate_update_url(
+            "https://github.com/not7see9king-sys/graphite-studio/releases/download/v0.9.1-beta/Graphite-Studio_0.9.1_amd64.AppImage"
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn digest_parsing_accepts_published_forms_and_rejects_junk() {
+        let hex = "a".repeat(64);
+        assert_eq!(parse_expected_sha256(&format!("sha256:{}", hex)).unwrap(), hex);
+        assert_eq!(parse_expected_sha256(&format!("sha256={}", hex)).unwrap(), hex);
+        assert_eq!(parse_expected_sha256(&hex.to_uppercase()).unwrap(), hex);
+        assert!(parse_expected_sha256("").is_err());
+        assert!(parse_expected_sha256("deadbeef").is_err());
+        assert!(parse_expected_sha256(&"z".repeat(64)).is_err());
+    }
+
+    #[test]
+    fn digest_comparison_detects_any_difference() {
+        let good = "b".repeat(64);
+        assert!(digest_matches(&good, &good));
+        let mut bad = good.clone();
+        bad.replace_range(63..64, "c");
+        assert!(!digest_matches(&bad, &good));
+        assert!(!digest_matches("b", &good));
+    }
+
+    #[test]
+    fn known_sha256_vector_matches() {
+        // sha256("abc")
+        let digest: String = sha256_bytes(b"abc").iter().map(|b| format!("{:02x}", b)).collect();
+        assert_eq!(
+            digest,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
 }

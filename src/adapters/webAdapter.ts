@@ -130,7 +130,12 @@ export class WebAdapter implements PlatformAdapter {
     };
   }
 
-  async installUpdateAndRestart(downloadUrl: string, assetName: string): Promise<UpdateInstallResult> {
+  async installUpdateAndRestart(
+    downloadUrl: string,
+    assetName: string,
+    // The browser build hands the file to the OS; it cannot verify the digest in-process.
+    _sha256: string | null = null
+  ): Promise<UpdateInstallResult> {
     if (typeof window !== 'undefined') {
       window.open(downloadUrl, '_blank', 'noopener,noreferrer');
     }
