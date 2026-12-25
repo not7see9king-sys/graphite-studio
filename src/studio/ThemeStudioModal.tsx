@@ -92,7 +92,7 @@ export function ThemeStudioModal() {
       .catch(() => {});
   }, []);
 
-  // Theme resolution (Core 10 + 9 Beta Vault + 31 Extended Atelier = 50 built-in + custom)
+  // Theme resolution (Core 10 + 10 Beta Vault + 31 Extended Atelier = 51 built-in + custom)
   const allThemes: ThemePreset[] = [
     ...BUILT_IN_THEMES,
     ...BETA_VAULT_THEMES,

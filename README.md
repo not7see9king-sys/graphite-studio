@@ -5,7 +5,7 @@
 Stop cramming world bibles, research exhibits, outlines, voice rules, and drafts into one flat text box or stateless chat window. Graphite Studio turns writing, editing, tabletop campaign prep, and document cross-referencing into a **visual, wired node workbench** where every constraint, source file, and editorial pass stays inspectable on one canvas.
 
 - **Works 100% Offline (Zero-AI Mode):** Deterministic Zero-AI Slop Gate, Voice DNA cadence telemetry, Zero-AI Project Folder Learning, Legal Contradiction Cross-Ref, Spreadsheets, SQLite, Calendar, Billable Timer, Invoices, and Zen Focus Editor work with zero API keys and zero cloud calls.
-- **Mix Frontier + Local GPU Models on One Board (Architect Mode):** Put a Cloud Frontier model on **AI Chat Architect** or **Hostile Auditor** while a fast Local GPU model (`Ollama` / `llama-server`) handles drafting, rewrites, or Memory Bank absorption - or switch to **Apprentice Mode** to hide every technical knob.
+- **Mix Frontier + Local GPU Models on One Board (Architect Mode):** Put a Cloud Frontier model (**Kimi** / Moonshot, ChatGPT, Claude, Gemini, OpenRouter) on **AI Chat Architect** or **Hostile Auditor** while a fast Local GPU model (`Ollama` / `llama-server`) handles drafting, rewrites, or Memory Bank absorption - or switch to **Apprentice Mode** to hide every technical knob.
 - **Link Multiple AI Chat Windows Together:** Drop two or more **AI Chat Architect** nodes on the canvas, wire them together, and click **Relay 1x**, **Converse 2x**, or **Debate 4x** to watch different models, skills, or characters converse live.
 
 ---
@@ -38,7 +38,7 @@ docker compose up -d --build
 - **Skippable 6-Step Quick Tour:** First-time users get an instant guided tour of the canvas, modes, multi-chat linking, and Zen Editor (with a 1-click **Skip Tour** button and replay under **Studio -> Quick Tour**).
 - **Zen Focus Editor:** Distraction-free desk with live Craft X-Ray, `[[LOCK]]...[[/LOCK]]` human sentence guards, Selection Polish (Tighten, Strip Filters, Show Don't Tell, Check vs Canon), Zero-AI Craft Diagnostics & Format Normaliser, native OS Save As exports (`.md`, `.txt`, `.fountain`, `.docx`, Print/PDF), 15-minute Word Sprint Timer, and native OS Read Aloud.
 - **Writing Craft Academy & 17 Live Benchmark Canvases:** 8 anti-slop craft lessons, a complete 35-Node Beginner's Guide with Stone-Age desk equivalents, and a **Real Results** tab comparing *The Philosophy of Writing* across **`4` Cloud Frontier + `13` Local GPU models** on the exact same prompt - every single one loadable as a live `10`-node canvas.
-- **Beta Edition Vault & GPU Performance Controls:** 50 Colour Themes (10 Core + 9 Beta Vault Suites + 31 Atelier), 15 multi-layer SVG Ribbon Connector architectures, 10 pointer-tracked Reactive Surface modes, PC System Font Scanner, plus live Canvas Render Mode (`Smooth`, `Ultra-Fast`, `High Visuals`) and Desktop WebView GPU Acceleration settings.
+- **Beta Edition Vault & GPU Performance Controls:** 51 Colour Themes (10 Core + 10 Beta Vault Suites + 31 Atelier, including the Serpent Court signature suite), 15 multi-layer SVG Ribbon Connector architectures, 10 pointer-tracked Reactive Surface modes, PC System Font Scanner, plus live Canvas Render Mode (`Smooth`, `Ultra-Fast`, `High Visuals`) and Desktop WebView GPU Acceleration settings.
 - **Beta Release Posture:** Full open-core desktop studio is free during `v0.9.0-beta`. Paid plans, commercial Marketplace packs, and community package uploads remain locked as `Available at V1.0 Launch`.
 
 ---

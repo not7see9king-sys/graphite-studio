@@ -17,6 +17,18 @@ import type {
 const FILE_PREFIX = 'graphite_fs::';
 const SECRET_PREFIX = 'graphite_sec::';
 
+/**
+ * Secret refs used to authenticate `GET /models` in the browser build.
+ * Unauthenticated endpoints (llama-server, LM Studio) are absent and ignore the header.
+ */
+const MODEL_LIST_KEY_REFS: Partial<Record<Exclude<AIProviderId, 'offline'>, string>> = {
+  openai: 'openai_api_key',
+  kimi: 'kimi_api_key',
+  openrouter: 'openrouter_api_key',
+  huggingface: 'huggingface_token',
+  'nous-portal': 'nous_api_key',
+};
+
 export class WebAdapter implements PlatformAdapter {
   readonly target = 'web' as const;
 
@@ -215,9 +227,18 @@ export class WebAdapter implements PlatformAdapter {
         provider === 'magnitude' ||
         provider === 'openai-compatible' ||
         provider === 'nous-portal' ||
-        provider === 'openrouter'
+        provider === 'openrouter' ||
+        provider === 'openai' ||
+        provider === 'kimi' ||
+        provider === 'huggingface'
       ) {
-        const res = await fetch(`${baseUrl.replace(/\/$/, '')}/models`);
+        // Keyed providers need the bearer token to expose /models; unauthenticated
+        // ones (llama-server, LM Studio) simply ignore the header.
+        const keyRef = MODEL_LIST_KEY_REFS[provider];
+        const key = keyRef ? await this.getSecret(keyRef) : null;
+        const res = await fetch(`${baseUrl.replace(/\/$/, '')}/models`, {
+          headers: key ? { Authorization: `Bearer ${key}` } : undefined,
+        });
         if (!res.ok) return [];
         const data = (await res.json()) as { data?: Array<{ id?: string }> };
         return (data.data ?? []).map((m) => m.id).filter((n): n is string => Boolean(n));

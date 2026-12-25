@@ -844,14 +844,14 @@ describe('Graphite High-Leverage Features', () => {
     expect(marketHtml).toContain('Available at V1.0 Launch');
     expect(marketHtml).not.toMatch(/\$\d+/);
 
-    // 2. Premium Beta Vault (9 suites, 50 total themes, 10 reactive modes, 16 ribbons)
-    expect(BETA_VAULT_EDITIONS.length).toBe(9);
-    expect(BUILT_IN_THEMES.length + BETA_VAULT_EDITIONS.length + EXTENDED_PREMIUM_THEMES.length).toBe(50);
+    // 2. Premium Beta Vault (10 suites, 51 total themes, 10 reactive modes, 16 ribbons)
+    expect(BETA_VAULT_EDITIONS.length).toBe(10);
+    expect(BUILT_IN_THEMES.length + BETA_VAULT_EDITIONS.length + EXTENDED_PREMIUM_THEMES.length).toBe(51);
     expect(REACTIVE_MODE_LIST.length).toBe(10);
     expect(RIBBON_PRESETS.length).toBe(16);
     const themeHtml = renderToStaticMarkup(createElement(ThemeStudioModal));
-    expect(themeHtml).toContain('Beta Vault Editions (9)');
-    expect(themeHtml).toContain('Colour Themes (50)');
+    expect(themeHtml).toContain('Beta Vault Editions (10)');
+    expect(themeHtml).toContain('Colour Themes (51)');
 
     // 3. Expanded built-in skills (12 total) + intent detection
     expect(BUILT_IN_SKILLS.length).toBe(12);

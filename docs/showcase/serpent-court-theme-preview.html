@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Serpent Court — theme preview</title>
+<style>
+  :root{
+    /* exact tokens from makeBetaEdition({ id:'serpent-court' }) */
+    --canvas-bg:#070b0a; --canvas-dot:#16211d; --bg:#040706;
+    --surface:#0e1512; --border:#1d2a25; --border-strong:#33473f;
+    --text:#f0ece0; --muted:#93a19a; --accent:#c9a227;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:28px;
+    background:
+      radial-gradient(circle at 1px 1px, var(--canvas-dot) 1px, transparent 0) 0 0/18px 18px,
+      var(--canvas-bg);
+    color:var(--text);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    min-height:100vh;
+  }
+  .head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:4px}
+  h1{margin:0;font-size:21px;font-weight:600;letter-spacing:.2px}
+  .badge{
+    font-family:ui-sans-serif,system-ui,sans-serif;font-size:10px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--accent);border:1px solid var(--border-strong);
+    border-radius:999px;padding:3px 9px;
+  }
+  .sub{margin:6px 0 22px;color:var(--muted);font-size:13px;max-width:70ch;line-height:1.5}
+  .canvas{position:relative;display:flex;gap:34px;align-items:flex-start;flex-wrap:wrap}
+  .node{
+    position:relative;width:270px;border-radius:var(--radius);
+    background:linear-gradient(160deg,rgba(255,255,255,.035),transparent 42%),var(--surface);
+    border:1px solid var(--border);padding:14px 15px 16px;
+    box-shadow:0 12px 28px rgba(0,0,0,.55), inset 0 1px 0 rgba(240,236,224,.05);
+  }
+  .node::after{ /* warm-gilt-glint: pointer-tracked gold catchlight, frozen here */
+    content:"";position:absolute;inset:0;border-radius:var(--radius);pointer-events:none;
+    background:radial-gradient(220px 120px at 82% 8%, rgba(201,162,39,.16), transparent 70%);
+  }
+  .node h2{
+    margin:0 0 2px;font-size:13px;font-weight:600;letter-spacing:.2px;
+  }
+  .kicker{
+    font-family:ui-sans-serif,system-ui,sans-serif;font-size:9.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:9px;
+  }
+  p.body{margin:0;font-size:12.5px;line-height:1.62;color:var(--text)}
+  p.body .muted{color:var(--muted)}
+  .meta{
+    font-family:ui-sans-serif,system-ui,sans-serif;font-size:10px;color:var(--muted);
+    border-top:1px solid var(--border);margin-top:12px;padding-top:9px;
+    display:flex;justify-content:space-between;gap:8px;
+  }
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:6px}
+  .wire{flex:1 1 190px;min-width:150px;align-self:center;padding-top:6px}
+  .swatches{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+  .sw{border:1px solid var(--border);border-radius:8px;overflow:hidden;width:104px;background:var(--surface)}
+  .sw i{display:block;height:34px}
+  .sw span{
+    display:block;padding:5px 7px;font-family:ui-monospace,monospace;font-size:9.5px;color:var(--muted)
+  }
+  .note{
+    margin-top:24px;font-family:ui-sans-serif,system-ui,sans-serif;font-size:11px;
+    color:var(--muted);border-left:2px solid var(--border-strong);padding-left:12px;line-height:1.6
+  }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>Serpent Court</h1>
+    <span class="badge">Vault Edition 10</span>
+    <span class="badge">honed-stone</span>
+    <span class="badge">braided-wave</span>
+  </div>
+  <p class="sub">
+    Basalt glass under a serpent-scale dot grain. Old gold (<code style="color:var(--accent)">#c9a227</code>)
+    is the only saturated hue on the board, so the eye lands on the accent and nothing else.
+    Preview mock built from the shipped tokens, not a screenshot.
+  </p>
+
+  <div class="canvas">
+    <div class="node">
+      <div class="kicker">Context</div>
+      <h2>World Doctrine</h2>
+      <p class="body">Basalt courts keep their ledgers in stone. <span class="muted">The verdict is read aloud at dusk, never written twice.</span></p>
+      <div class="meta"><span><i class="dot"></i>CACHED</span><span>1,204 w</span></div>
+    </div>
+
+    <div class="wire">
+      <svg viewBox="0 0 200 60" width="100%" height="60" fill="none" aria-label="braided-wave connector">
+        <path d="M0 30 C 25 8, 50 52, 75 30 S 125 8, 150 30 S 185 52, 200 30"
+              stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" opacity=".92"/>
+        <path d="M0 30 C 25 52, 50 8, 75 30 S 125 52, 150 30 S 185 8, 200 30"
+              stroke="var(--border-strong)" stroke-width="2" stroke-linecap="round" opacity=".95"/>
+        <rect x="146" y="24" width="12" height="12" transform="rotate(45 152 30)"
+              fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
+      </svg>
+    </div>
+
+    <div class="node">
+      <div class="kicker">Craft</div>
+      <h2>Zero-AI Slop Gate</h2>
+      <p class="body">Score 18 / 100. <span class="muted">Two filter verbs, one em-dash cluster. No antithesis crutches found.</span></p>
+      <div class="meta"><span><i class="dot"></i>DONE</span><span>threshold 30</span></div>
+    </div>
+  </div>
+
+  <div class="swatches">
+    <div class="sw"><i style="background:#070b0a"></i><span>canvas #070b0a</span></div>
+    <div class="sw"><i style="background:#0e1512"></i><span>surface #0e1512</span></div>
+    <div class="sw"><i style="background:#33473f"></i><span>strong #33473f</span></div>
+    <div class="sw"><i style="background:#f0ece0"></i><span>text #f0ece0</span></div>
+    <div class="sw"><i style="background:#93a19a"></i><span>muted #93a19a</span></div>
+    <div class="sw"><i style="background:#c9a227"></i><span>accent #c9a227</span></div>
+  </div>
+
+  <p class="note">
+    Measured on these exact tokens: text/surface 15.67:1 (AAA), muted/surface 6.88:1 (AA),
+    accent/surface 7.65:1. Enforced for all 51 shipped themes by tests/themeContrast.test.ts.
+  </p>
+</body>
+</html>

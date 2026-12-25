@@ -1,6 +1,22 @@
 import type { AIProviderId, AIRequestPayload, ReasoningEffort } from '@/adapters/types';
 import type { GlobalEngineConfig, NodeModelOverride } from './types';
 
+/**
+ * Provider-side temperature contracts the engine has to honour for you.
+ *
+ * Kimi's K3 family (kimi-k3, kimi-k3.1-pro) fixes temperature at 1.0 and rejects any
+ * other value with an HTTP 400, so an innocent slider position would break every run.
+ * The remaining Kimi/Moonshot models accept the slider normally.
+ */
+export function resolveProviderTemperature(
+  provider: Exclude<AIProviderId, 'offline'>,
+  model: string,
+  temperature: number
+): number {
+  if (provider === 'kimi' && /^kimi-k3/i.test(model.trim())) return 1;
+  return temperature;
+}
+
 export function resolveModelConfig(
   globalConfig: GlobalEngineConfig,
   override?: NodeModelOverride
@@ -10,7 +26,7 @@ export function resolveModelConfig(
       provider: override.provider,
       baseUrl: override.baseUrl,
       model: override.model,
-      temperature: override.temperature,
+      temperature: resolveProviderTemperature(override.provider, override.model, override.temperature),
       effort: override.effort ?? globalConfig.effort ?? 'medium',
       requestTimeoutSec: globalConfig.requestTimeoutSec ?? 180,
       apiKeyRef: override.apiKeyRef ?? PROVIDER_DEFAULTS[override.provider].apiKeyRef,
@@ -23,7 +39,7 @@ export function resolveModelConfig(
     provider: globalConfig.provider,
     baseUrl: globalConfig.baseUrl,
     model: globalConfig.model,
-    temperature: globalConfig.temperature,
+    temperature: resolveProviderTemperature(globalConfig.provider, globalConfig.model, globalConfig.temperature),
     effort: globalConfig.effort ?? 'medium',
     requestTimeoutSec: globalConfig.requestTimeoutSec ?? 180,
     apiKeyRef: globalConfig.apiKeyRef || PROVIDER_DEFAULTS[globalConfig.provider].apiKeyRef,
@@ -172,6 +188,26 @@ export const PROVIDER_DEFAULTS: Record<Exclude<AIProviderId, 'offline'>, Provide
     needsKey: true,
     signInUrl: 'https://aistudio.google.com/apikey',
     authHint: 'Sign in with a Google AI Studio / Gemini API key.',
+  },
+  kimi: {
+    label: 'Kimi - Moonshot AI (K3.1 Pro / K2.6 / Moonshot v1)',
+    shortLabel: 'Kimi',
+    category: 'api',
+    baseUrl: 'https://api.moonshot.ai/v1',
+    defaultModel: 'kimi-k2.6',
+    suggestedModels: [
+      'kimi-k2.6',
+      'kimi-k3',
+      'kimi-k3.1-pro',
+      'kimi-k2.7-code',
+      'kimi-k2.5',
+      'moonshot-v1-128k',
+    ],
+    apiKeyRef: 'kimi_api_key',
+    needsKey: true,
+    signInUrl: 'https://platform.kimi.ai',
+    authHint:
+      'Sign in at platform.kimi.ai -> API Keys and paste the key. International keys call api.moonshot.ai; mainland-China keys live on platform.kimi.com and must use base URL https://api.moonshot.cn/v1 - the two platforms are not interchangeable. kimi-k3 models are locked to temperature 1.0.',
   },
   huggingface: {
     label: 'Hugging Face Inference Router',

@@ -374,12 +374,35 @@ export const BETA_VAULT_EDITIONS: BetaVaultEdition[] = [
     muted: '#95a3d6',
     accent: '#818cf8',
   }),
+  // Signature edition: the only Vault suite that pairs old gold with a cold
+  // serpent-scale canvas, and the only one using the braided-wave connector arch.
+  makeBetaEdition({
+    id: 'serpent-court',
+    name: 'Serpent Court',
+    subtitle: 'Basalt Glass · Serpentscale Grain · Old Gold',
+    mode: 'dark',
+    finish: 'honed-stone',
+    reactiveMode: 'warm-gilt-glint',
+    ribbonArch: 'braided-wave',
+    ribbonMarker: 'diamond',
+    fontFamily: 'serif',
+    radius: 12,
+    canvasBg: '#070b0a',
+    canvasDot: '#16211d',
+    bg: '#040706',
+    surface: '#0e1512',
+    border: '#1d2a25',
+    borderStrong: '#33473f',
+    text: '#f0ece0',
+    muted: '#93a19a',
+    accent: '#c9a227',
+  }),
 ];
 
 export const BETA_VAULT_THEMES: ThemePreset[] = BETA_VAULT_EDITIONS.map((e) => e.theme);
 export const BETA_VAULT_STYLES: StudioStylePreset[] = BETA_VAULT_EDITIONS.map((e) => e.style);
 
-// Curated Extended Theme Collection (31 additional palettes -> 10 core + 9 Vault + 31 Extended = 50 themes total)
+// Curated Extended Theme Collection (31 additional palettes -> 10 core + 10 Vault + 31 Extended = 51 themes total)
 const EXTENDED_RAW: Array<[string, string, 'dark' | 'light', string, string, string, string, string, string, string]> = [
   ['Carbon Precision', 'Metallic', 'dark', '#0c0b0a', '#26221e', '#141210', '#2c2620', '#f3efe9', '#9c9286', '#e67e3e'],
   ['Aerospace Titanium', 'Metallic', 'dark', '#101317', '#2a313b', '#1a1f26', '#313946', '#eef2f6', '#98a4b5', '#67e8f9'],

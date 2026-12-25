@@ -8,6 +8,7 @@ export type AIProviderId =
   | 'openai'
   | 'anthropic'
   | 'gemini'
+  | 'kimi'
   | 'github-models'
   | 'openrouter'
   | 'huggingface'
