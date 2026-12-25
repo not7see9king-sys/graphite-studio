@@ -8,7 +8,7 @@ export interface UserMemoryEntry {
   createdAt: string;
 }
 
-const STORAGE_KEY = 'prosegraph_user_memory_v1';
+const STORAGE_KEY = 'graphite_user_memory_v1';
 
 export function loadUserMemories(): UserMemoryEntry[] {
   if (typeof localStorage === 'undefined') return [];

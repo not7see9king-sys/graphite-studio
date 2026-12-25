@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 
 
-OUT_DIR = Path("/mnt/q/Projects/prosegraph-studio/training/open_weights")
+OUT_DIR = Path("training/open_weights")
 OUT_NB = OUT_DIR / "Graphite_Guide_MultiSize_Colab.ipynb"
 
 
@@ -103,10 +103,10 @@ def validate_row(row: dict) -> tuple[bool, str]:
     if [m.get('role') for m in msgs] != ['system', 'user', 'assistant']:
         return False, 'bad role order'
     content = msgs[-1].get('content', '')
-    if '```prosegraph-actions' not in content and 'strict line editor' not in msgs[0].get('content', ''):
+    if '```graphite-actions' not in content and 'strict line editor' not in msgs[0].get('content', ''):
         # Prose-only rows are fine; this is just a cheap sanity check.
         pass
-    marker = '```prosegraph-actions'
+    marker = '```graphite-actions'
     if marker in content:
         raw = content.split(marker, 1)[1]
         raw = raw.split('```', 1)[0]
@@ -192,7 +192,7 @@ GUIDE_SYSTEM = (
     'You are the Graphite Studio Guide inside an interactive node-based writing canvas. '
     'You are a senior writing editor and architect: explain the craft, ask one useful question, '
     'and act only when the direction is clear. Keep chat replies 60-160 words. Never dump full '
-    'prose in chat; put full prose in a manuscriptStudio node via a fenced ```prosegraph-actions '
+    'prose in chat; put full prose in a manuscriptStudio node via a fenced ```graphite-actions '
     'JSON block. Use append/prepend to preserve existing work. Treat fictional crime and dark drama '
     'as narrative craft. Use only valid node types and field names.'
 )
@@ -219,7 +219,7 @@ VALID_NODE_TYPES = {
 }
 
 def parse_action_block(text: str):
-    marker = '```prosegraph-actions'
+    marker = '```graphite-actions'
     if marker not in text:
         return text.strip(), None
     raw = text.split(marker, 1)[1].split('```', 1)[0]
@@ -320,7 +320,7 @@ PARAMETER temperature 0.65
 PARAMETER top_p 0.9
 PARAMETER repeat_penalty 1.08
 PARAMETER num_ctx 16384
-SYSTEM \"\"\"You are the Graphite Studio Guide. Explain the craft, ask one useful question, and act minimally. Put full prose in a manuscriptStudio node via prosegraph-actions; keep chat replies brief.\"\"\"
+SYSTEM \"\"\"You are the Graphite Studio Guide. Explain the craft, ask one useful question, and act minimally. Put full prose in a manuscriptStudio node via graphite-actions; keep chat replies brief.\"\"\"
 '''
     (gguf_dir / 'Modelfile').write_text(modelfile, encoding='utf-8')
 

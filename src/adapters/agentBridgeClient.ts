@@ -177,7 +177,7 @@ if (!bridgeGlobals.__GRAPHITE_BRIDGE_HANDLED__) {
 }
 
 /**
- * Registers `window.__GRAPHITE_API__` (and legacy `window.__PROSEGRAPH_API__`) and, when running
+ * Registers `window.__GRAPHITE_API__` and, when running
  * inside Tauri Desktop, wires live state sync + command handling with the localhost Agent Bridge (`127.0.0.1:1429`).
  */
 export function initAgentBridgeClient(): () => void {
@@ -187,7 +187,6 @@ export function initAgentBridgeClient(): () => void {
       executeAction: executeAgentAction,
     };
     (window as unknown as Record<string, unknown>).__GRAPHITE_API__ = api;
-    (window as unknown as Record<string, unknown>).__PROSEGRAPH_API__ = api;
   }
 
   if (!isTauriRuntime()) {

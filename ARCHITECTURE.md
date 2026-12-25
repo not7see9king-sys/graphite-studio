@@ -1,4 +1,4 @@
-# ProseGraph Studio — Desktop-First Architecture (Tauri v2 + React Flow + TypeScript)
+# Graphite Studio - Desktop-First Architecture (Tauri v2 + React Flow + TypeScript)
 
 ## What Is ALREADY Built in This Starter Package
 To minimize token usage and prevent bugs, the entire backend, pure TypeScript core engine, node catalog, state store, all 26 pre-wired presets, and 5 Vitest test suites are **already implemented and validated**:
@@ -16,7 +16,7 @@ To minimize token usage and prevent bugs, the entire backend, pure TypeScript co
    - `voiceDnaAnalyzer.ts`: Local rhythm & declarative punch extractor.
    - `lockGuard.ts`: Protects `[[LOCK]]...[[/LOCK]]` human sentences during rewrites.
    - `diffEngine.ts`: Word-level LCS diff engine.
-   - `exporters.ts`: Markdown, Plain Text, Fountain screenplay, and `.prosegraph.json` bundle exporters.
+   - `exporters.ts`: Markdown, Plain Text, Fountain screenplay, and `.graphite.json` bundle exporters.
 4. **20-Node Registry & 9 Beat Templates (`src/nodes/registry.ts`, `beatTemplates.ts`)**
 5. **All 26 Pre-Wired Presets (`src/presets/**/*.json`)** spanning Core/Anti-Slop, Worldbuilding, Fiction, Scripts/Comics/D&D, and Non-Fiction/Academic.
 6. **Zustand Store (`src/store/useStudioStore.ts`) & Academy Content (`src/studio/academyContent.ts`)**

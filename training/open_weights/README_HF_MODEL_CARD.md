@@ -27,7 +27,7 @@ Official free open-weights companion models fine-tuned for **[Graphite Studio](h
 | `graphite-architect-14b-q4_k_m.gguf` (`Modelfile.14b`) | `8.38 GB` | 16-24 GB GPUs (or headless 12 GB) | Lowest A100 training loss (`0.7860`, step-70 `0.0127`) |
 
 ## What These Models Are Trained For
-1. **Strict Graphite Studio Harness Compliance:** Concise chat guidance + valid ```` ```prosegraph-actions ```` JSON blocks routing drafts directly into `Manuscript & Telemetry Studio` (`append` / `prepend` safe).
+1. **Strict Graphite Studio Harness Compliance:** Concise chat guidance + valid ```` ```graphite-actions ```` JSON blocks routing drafts directly into `Manuscript & Telemetry Studio` (`append` / `prepend` safe).
 2. **Anti-Slop Craft Discipline:** Grounded, concrete English prose stripped of common AI clichés, antithesis crutches, and filler transitions.
 3. **Unrestricted Creative Fiction Craft:** Handles mysteries, noir crime drama, legal disputes, and dark fantasy cleanly as narrative craft without unnecessary refusals.
 

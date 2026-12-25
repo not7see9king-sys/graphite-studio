@@ -12,8 +12,8 @@
   "auditorOutput": "",
   "rewriterStatus": "idle",
   "finalWords": 0,
-  "snapshotPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/the_philosophy_of_writing_graphite_architect_14b.graphite.json",
-  "essayPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/the_philosophy_of_writing_graphite_architect_14b.md",
-  "videoPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/docker_graphite_architect_14b_recording.mp4",
+  "snapshotPath": "docs/showcase/the_philosophy_of_writing_graphite_architect_14b.graphite.json",
+  "essayPath": "docs/showcase/the_philosophy_of_writing_graphite_architect_14b.md",
+  "videoPath": "docs/showcase/docker_graphite_architect_14b_recording.mp4",
   "capturedFrames": 41388
 }

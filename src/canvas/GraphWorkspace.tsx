@@ -508,7 +508,7 @@ export function GraphWorkspace() {
       }
 
       // 3) Palette node drag-and-drop
-      const rawType = event.dataTransfer.getData('application/prosegraph-node') as NodeTypeId | '';
+      const rawType = event.dataTransfer.getData('application/graphite-node') as NodeTypeId | '';
       if (!rawType || !(rawType in NODE_REGISTRY)) return;
       const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
       addNode(rawType, position);

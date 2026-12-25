@@ -22,7 +22,7 @@ if (!modelName || !slug) {
 const DOCKER_URL = 'http://127.0.0.1:4173';
 const OLLAMA_PROXY_URL = `${DOCKER_URL}/ollama`;
 const CDP_PORT = 9229;
-const OUT_DIR = resolve('/mnt/q/Projects/prosegraph-studio/docs/showcase');
+const OUT_DIR = resolve(process.cwd(), 'docs/showcase');
 mkdirSync(OUT_DIR, { recursive: true });
 
 // Verify clean Docker container & model availability first

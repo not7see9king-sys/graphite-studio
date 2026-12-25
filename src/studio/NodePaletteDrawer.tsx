@@ -278,7 +278,7 @@ export function NodePaletteDrawer() {
   };
 
   const handleDragStart = (event: DragEvent<HTMLButtonElement>, nodeType: NodeTypeId) => {
-    event.dataTransfer.setData('application/prosegraph-node', nodeType);
+    event.dataTransfer.setData('application/graphite-node', nodeType);
     event.dataTransfer.effectAllowed = 'move';
   };
 

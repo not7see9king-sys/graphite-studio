@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
-    "cli": "node scripts/prosegraph-cli.mjs"
+    "cli": "node scripts/graphite-cli.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.2.0",

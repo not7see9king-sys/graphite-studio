@@ -12,8 +12,8 @@
   "auditorOutput": "Craft Score & Recommendations:\n\nStrength 1: Varying sentence length creates rhythmic clarity without relying on cliché or filler. Mix short declarative statements with longer, concrete sentences when delivering complex ideas.\n\nStrength 2: Every era is grounded in a physical material (limestone dust, wet clay, hot lead, carbon smudges, glass screens) and contrasts two heavy physical burdens (carrying rules, carrying weight of choosing what is true).\n\nStrength 3: The closing paragraph echoes the opening sentence exactly, creating formal symmetry while avoiding empty abstractions or sign-offs.\n\nSuggested Tweaks:\n\n- Remove 'Yet' before 'tools alone cannot make writing easy;' - cliché pulpit antithesis banned by canon.\n\n- Split long body paragraphs into two or three sentences; no paragraph exceeds 160 words.\n\n- Replace 'leaving behind the one burden no tool can lift' with 'removing the physical weight of choosing what is true.'\n\nScore: 9/10. Clean, tight prose with zero dullness or repetitive cliché once the opening pages are trimmed down to pale present-tense fact.",
   "rewriterStatus": "done",
   "finalWords": 450,
-  "snapshotPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/the_philosophy_of_writing_graphite_architect_4b.graphite.json",
-  "essayPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/the_philosophy_of_writing_graphite_architect_4b.md",
-  "videoPath": "/mnt/q/Projects/prosegraph-studio/docs/showcase/docker_graphite_architect_4b_recording.mp4",
+  "snapshotPath": "docs/showcase/the_philosophy_of_writing_graphite_architect_4b.graphite.json",
+  "essayPath": "docs/showcase/the_philosophy_of_writing_graphite_architect_4b.md",
+  "videoPath": "docs/showcase/docker_graphite_architect_4b_recording.mp4",
   "capturedFrames": 1482
 }

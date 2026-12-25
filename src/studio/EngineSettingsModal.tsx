@@ -626,7 +626,7 @@ export function EngineSettingsModal() {
                     className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
                   />
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Stored locally via PlatformAdapter secrets and strictly excluded from exported `.prosegraph.json` graphs.
+                    Stored locally via PlatformAdapter secrets and strictly excluded from exported `.graphite.json` graphs.
                   </p>
                 </div>
               )}

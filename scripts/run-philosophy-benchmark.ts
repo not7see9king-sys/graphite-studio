@@ -32,7 +32,7 @@ if (!available.includes(modelName)) {
 }
 
 // 2. Load the exact Philosophy of Writing input template and scrub ALL previous outputs/state (100% clean slate)
-const templatePath = resolve('/mnt/q/Projects/prosegraph-studio/docs/showcase/the_philosophy_of_writing.graphite.json');
+const templatePath = resolve(process.cwd(), 'docs/showcase/the_philosophy_of_writing.graphite.json');
 const rawBundle = JSON.parse(readFileSync(templatePath, 'utf-8')) as {
   format: string;
   version: number;
@@ -161,7 +161,7 @@ const finalProse = String(msNode.data.output || draftNode.data.output || '').tri
 const finalSlop = runSlopGate(finalProse, { customBlacklist: customBanned, threshold: 20 });
 const finalWords = countWords(finalProse);
 
-const outDir = resolve('/mnt/q/Projects/prosegraph-studio/docs/showcase');
+const outDir = resolve(process.cwd(), 'docs/showcase');
 mkdirSync(outDir, { recursive: true });
 
 const snapshotPath = resolve(outDir, `the_philosophy_of_writing_${slug}.graphite.json`);

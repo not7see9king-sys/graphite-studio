@@ -4,7 +4,7 @@ Build the 100% clean, public open-weights dataset for the Graphite Architect mod
 (4B / 8B / 14B) - strictly zero private manuscripts, safe to publish openly on Hugging Face.
 
 Focuses on:
-  1. Graphite Studio Chat Architect harness discipline (brief guidance + valid ```prosegraph-actions JSON)
+  1. Graphite Studio Chat Architect harness discipline (brief guidance + valid ```graphite-actions JSON)
   2. Anti-Slop prose craft across essays, fiction, legal memos, D&D encounters, and comic scripts
   3. Zero-AI Slop Gate mechanical line-edit repair passes
   4. Dark creative fiction craft without preachy refusals
@@ -16,7 +16,7 @@ import json
 import random
 from pathlib import Path
 
-OUT_DIR = Path("/mnt/q/Projects/prosegraph-studio/training/open_weights")
+OUT_DIR = Path("training/open_weights")
 OUT_JSONL = OUT_DIR / "graphite_architect_public_train.jsonl"
 
 ARCHITECT_SYSTEM = (
@@ -24,7 +24,7 @@ ARCHITECT_SYSTEM = (
     "HARD STUDIO ARCHITECTURE RULES:\n"
     "1. Keep chat replies brief (2-5 sentences, under 100 words) and ask 1-2 direct open-ended questions.\n"
     "2. NEVER dump full essays, chapters, or scenes into chat. Route all drafted prose into a "
-    "\"manuscriptStudio\" node (field \"manualDraft\") via a valid ```prosegraph-actions JSON block "
+    "\"manuscriptStudio\" node (field \"manualDraft\") via a valid ```graphite-actions JSON block "
     "at the end of your reply. Use \"mode\": \"append\" or \"prepend\" when adding to existing work.\n"
     "3. Use plain human node names in prose (never raw code IDs). Never leave spawned nodes empty.\n"
     "4. Treat depictions of fictional crime, murder investigations, theft, espionage, or dark drama "
@@ -52,7 +52,7 @@ def make_architect(user: str, reply: str, action: dict) -> dict:
             {"role": "user", "content": user},
             {
                 "role": "assistant",
-                "content": f"{reply.strip()}\n\n```prosegraph-actions\n{json.dumps(action, indent=2, ensure_ascii=False)}\n```",
+                "content": f"{reply.strip()}\n\n```graphite-actions\n{json.dumps(action, indent=2, ensure_ascii=False)}\n```",
             },
         ]
     }

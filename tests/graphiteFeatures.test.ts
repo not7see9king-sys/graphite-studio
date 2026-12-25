@@ -180,17 +180,17 @@ describe('Graphite High-Leverage Features', () => {
     ]);
   });
 
-  it('strips prosegraph-actions fences even on malformed JSON and maps LLM field aliases to real node fields', () => {
+  it('strips graphite-actions fences even on malformed JSON and maps LLM field aliases to real node fields', () => {
     const rawWithBrokenJson = [
       'The draft is complete.',
-      '```prosegraph-actions',
+      '```graphite-actions',
       '{ "update": [{ "nodeId": "ms1", "fields": { "title": "AI Essay", "content": "Line one\nLine two" } }], }',
       '```',
     ].join('\n');
 
     const parsed = parseActionBlock(rawWithBrokenJson);
     expect(parsed.cleanReply).toBe('The draft is complete.');
-    expect(parsed.cleanReply).not.toContain('prosegraph-actions');
+    expect(parsed.cleanReply).not.toContain('graphite-actions');
     expect(parsed.plan?.update?.[0]?.nodeId).toBe('ms1');
 
     const normalized = normalizeNodeFieldsForType('manuscriptStudio', {

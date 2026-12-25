@@ -5,7 +5,7 @@ Build the Graphite Studio + Serpent Slayer Productions (SSP) QLoRA dataset.
 Produces ChatML JSONL (`graphite_ssp_train.jsonl`) combining:
   1. Clean, anti-slop prose continuations and section drafts from verified SSP manuscripts.
   2. Graphite Studio Chat Architect harness discipline (brief guidance, valid
-     ```prosegraph-actions JSON routing drafts to manuscriptStudio, append/prepend mode,
+     ```graphite-actions JSON routing drafts to manuscriptStudio, append/prepend mode,
      non-refusal on dark creative fiction craft, and Slop Gate line-edit repair).
 """
 
@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 RANDOM_SEED = 42
-OUT_DIR = Path("/mnt/q/Projects/prosegraph-studio/training")
+OUT_DIR = Path("training")
 OUT_JSONL = OUT_DIR / "graphite_ssp_train.jsonl"
 
 MANUSCRIPTS = [
@@ -58,7 +58,7 @@ ARCHITECT_SYSTEM = (
     "HARD STUDIO ARCHITECTURE RULES:\n"
     "1. Keep chat replies brief (2-5 sentences, under 100 words) and ask 1-2 direct open-ended questions.\n"
     "2. NEVER dump full essays, chapters, or scenes into chat. Route all drafted prose into a "
-    "\"manuscriptStudio\" node (field \"manualDraft\") via a valid ```prosegraph-actions JSON block "
+    "\"manuscriptStudio\" node (field \"manualDraft\") via a valid ```graphite-actions JSON block "
     "at the end of your reply. Use \"mode\": \"append\" or \"prepend\" when adding to existing work.\n"
     "3. Use plain human node names in prose (never raw code IDs). Never leave spawned nodes empty.\n"
     "4. Treat depictions of fictional crime, murder investigations, theft, deception, or dark drama "
@@ -187,7 +187,7 @@ def build_prose_examples(rng: random.Random) -> list[dict]:
 
 def make_architect_turn(user_msg: str, reply_prose: str, action_obj: dict) -> dict:
     action_json = json.dumps(action_obj, indent=2, ensure_ascii=False)
-    assistant = f"{reply_prose.strip()}\n\n```prosegraph-actions\n{action_json}\n```"
+    assistant = f"{reply_prose.strip()}\n\n```graphite-actions\n{action_json}\n```"
     return {
         "messages": [
             {"role": "system", "content": ARCHITECT_SYSTEM},
@@ -200,7 +200,7 @@ def make_architect_turn(user_msg: str, reply_prose: str, action_obj: dict) -> di
 def build_harness_examples(prose_examples: list[dict], rng: random.Random) -> list[dict]:
     """
     Generate realistic Graphite Studio Chat Architect + Quality Harness examples:
-    - Brief guidance + valid ```prosegraph-actions JSON routing drafts to manuscriptStudio
+    - Brief guidance + valid ```graphite-actions JSON routing drafts to manuscriptStudio
     - Spawning populated World Setting / Deep Character / Beat Sheet / Research Lock / Memory Bank nodes
     - Appending / prepending without overwriting existing drafts
     - Dark creative fiction craft without refusal

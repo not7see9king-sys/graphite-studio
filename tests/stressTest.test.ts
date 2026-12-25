@@ -237,7 +237,7 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     expect(chatNode.data.chatMessages?.[0]?.id.startsWith('welcome_')).toBe(true);
     expect(chatNode.data.chatMessages?.[0]?.nextSteps?.length).toBe(4);
 
-    // Mock a stubborn LLM that dumps a 160+ word essay straight into chat without a prosegraph-actions block
+    // Mock a stubborn LLM that dumps a 160+ word essay straight into chat without a graphite-actions block
     const essayDump = [
       '# The Cost of Instant Answers',
       'Every apprenticeship in human history depended on the friction of producing a rough first draft. Junior clerks learned contract structure by drafting schedules by hand, and young reporters learned verification by transcribing interviews line by line. When the cost of generating fluent paragraphs drops to zero, the bottleneck shifts overnight from production to verification.',

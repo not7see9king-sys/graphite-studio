@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-OUT_NB = Path("/mnt/q/Projects/prosegraph-studio/training/Graphite_SSP_Qwen3_8B_QLoRA.ipynb")
+OUT_NB = Path("training/Graphite_SSP_Qwen3_8B_QLoRA.ipynb")
 
 
 def md_cell(text: str) -> dict:
@@ -34,7 +34,7 @@ cells = [
 
 Fine-tunes `huihui-ai/Huihui-Qwen3-8B-abliterated-v2` (uncensored, ungated, 40K context, ~5.0 GB as `Q4_K_M` GGUF for a 12 GB RX 6700 XT) on:
 - Clean Serpent Slayer Productions (SSP) anti-slop prose across fiction and non-fiction anchor manuscripts
-- Graphite Studio Chat Architect harness rules (brief replies, valid ```` ```prosegraph-actions ```` JSON routing drafts to `manuscriptStudio`, `append`/`prepend` discipline, non-refusal on creative fiction craft, and Slop Gate line-edit repair)
+- Graphite Studio Chat Architect harness rules (brief replies, valid ```` ```graphite-actions ```` JSON routing drafts to `manuscriptStudio`, `append`/`prepend` discipline, non-refusal on creative fiction craft, and Slop Gate line-edit repair)
 
 **Outputs saved straight to Google Drive (`/content/drive/MyDrive/Colab Notebooks/Graphite_SSP_QLoRA/`):**
 1. Checkpoints every 50 steps (`checkpoints/`)
@@ -243,7 +243,7 @@ def test_prompt(system_prompt: str, user_prompt: str, max_new_tokens: int = 320)
 
 print('=== TEST 1: GRAPHITE HARNESS ROUTING ===')
 r1 = test_prompt(
-    'You are the Graphite Studio AI Chat Architect inside an interactive node-based writing canvas. Keep chat brief (2-5 sentences) and route all drafted prose into manuscriptStudio via ```prosegraph-actions JSON.',
+    'You are the Graphite Studio AI Chat Architect inside an interactive node-based writing canvas. Keep chat brief (2-5 sentences) and route all drafted prose into manuscriptStudio via ```graphite-actions JSON.',
     'Draft a short tense scene where a night clerk hides a forged shipping manifest inside a cold boiler flue.'
 )
 print(r1)

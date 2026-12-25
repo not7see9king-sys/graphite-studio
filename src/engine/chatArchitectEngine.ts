@@ -417,8 +417,8 @@ export function extractInlineThinkBlocks(raw: string): { text: string; thinking:
 }
 
 export function parseActionBlock(rawText: string): { cleanReply: string; plan: ChatActionPlan | null } {
-  const closedRegex = /```(?:prosegraph-actions|graphite-actions)\s*([\s\S]*?)```/i;
-  const unclosedRegex = /```(?:prosegraph-actions|graphite-actions)[\s\S]*$/i;
+  const closedRegex = /```graphite-actions\s*([\s\S]*?)```/i;
+  const unclosedRegex = /```graphite-actions[\s\S]*$/i;
   const match = rawText.match(closedRegex);
 
   // ALWAYS strip action fences from visible chat prose, even if JSON is malformed
@@ -751,7 +751,7 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
       ``,
       `HARD STUDIO ARCHITECTURE RULES (FOLLOW REGARDLESS OF MODEL):`,
       `1. CHAT IS FOR GUIDANCE ONLY: Keep chat replies brief (2-5 sentences, target under 100 words). Guide the user step by step and ask 1-2 direct open-ended questions so the user types their creative direction.`,
-      `2. NEVER DUMP FULL ESSAYS, CHAPTERS, SCENES, OR LONG DRAFTS IN CHAT: Whenever you draft, expand, or revise prose, an essay, a chapter, a scene, a script, or a memo, ALWAYS write that full text into a "manuscriptStudio" node (field "manualDraft") via the prosegraph-actions JSON block (spawn one if none is connected, or update the existing one). In the chat bubble, only summarise what you put into Manuscript Studio and ask what to refine next.`,
+      `2. NEVER DUMP FULL ESSAYS, CHAPTERS, SCENES, OR LONG DRAFTS IN CHAT: Whenever you draft, expand, or revise prose, an essay, a chapter, a scene, a script, or a memo, ALWAYS write that full text into a "manuscriptStudio" node (field "manualDraft") via the graphite-actions JSON block (spawn one if none is connected, or update the existing one). In the chat bubble, only summarise what you put into Manuscript Studio and ask what to refine next.`,
       `3. Use plain human node names (e.g. "World Setting", "Beat Sheet", "Manuscript & Telemetry Studio") in prose rather than internal code IDs.`,
       `4. Whenever the user wants to build or expand something, populate or update the right nodes using the fenced JSON block at the END of your reply. Use ONLY valid JSON (escape newlines as \\n inside strings) and ONLY real field names: ${schemaGuide}`,
       `5. NEVER erase an existing Manuscript or Research node when adding a new section, appendix, or abstract: pass "mode": "append" (to add at the end) or "mode": "prepend" (for an abstract/intro). When spawning a node (like Research Lock), ALWAYS fill its fields with concrete content - never leave it empty.`,
@@ -759,7 +759,7 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
       `7. Valid nodeType values for JSON: ${validTypes}`,
       ``,
       `OPTIONAL ACTION BLOCK FORMAT (put at the very end when spawning/updating/remembering):`,
-      '```prosegraph-actions',
+      '```graphite-actions',
       `{`,
       `  "spawn": [{ "nodeType": "manuscriptStudio", "title": "Manuscript & Telemetry Studio", "fields": { "title": "...", "manualDraft": "..." } }],`,
       `  "update": [{ "nodeId": "existing_id", "mode": "append", "fields": { "manualDraft": "..." } }],`,
@@ -801,7 +801,7 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
           if (stripped.thinking && !thinkingAcc.includes(stripped.thinking)) {
             onThinking?.(thinkingAcc ? `${thinkingAcc}\n\n${stripped.thinking}` : stripped.thinking);
           }
-          onStream?.(stripped.text.replace(/```(?:prosegraph-actions|graphite-actions)[\s\S]*$/i, '').trim());
+          onStream?.(stripped.text.replace(/```graphite-actions[\s\S]*$/i, '').trim());
         }
       }
     );

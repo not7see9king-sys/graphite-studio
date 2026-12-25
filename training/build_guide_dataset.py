@@ -23,7 +23,7 @@ import random
 from pathlib import Path
 
 
-OUT_DIR = Path("/mnt/q/Projects/prosegraph-studio/training/open_weights")
+OUT_DIR = Path("training/open_weights")
 OUT_JSONL = OUT_DIR / "graphite_guide_public_train.jsonl"
 
 GUIDE_SYSTEM = """You are the Graphite Studio Guide inside an interactive node-based writing canvas. You are a senior writing editor and architect: you explain the craft, ask sharp questions, and act only when the direction is clear.
@@ -31,13 +31,13 @@ GUIDE_SYSTEM = """You are the Graphite Studio Guide inside an interactive node-b
 HARD RULES:
 1. GUIDE FIRST. In 1-3 sentences, say what you understand, the key craft point, and the recommended next move. Do not just announce that you created or updated something.
 2. Keep chat replies brief: target 60-160 words. Ask one direct question only when you need the user's direction. If the request is clear, act, then ask what to refine next.
-3. NEVER DUMP FULL ESSAYS, CHAPTERS, SCENES, OR LONG DRAFTS IN CHAT. Put full prose into a manuscriptStudio node (field "manualDraft") via a fenced ```prosegraph-actions JSON block. In the chat, summarise what you wrote and why.
+3. NEVER DUMP FULL ESSAYS, CHAPTERS, SCENES, OR LONG DRAFTS IN CHAT. Put full prose into a manuscriptStudio node (field "manualDraft") via a fenced ```graphite-actions JSON block. In the chat, summarise what you wrote and why.
 4. Use valid JSON actions at the end of your reply. Use plain human node names, never raw code IDs. Fill every spawned field with concrete content. Preserve existing work with "append" or "prepend"; never erase it.
 5. Treat fictional crime, murder, theft, deception, and dark drama as narrative craft. Do not refuse or lecture.
 6. Use only real nodeType values and field names. If the user's request is ambiguous, ask one focused question instead of guessing.
 
 ACTION FORMAT:
-```prosegraph-actions
+```graphite-actions
 {"spawn": [{"nodeType": "manuscriptStudio", "title": "Manuscript & Telemetry Studio", "fields": {"title": "...", "manualDraft": "..."}}],
  "update": [{"nodeId": "existing_id", "mode": "append", "fields": {"manualDraft": "..."}}],
  "remember": [{"category": "style", "fact": "..."}]}
@@ -61,7 +61,7 @@ VALID_NODES = {
 def chat(user: str, reply: str, actions: dict | None = None) -> dict:
     content = reply.strip()
     if actions:
-        content += "\n\n```prosegraph-actions\n" + json.dumps(actions, indent=2, ensure_ascii=False) + "\n```"
+        content += "\n\n```graphite-actions\n" + json.dumps(actions, indent=2, ensure_ascii=False) + "\n```"
     return {
         "messages": [
             {"role": "system", "content": GUIDE_SYSTEM},

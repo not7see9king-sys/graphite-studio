@@ -20,7 +20,7 @@ import { PresetGalleryModal } from '@/studio/PresetGalleryModal';
 import { SnapshotsModal } from '@/studio/SnapshotsModal';
 import { ZenEditorModal } from '@/studio/ZenEditorModal';
 
-describe('ProseGraph Studio End-to-End UI & Store Flow', () => {
+describe('Graphite Studio End-to-End UI & Store Flow', () => {
   it('loads Anti-Slop Showcase, D&D Campaign Session, and Comic Book Issue presets cleanly', () => {
     const store = useStudioStore.getState();
 

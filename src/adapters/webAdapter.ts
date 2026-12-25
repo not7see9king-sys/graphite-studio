@@ -14,8 +14,8 @@ import type {
   WebhookDispatchResponse,
 } from './types';
 
-const FILE_PREFIX = 'prosegraph_fs::';
-const SECRET_PREFIX = 'prosegraph_sec::';
+const FILE_PREFIX = 'graphite_fs::';
+const SECRET_PREFIX = 'graphite_sec::';
 
 export class WebAdapter implements PlatformAdapter {
   readonly target = 'web' as const;
@@ -449,7 +449,7 @@ export class WebAdapter implements PlatformAdapter {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
     if (payload.provider === 'openrouter') {
-      headers['HTTP-Referer'] = 'https://prosegraph.studio';
+      headers['HTTP-Referer'] = 'https://github.com/not7see9king-sys/graphite-studio';
       headers['X-Title'] = 'Graphite Studio';
     }
     const bodyObj: Record<string, unknown> = {

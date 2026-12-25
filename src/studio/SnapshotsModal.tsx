@@ -48,7 +48,7 @@ export function SnapshotsModal() {
       const raw = await file.text();
       const parsed = JSON.parse(raw) as { name?: string; nodes?: StudioNode[]; edges?: StudioEdge[] };
       if (!Array.isArray(parsed.nodes) || !Array.isArray(parsed.edges)) {
-        throw new Error('Invalid .prosegraph.json bundle format.');
+        throw new Error('Invalid .graphite.json bundle format.');
       }
       setNodes(parsed.nodes);
       setEdges(parsed.edges);
@@ -72,7 +72,7 @@ export function SnapshotsModal() {
             <div>
               <h2 className="text-base font-semibold text-slate-100">Snapshots &amp; Graph Bundles</h2>
               <p className="text-xs text-slate-400">
-                Save local restore points or export/import `.graphite.json` / `.prosegraph.json` workflows.
+                Save local restore points or export/import `.graphite.json` workflows.
               </p>
             </div>
           </div>

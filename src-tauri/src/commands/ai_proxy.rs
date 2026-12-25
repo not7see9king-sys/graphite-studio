@@ -521,7 +521,7 @@ pub async fn stream_ai_completion(
         }
         if provider == "openrouter" {
             req = req
-                .header("HTTP-Referer", "https://prosegraph.studio")
+                .header("HTTP-Referer", "https://github.com/not7see9king-sys/graphite-studio")
                 .header("X-Title", "Graphite Studio");
         }
         let mut body = json!({

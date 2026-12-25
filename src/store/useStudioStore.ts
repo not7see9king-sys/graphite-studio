@@ -241,7 +241,7 @@ interface StudioState {
   getCodexEntries: () => CodexEntry[];
 }
 
-const SNAPSHOT_STORAGE_KEY = 'prosegraph_snapshots_v1';
+const SNAPSHOT_STORAGE_KEY = 'graphite_snapshots_v1';
 
 const CHAT_STARTER_POOL: string[] = [
   'Build a grounded fantasy world with strict physical laws',

@@ -1,12 +1,12 @@
 [package]
-name = "prosegraph-studio"
+name = "graphite-studio"
 version = "0.9.0-beta"
 description = "Graphite Studio - local-first node studio for creative writing, worldbuilding, TTRPG, comics, legal/business review, and publishing"
 authors = ["Graphite Studio"]
 edition = "2021"
 
 [lib]
-name = "prosegraph_studio_lib"
+name = "graphite_studio_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

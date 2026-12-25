@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * ProseGraph Studio Agent CLI Bridge
+ * Graphite Studio Agent CLI Bridge
  * Enables Antigravity, Claude Code, OpenCode, and Hermes Agent to control a live
- * ProseGraph Studio Desktop instance (http://127.0.0.1:1429) with full canvas,
+ * Graphite Studio Desktop instance (http://127.0.0.1:1429) with full canvas,
  * Zero-AI Slop Gate, Voice DNA, Chat Architect, and Hermes Memory access.
  */
 
-const BRIDGE_URL = process.env.PROSEGRAPH_BRIDGE_URL || 'http://127.0.0.1:1429';
+const BRIDGE_URL = process.env.GRAPHITE_BRIDGE_URL || 'http://127.0.0.1:1429';
 const [, , cmd, ...args] = process.argv;
 
 function printHelp() {
@@ -94,8 +94,8 @@ async function main() {
     }
     console.log(JSON.stringify(out, null, 2));
   } catch (err) {
-    console.error(`Could not reach ProseGraph Desktop Agent Bridge at ${BRIDGE_URL}.`);
-    console.error(`Start the desktop app first: cd /mnt/q/Projects/prosegraph-studio && npm run tauri dev`);
+    console.error(`Could not reach Graphite Studio Desktop Agent Bridge at ${BRIDGE_URL}.`);
+    console.error(`Start the desktop app first: npm run tauri dev`);
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
   }

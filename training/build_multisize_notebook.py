@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-OUT_DIR = Path("/mnt/q/Projects/prosegraph-studio/training/open_weights")
+OUT_DIR = Path("training/open_weights")
 OUT_NB = OUT_DIR / "Graphite_Architect_MultiSize_Colab.ipynb"
 OUT_CARD = OUT_DIR / "README_HF_MODEL_CARD.md"
 
@@ -315,7 +315,7 @@ Official free open-weights companion models fine-tuned for **[Graphite Studio](h
 - **`graphite-architect-14b`** (~8.8 GB `Q4_K_M`): Deep comparative essay, worldbuilding, and long-form craft on 12-24 GB GPUs.
 
 ## What It Is Trained For
-1. **Strict Graphite Studio Harness Compliance:** Brief chat guidance + valid ```` ```prosegraph-actions ```` JSON routing long drafts directly into `Manuscript & Telemetry Studio` (`append`/`prepend` safe).
+1. **Strict Graphite Studio Harness Compliance:** Brief chat guidance + valid ```` ```graphite-actions ```` JSON routing long drafts directly into `Manuscript & Telemetry Studio` (`append`/`prepend` safe).
 2. **Anti-Slop Craft Discipline:** Calm, concrete, tactile English prose free of common AI clichés and filler transitions.
 3. **Creative Fiction Craft Without Refusals:** Handles crime mysteries, legal disputes, noir drama, and dark fantasy cleanly as narrative craft.
 
