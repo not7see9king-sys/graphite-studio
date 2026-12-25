@@ -1,0 +1,90 @@
+{
+  "id": "54-pm-incident-postmortem-rca",
+  "name": "PM: Incident Post-Mortem & RCA Chronology",
+  "category": "Project Management & Ops",
+  "difficulty": "Intermediate",
+  "tagline": "Turn raw outage logs into a sorted incident chronology, risk follow-ups, and a blameless RCA report.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "researchFileLock",
+      "title": "Raw Incident Timestamps",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sourceLabel": "SEV-2 Auth Outage",
+        "lockedFacts": "2026-04-18 EXH-01 08:12 UTC Worker deploy pushed missing JWT env var\n2026-04-18 EXH-02 08:19 UTC Monitoring alerted HTTP 500 spike\n2026-04-18 EXH-03 08:27 UTC Secret restored and health check green"
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "factChronologyBuilder",
+      "title": "Incident Timeline Builder",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "matterName": "SEV-2 Post-Mortem",
+        "currency": "$",
+        "rawRecords": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "raidRiskMatrix",
+      "title": "Preventive Action Risks",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "projectName": "Reliability Hardening",
+        "raidEntries": "Risk | Missing secret during manual deploy | 5 | 2 | SRE | Add pre-deploy secret assertion CI step"
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "manuscriptStudio",
+      "title": "Blameless RCA Document",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "title": "SEV-2 Post-Mortem Report",
+        "author": "Engineering Ops",
+        "manualDraft": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n2",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

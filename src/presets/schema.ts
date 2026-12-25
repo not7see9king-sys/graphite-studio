@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const PortTypeSchema = z.enum(['CANON', 'VOICE', 'NEGATIVE', 'BEAT', 'PROSE', 'AUDIT', 'PAYLOAD']);
+export const PortTypeSchema = z.enum(['CANON', 'VOICE', 'NEGATIVE', 'BEAT', 'PROSE', 'AUDIT', 'PAYLOAD', 'NOTE']);
 
 export const NodeTypeIdSchema = z.enum([
   'worldSetting',
@@ -33,6 +33,24 @@ export const NodeTypeIdSchema = z.enum([
   'spreadsheetGrid',
   'databaseQuery',
   'legalCrossRef',
+  'stickyNote',
+  'calendarNode',
+  'workTracker',
+  'invoiceNode',
+  'messagingHub',
+  'batchChapterRunner',
+  'vectorVaultSearch',
+  'modelArenaComparator',
+  'epubTypesetter',
+  'piiRedactionVault',
+  'contractPlaybookRedliner',
+  'factChronologyBuilder',
+  'citationStatuteVerifier',
+  'intakeDocumentAssembler',
+  'kanbanTaskBoard',
+  'raidRiskMatrix',
+  'meetingMinutesExtractor',
+  'sopApprovalGate',
 ]);
 
 export const PresetNodeSchema = z.object({
@@ -62,7 +80,9 @@ export const PresetDefinitionSchema = z.object({
     'Scripts, Comics & TTRPG',
     'Non-Fiction, Biz & Academic',
     'Draft Audit & Editorial Review',
+    'Pro Creator & Publishing',
     'Legal, Finance & Operations',
+    'Project Management & Ops',
   ]),
   difficulty: z.enum(['Beginner', 'Intermediate', 'Pro']),
   tagline: z.string().min(1),

@@ -1,0 +1,70 @@
+{
+  "id": "48-pm-sprint-kanban-command",
+  "name": "PM: Sprint Planning & Kanban Command Board",
+  "category": "Project Management & Ops",
+  "difficulty": "Beginner",
+  "tagline": "Track sprint tasks, spot over-capacity or Blocked items, score delivery risks, and preview Slack/Teams standup updates.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "kanbanTaskBoard",
+      "title": "Sprint 14 Kanban Board",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sprintName": "Release v1.0 Sprint 14",
+        "capacityHours": 40,
+        "tasksList": "OAuth callback hardening | Maya | Done | 6 | 2026-05-02\nWindows MSI signing | Liam | In Progress | 10 | 2026-05-06\nStripe webhook E2E test | Priya | Blocked | 8 | 2026-05-07\nOnboarding copy polish | Sam | Todo | 5 | 2026-05-09"
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "raidRiskMatrix",
+      "title": "Sprint Delivery RAID Log",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "projectName": "Release v1.0",
+        "raidEntries": "Issue | Stripe sandbox webhook blocked on DNS cutover | 5 | 4 | Priya | Verify Cloudflare worker route today\nRisk | Windows EV certificate delay | 4 | 3 | Liam | Prepare unsigned beta notice fallback"
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "messagingHub",
+      "title": "Standup Channel Dispatch",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "platform": "Slack Webhook",
+        "recipientOrChannel": "#release-ops",
+        "messageTemplate": "{{INPUT}}",
+        "dryRun": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n2",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

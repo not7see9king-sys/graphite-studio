@@ -1,0 +1,91 @@
+{
+  "id": "50-pm-weekly-exec-raid-rollup",
+  "name": "PM: Weekly Executive RAID & Budget Rollup",
+  "category": "Project Management & Ops",
+  "difficulty": "Intermediate",
+  "tagline": "Merge sprint progress, budget burn ledger, and RAID severity ratings into a crisp Friday executive email.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "kanbanTaskBoard",
+      "title": "Active Sprint Feed",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sprintName": "Q2 Platform Rollout",
+        "capacityHours": 50,
+        "tasksList": "Data migration dry run | Alex | Done | 12 | 2026-05-03\nSecurity penetration test | Dana | In Progress | 16 | 2026-05-10"
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "spreadsheetGrid",
+      "title": "Budget Burn Ledger",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "fields": {
+        "sheetName": "Q2 Spend",
+        "csvData": "Workstream,PlannedUSD,ActualUSD\nEngineering,42000,39500\nSecurityAudit,15000,15000\nCloudInfra,8000,7200"
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "raidRiskMatrix",
+      "title": "Executive Risk Rollup",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "projectName": "Q2 Platform Rollout",
+        "raidEntries": "Risk | Third-party pen-test findings delay go-live | 4 | 3 | Dana | Reserve 3-day remediation buffer"
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "emailClient",
+      "title": "Friday Executive Status Email",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "sender": "vp-ops@company.example",
+        "subject": "Weekly Status & RAID Rollup - Q2 Platform Rollout",
+        "tone": "Concise Executive",
+        "replyObjective": "Summarise sprint completion, budget variance, and top RAID mitigation."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-canon",
+      "target": "n3",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "id": "61-re-closing-disclosure-check",
+  "name": "Real Estate: Closing Disclosure Cross-Check",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Intermediate",
+  "tagline": "Cross-check closing statements against escrow spreadsheets before releasing funds, protected by an SOP sign-off gate.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Closing Statement Excerpt",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Closing Disclosure - 44 Harbour Rd",
+        "workType": "Legal / Contract",
+        "draftText": "Purchase price $540,000. Escrow deposit $54,000 received 10 April 2026. Transfer duty $21,400."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "spreadsheetGrid",
+      "title": "Escrow Trust Ledger",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "fields": {
+        "sheetName": "Escrow Receipts",
+        "csvData": "Item,Amount\nPurchasePrice,540000\nEscrowDeposit,54000\nTransferDuty,21400"
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "legalCrossRef",
+      "title": "Closing Cross-Check Auditor",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "domain": "Payroll & Financial Reconciliation",
+        "checklist": "Verify purchase price, deposit, and duty figures match escrow ledger."
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "sopApprovalGate",
+      "title": "Conveyancer Release Gate",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "reviewerName": "Conveyancing Attorney",
+        "checklist": "[x] Escrow deposit cleared\n[x] Title deed encumbrance search clean"
+      }
+    },
+    {
+      "id": "n5",
+      "nodeType": "officeDoc",
+      "title": "Closing Clearance Certificate (.docx)",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Closing Clearance - 44 Harbour Rd",
+        "docType": "Legal Brief",
+        "bodyText": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-canon",
+      "target": "n3",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-audit",
+      "target": "n4",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e4",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e5",
+      "source": "n4",
+      "sourceHandle": "out-prose",
+      "target": "n5",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

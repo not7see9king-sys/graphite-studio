@@ -1,0 +1,119 @@
+{
+  "id": "42-legal-privileged-pii-discovery",
+  "name": "Legal: Privileged Discovery Triage (Zero-AI PII Shield)",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Pro",
+  "tagline": "Redact client names, SSNs, national IDs, emails, and account numbers 100% offline BEFORE any downstream review or AI pass.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Raw Privileged Client Intake",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Privileged Discovery Note",
+        "workType": "Legal / Contract",
+        "draftText": "Client Marcus Thorne (SSN 123-45-6789, email marcus.thorne@example.com, phone 555-234-9811) wired $48,000 from account 4532-1190-8834-2201 on 16 March 2026 after Apex Logistics breached clause 4."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "piiRedactionVault",
+      "title": "Zero-AI PII Redaction Vault",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "customNames": "Marcus Thorne, Apex Logistics",
+        "manualText": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "legalCrossRef",
+      "title": "Safe Cross-Ref Auditor",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "domain": "Legal Discovery & Depositions",
+        "checklist": "Verify dates, payment amounts, and clause citations on redacted text."
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "sopApprovalGate",
+      "title": "Privilege Clearance Gate",
+      "position": {
+        "x": 960,
+        "y": 460
+      },
+      "fields": {
+        "reviewerName": "Lead Counsel",
+        "checklist": "[x] PII redaction confirmed\n[x] Cross-ref audit attached"
+      }
+    },
+    {
+      "id": "n5",
+      "nodeType": "manuscriptStudio",
+      "title": "Safe Redacted Analysis Desk",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "title": "Redacted Discovery Audit",
+        "author": "Litigation Desk",
+        "manualDraft": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n2",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e3",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e4",
+      "source": "n3",
+      "sourceHandle": "out-audit",
+      "target": "n4",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e5",
+      "source": "n4",
+      "sourceHandle": "out-prose",
+      "target": "n5",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

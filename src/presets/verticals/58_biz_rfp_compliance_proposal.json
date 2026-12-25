@@ -1,0 +1,133 @@
+{
+  "id": "58-biz-rfp-compliance-proposal",
+  "name": "Consulting: RFP Compliance Matrix & Proposal Builder",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Pro",
+  "tagline": "Search past winning proposals via Local Vector Vault, audit RFP legal traps, and gate submission via SOP checklist.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "researchFileLock",
+      "title": "Past Proposal Knowledge Base",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sourceLabel": "Approved Case Studies",
+        "lockedFacts": "ISO 27001 certified delivery; 99.95% uptime SLA across 4 municipal cloud migrations.\nStandard payment milestone: 30% kickoff, 40% UAT, 30% go-live."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "vectorVaultSearch",
+      "title": "RFP Evidence Retriever",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "query": "ISO 27001 SLA municipal cloud payment milestone",
+        "topK": 4,
+        "inlineCorpus": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "contractPlaybookRedliner",
+      "title": "RFP Terms Risk Check",
+      "position": {
+        "x": 480,
+        "y": 460
+      },
+      "fields": {
+        "contractType": "Master Services Agreement (MSA)",
+        "playbookRules": "Liability Cap: Required\nIP Ownership: Retain pre-existing tools",
+        "manualContract": "Vendor must deliver cloud migration under governing law and confidentiality terms with Net 30 payment terms and limitation of liability capped at 12 months fees."
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "aiSynthesizer",
+      "title": "RFP Proposal Drafter",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "offlineManualDraft": "Our ISO 27001 team delivers 99.95% SLA municipal cloud migrations on a 30/40/30 milestone schedule.",
+        "targetWords": 500
+      }
+    },
+    {
+      "id": "n5",
+      "nodeType": "sopApprovalGate",
+      "title": "Bid Submission Gate",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "reviewerName": "Bid Director",
+        "checklist": "[x] Mandatory technical criteria answered\n[x] Commercial terms reviewed\n[x] Pricing sheet signed"
+      }
+    },
+    {
+      "id": "n6",
+      "nodeType": "officeDoc",
+      "title": "Final RFP Proposal (.docx)",
+      "position": {
+        "x": 1920,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "RFP Response & Compliance Matrix",
+        "docType": "Executive Report",
+        "bodyText": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n2",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-canon",
+      "target": "n4",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n4",
+      "sourceHandle": "out-prose",
+      "target": "n5",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e4",
+      "source": "n3",
+      "sourceHandle": "out-audit",
+      "target": "n5",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e5",
+      "source": "n5",
+      "sourceHandle": "out-prose",
+      "target": "n6",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

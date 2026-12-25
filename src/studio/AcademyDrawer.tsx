@@ -107,7 +107,7 @@ export function AcademyDrawer() {
               Writing Craft Academy
             </h2>
             <p className="text-[11px] text-slate-500">
-              Anti-slop craft lessons, 35-Node Guide &amp; Real Results
+              Anti-slop craft lessons, {DUMMIES_NODE_GUIDE.length}-Node Guide &amp; Real Results
             </p>
           </div>
         </div>
@@ -141,7 +141,7 @@ export function AcademyDrawer() {
           }`}
         >
           <BookOpen className="h-3.5 w-3.5" />
-          35 Nodes
+          {DUMMIES_NODE_GUIDE.length} Nodes
         </button>
         <button
           type="button"

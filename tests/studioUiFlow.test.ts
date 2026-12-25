@@ -40,7 +40,7 @@ describe('Graphite Studio End-to-End UI & Store Flow', () => {
     expect(showcase.id).toBe('01-anti-slop-showcase');
     store.loadPreset(showcase);
     expect(useStudioStore.getState().nodes.length).toBe(showcase.nodes.length + 1);
-    expect(ALL_PRESETS.length).toBe(33);
+    expect(ALL_PRESETS.length).toBe(67);
 
     // Ensure React Flow v12 dimensions changes preserve `measured` through Zustand + Immer
     const current = useStudioStore.getState().nodes as unknown as Node[];
@@ -93,8 +93,8 @@ describe('Graphite Studio End-to-End UI & Store Flow', () => {
   it('renders App top bar, drawers, and all dark-mode modals with zero runtime exceptions', () => {
     const appHtml = renderToStaticMarkup(createElement(App));
     for (const label of [
-      'Presets (33)',
-      'Nodes (35)',
+      'Presets (67)',
+      'Nodes (48)',
       '+ Chat',
       'Apprentice',
       'Graph',
@@ -106,8 +106,8 @@ describe('Graphite Studio End-to-End UI & Store Flow', () => {
       expect(appHtml).toContain(label);
     }
 
-    expect(renderToStaticMarkup(createElement(NodePaletteDrawer))).toContain('Node Palette (35)');
-    expect(renderToStaticMarkup(createElement(PresetGalleryModal))).toContain('Preset Pipeline Gallery (33)');
+    expect(renderToStaticMarkup(createElement(NodePaletteDrawer))).toContain('Node Palette (48/48)');
+    expect(renderToStaticMarkup(createElement(PresetGalleryModal))).toContain('Preset Pipeline Gallery (67)');
     expect(renderToStaticMarkup(createElement(CustomGraphWizardModal))).toContain('Custom Graph Starter Wizard');
     expect(renderToStaticMarkup(createElement(EngineSettingsModal))).toContain('Offline Zero-AI');
     expect(renderToStaticMarkup(createElement(CodexDrawer))).toContain('Live Story Codex');

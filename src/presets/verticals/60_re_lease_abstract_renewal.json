@@ -1,0 +1,71 @@
+{
+  "id": "60-re-lease-abstract-renewal",
+  "name": "Real Estate: Portfolio Lease Abstract & Renewal Alert",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Beginner",
+  "tagline": "Extract rent steps, option notice deadlines, and clause risks from commercial leases and draft tenant renewal notices.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Tenant Lease File",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Unit 12 Retail Lease",
+        "workType": "Legal / Contract",
+        "draftText": "2026-07-01 EXH-01 Lease Year 2 escalation to $6,200/mo.\n2026-09-15 EXH-02 Tenant renewal option exercise window closes.\nGoverning law applies; confidentiality and payment terms Net 15 included."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "factChronologyBuilder",
+      "title": "Lease Dates & Rent Schedule",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "matterName": "Unit 12 Lease Schedule",
+        "currency": "$",
+        "rawRecords": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "emailClient",
+      "title": "Tenant Renewal Notice Draft",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "sender": "tenant@unit12retail.example",
+        "subject": "Upcoming Lease Option Window - Unit 12",
+        "tone": "Concise Executive",
+        "replyObjective": "Confirm upcoming escalation date and option notice deadline."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n2",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

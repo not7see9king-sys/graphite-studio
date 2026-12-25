@@ -1,0 +1,90 @@
+{
+  "id": "62-hr-blind-resume-rubric",
+  "name": "HR & Recruiting: Blind PII-Redacted Resume Rubric",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Beginner",
+  "tagline": "Strip candidate names, emails, phones, and national IDs 100% offline before comparing candidates objectively.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Candidate CV Submission",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Senior Rust Engineer Application",
+        "workType": "Notes",
+        "draftText": "Applicant: Jordan Mokoena | Email: jordan.m@example.com | Phone: 555-890-1122 | ID: 9204115482081\nExperience: 7 years Rust, Tauri v2, PostgreSQL, and zero-downtime Linux deployments."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "piiRedactionVault",
+      "title": "Blind Hiring PII Shield",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "customNames": "Jordan Mokoena",
+        "manualText": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "sopApprovalGate",
+      "title": "Fair-Hiring Compliance Gate",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "reviewerName": "Hiring Lead",
+        "checklist": "[x] Personal identifiers stripped before panel review\n[x] Role rubric criteria attached"
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "manuscriptStudio",
+      "title": "Blind Panel Packet",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "title": "Anonymised Candidate Summary",
+        "author": "People Ops",
+        "manualDraft": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n2",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

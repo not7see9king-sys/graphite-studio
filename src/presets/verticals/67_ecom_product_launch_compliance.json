@@ -1,0 +1,110 @@
+{
+  "id": "67-ecom-product-launch-compliance",
+  "name": "E-Commerce: Product Launch & Ad Compliance Pipeline",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Intermediate",
+  "tagline": "Draft brand-calibrated launch copy, gate mandatory ad-claim compliance checks, and preview multi-channel dispatch.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "voiceDna",
+      "title": "Brand Voice DNA",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sampleProse": "Built from solid anodised aluminium. No plastic clips, no subscription traps, and a five-year hardware guarantee."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "researchFileLock",
+      "title": "Verified Product Specs",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "fields": {
+        "sourceLabel": "Desk Lamp Mk II Spec Sheet",
+        "lockedFacts": "Weight: 1.4 kg anodised aluminium. CRI 97+ LED. 5-year warranty. Ships flat-packed in recycled kraft."
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "aiSynthesizer",
+      "title": "Launch Copy Drafter",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "offlineManualDraft": "Meet the Desk Lamp Mk II: 1.4 kg of machined anodised aluminium with CRI 97+ true-colour lighting, backed by a five-year hardware guarantee.",
+        "targetWords": 300
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "sopApprovalGate",
+      "title": "Ad Claims Compliance Gate",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "reviewerName": "Brand Compliance",
+        "checklist": "[x] All hardware specs match engineering sheet\n[x] Warranty language approved\n[x] Zero unverified superlatives"
+      }
+    },
+    {
+      "id": "n5",
+      "nodeType": "messagingHub",
+      "title": "Launch Channel Preview",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "platform": "Discord Webhook",
+        "recipientOrChannel": "#product-launches",
+        "messageTemplate": "{{INPUT}}",
+        "dryRun": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-voice",
+      "target": "n3",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-canon",
+      "target": "n3",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e4",
+      "source": "n4",
+      "sourceHandle": "out-prose",
+      "target": "n5",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

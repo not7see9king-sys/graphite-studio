@@ -1,4 +1,4 @@
-import type { NodeCategory, NodeTypeId, PortDef } from '@/engine/types';
+import type { NodeCategory, NodeTypeId, PortDef, WorkspacePackId } from '@/engine/types';
 
 export interface NodeFieldSchema {
   key: string;
@@ -13,6 +13,7 @@ export interface NodeDefinition {
   type: NodeTypeId;
   label: string;
   category: NodeCategory;
+  pack?: WorkspacePackId;
   accent: string;
   craftTip: string; // Shown in Apprentice Mode
   inputs: PortDef[];
@@ -565,6 +566,7 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
     craftTip: 'Read incoming email threads (via Google Connector or pasted .eml/thread) and draft sharp, policy-checked replies without sending accidentally.',
     inputs: [
       { id: 'in-canon', label: 'Thread / Context', type: 'CANON', multiple: true },
+      { id: 'in-prose', label: 'Attached Draft / Brief', type: 'PROSE', multiple: true },
       { id: 'in-voice', label: 'Reply Voice', type: 'VOICE', multiple: true },
     ],
     outputs: [
@@ -688,6 +690,7 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
     type: 'legalCrossRef',
     label: 'Legal / Financial Cross-Reference Auditor',
     category: 'execution',
+    pack: 'legal',
     accent: 'orange',
     craftTip: 'Cross-references multiple wired documents, contracts, depositions, or ledgers to detect conflicting dates, mismatched amounts, and policy contradictions (works Zero-AI + AI).',
     inputs: [
@@ -759,6 +762,7 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
     type: 'workTracker',
     label: 'Work & Billable Time Tracker',
     category: 'office',
+    pack: 'pm',
     accent: 'emerald',
     craftTip: 'Built for attorneys, consultants, editors, and freelancers. Tracks billable minutes (6-min increments), hourly rate, per-page rate, and pages reviewed/drafted. Push logs straight to Calendar or wire into Invoice Generator.',
     inputs: [
@@ -804,6 +808,7 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
     type: 'invoiceNode',
     label: 'Invoice & Billing Statement',
     category: 'office',
+    pack: 'pm',
     accent: 'emerald',
     craftTip: 'Wire a Work Tracker or Spreadsheet Ledger into this node to generate a clean, itemized billable invoice with subtotal, tax, and due date. Export as Word (.docx), printable HTML/PDF, or pipe to Email/Messaging.',
     inputs: [
@@ -885,6 +890,317 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
       messageTemplate: '{{INPUT}}',
       dryRun: true,
     },
+  },
+
+  // =========================================================================
+  // PRO CREATOR PACK (4 Nodes)
+  // =========================================================================
+  batchChapterRunner: {
+    type: 'batchChapterRunner',
+    label: 'Batch Manuscript Runner',
+    category: 'execution',
+    pack: 'pro',
+    accent: 'indigo',
+    craftTip: 'Audit 10-60 chapters in one click. Runs Zero-AI Slop Gate and Craft Diagnostics across every # Chapter section and outputs a ranked telemetry table + CSV.',
+    inputs: [
+      { id: 'in-prose', label: 'Full Manuscript / Chapters', type: 'PROSE', multiple: true },
+      { id: 'in-negative', label: 'Extra Blacklist', type: 'NEGATIVE', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-audit', label: 'Batch Telemetry Report', type: 'AUDIT' },
+      { id: 'out-payload', label: 'CSV Metrics', type: 'PAYLOAD' },
+    ],
+    fields: [
+      { key: 'maxAllowedScore', label: 'Max Slop Threshold (0-100)', kind: 'number', placeholder: '22' },
+      { key: 'manualManuscript', label: 'Manual Multi-Chapter Input (if unwired)', kind: 'textarea', placeholder: '# Chapter 1\n...\n\n# Chapter 2\n...' },
+    ],
+    defaultFields: { maxAllowedScore: 22, manualManuscript: '' },
+  },
+
+  vectorVaultSearch: {
+    type: 'vectorVaultSearch',
+    label: 'Local Vector Vault Search',
+    category: 'context',
+    pack: 'pro',
+    accent: 'emerald',
+    craftTip: 'Semantic retrieval over long books, series bibles, and research archives. Works 100% offline via deterministic TF-IDF and upgrades with local Ollama nomic-embed-text when running.',
+    inputs: [
+      { id: 'in-canon', label: 'Lore / Research Corpus', type: 'CANON', multiple: true },
+      { id: 'in-prose', label: 'Chapters / Drafts', type: 'PROSE', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-canon', label: 'Retrieved Passages', type: 'CANON' },
+      { id: 'out-payload', label: 'JSON Hits', type: 'PAYLOAD' },
+    ],
+    fields: [
+      { key: 'query', label: 'Semantic Search Query', kind: 'text', placeholder: 'e.g. Who holds the harbour lock key?' },
+      { key: 'topK', label: 'Top Matches to Return', kind: 'number', placeholder: '5' },
+      { key: 'inlineCorpus', label: 'Extra Indexed Notes (optional)', kind: 'textarea', placeholder: 'Paste background notes or wire Canon/Draft nodes...' },
+    ],
+    defaultFields: { query: '', topK: 5, inlineCorpus: '' },
+  },
+
+  modelArenaComparator: {
+    type: 'modelArenaComparator',
+    label: 'Model A/B Benchmark Arena',
+    category: 'execution',
+    pack: 'pro',
+    accent: 'purple',
+    craftTip: 'Compare 2-4 drafts or models head-to-head on the exact same brief. Deterministically ranks every candidate by Zero-AI Slop Gate score, Flesch-Kincaid grade, and em-dash discipline.',
+    inputs: [
+      { id: 'in-prose', label: 'Candidate Drafts', type: 'PROSE', multiple: true },
+      { id: 'in-canon', label: 'Prompt / Rubric', type: 'CANON', multiple: true },
+      { id: 'in-voice', label: 'Voice DNA Anchor', type: 'VOICE', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-audit', label: 'Ranked Scorecard', type: 'AUDIT' },
+      { id: 'out-prose', label: 'Winning Draft', type: 'PROSE' },
+    ],
+    fields: [
+      { key: 'threshold', label: 'Slop Gate Threshold', kind: 'number', placeholder: '20' },
+      { key: 'candidateALabel', label: 'Candidate A Label', kind: 'text', placeholder: 'Model A (e.g. Frontier)' },
+      { key: 'candidateADraft', label: 'Candidate A Text (if unwired)', kind: 'textarea', placeholder: 'Paste draft A...' },
+      { key: 'candidateBLabel', label: 'Candidate B Label', kind: 'text', placeholder: 'Model B (e.g. Local GPU)' },
+      { key: 'candidateBDraft', label: 'Candidate B Text (if unwired)', kind: 'textarea', placeholder: 'Paste draft B...' },
+    ],
+    defaultFields: { threshold: 20, candidateALabel: 'Candidate A', candidateADraft: '', candidateBLabel: 'Candidate B', candidateBDraft: '' },
+  },
+
+  epubTypesetter: {
+    type: 'epubTypesetter',
+    label: 'EPUB & Print Typesetter',
+    category: 'output',
+    pack: 'pro',
+    accent: 'emerald',
+    craftTip: '100% Zero-AI book compiler. Splits chapters on # headings, calculates print page count (~275w/page), builds EPUB 3 Table of Contents, and exports KDP-ready .epub files.',
+    inputs: [
+      { id: 'in-prose', label: 'Final Manuscript', type: 'PROSE', multiple: true },
+      { id: 'in-canon', label: 'Front / Back Matter', type: 'CANON', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-prose', label: 'Typeset Summary & TOC', type: 'PROSE' },
+      { id: 'out-payload', label: 'EPUB Metadata Payload', type: 'PAYLOAD' },
+    ],
+    fields: [
+      { key: 'bookTitle', label: 'Book Title', kind: 'text', placeholder: 'e.g. The Salt Ledger' },
+      { key: 'subtitle', label: 'Subtitle', kind: 'text', placeholder: 'Optional subtitle' },
+      { key: 'author', label: 'Author Name', kind: 'text', placeholder: 'Author' },
+      { key: 'language', label: 'Language Code', kind: 'text', placeholder: 'en' },
+      { key: 'isbn', label: 'ISBN / Identifier (optional)', kind: 'text', placeholder: '978-...' },
+      { key: 'manualManuscript', label: 'Manual Manuscript (if unwired)', kind: 'textarea', placeholder: '# Chapter 1\n...' },
+    ],
+    defaultFields: { bookTitle: 'Untitled Book', subtitle: '', author: 'Author', language: 'en', isbn: '', manualManuscript: '' },
+  },
+
+  // =========================================================================
+  // LEGAL PRACTICE PACK (5 New Nodes -> 6 Total with legalCrossRef)
+  // =========================================================================
+  piiRedactionVault: {
+    type: 'piiRedactionVault',
+    label: 'Zero-AI PII & Privilege Redactor',
+    category: 'execution',
+    pack: 'legal',
+    accent: 'rose',
+    craftTip: '100% offline privacy shield. Strips SSNs, national IDs, emails, phones, bank/card numbers, and custom client names into reversible [CLIENT_01] tokens BEFORE any text touches a cloud LLM.',
+    inputs: [
+      { id: 'in-prose', label: 'Sensitive Text', type: 'PROSE', multiple: true },
+      { id: 'in-canon', label: 'Client Files / Exhibits', type: 'CANON', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-prose', label: 'Redacted Safe Text', type: 'PROSE' },
+      { id: 'out-payload', label: 'Offline Vault Map (JSON)', type: 'PAYLOAD' },
+    ],
+    fields: [
+      { key: 'customNames', label: 'Privileged Names / Entities (comma or newline)', kind: 'textarea', placeholder: 'Jane Doe, Acme Holdings Pty Ltd, Judge Smith' },
+      { key: 'manualText', label: 'Sensitive Text (if unwired)', kind: 'textarea', placeholder: 'Paste raw client memo or discovery excerpt...' },
+    ],
+    defaultFields: { customNames: '', manualText: '' },
+  },
+
+  contractPlaybookRedliner: {
+    type: 'contractPlaybookRedliner',
+    label: 'Contract Playbook & Redline Auditor',
+    category: 'execution',
+    pack: 'legal',
+    accent: 'amber',
+    craftTip: 'Audits NDAs, MSAs, vendor agreements, and commercial leases against 7 core commercial controls plus your firm playbook. Flags hostile traps (auto-renewal, unlimited liability, sole discretion) with fallback redlines.',
+    inputs: [
+      { id: 'in-prose', label: 'Incoming Contract', type: 'PROSE', multiple: true },
+      { id: 'in-canon', label: 'Firm Playbook Rules', type: 'CANON', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-audit', label: 'Redline Risk Report', type: 'AUDIT' },
+      { id: 'out-prose', label: 'Suggested Redlines', type: 'PROSE' },
+    ],
+    fields: [
+      { key: 'contractType', label: 'Agreement Type', kind: 'select', options: ['Mutual NDA', 'Master Services Agreement (MSA)', 'Commercial Lease', 'SaaS Vendor Contract', 'Employment Agreement'] },
+      { key: 'playbookRules', label: 'Custom Firm Playbook Rules (one per line)', kind: 'textarea', placeholder: 'POPIA / GDPR: Must include 72h breach notice\nJurisdiction: Home courts only' },
+      { key: 'manualContract', label: 'Contract Text (if unwired)', kind: 'textarea', placeholder: 'Paste counterparty agreement...' },
+    ],
+    defaultFields: { contractType: 'Master Services Agreement (MSA)', playbookRules: '', manualContract: '' },
+    supportsModelOverride: true,
+  },
+
+  factChronologyBuilder: {
+    type: 'factChronologyBuilder',
+    label: 'Litigation & Medical Chronology',
+    category: 'execution',
+    pack: 'legal',
+    accent: 'sky',
+    craftTip: 'Extracts dates, Bates page citations, actors, and medical/damages amounts from unstructured records into a chronologically sorted timeline ledger + CSV.',
+    inputs: [
+      { id: 'in-canon', label: 'Case Files / Medical Records', type: 'CANON', multiple: true },
+      { id: 'in-prose', label: 'Notes / Transcripts', type: 'PROSE', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-prose', label: 'Chronology Table', type: 'PROSE' },
+      { id: 'out-payload', label: 'Damages CSV', type: 'PAYLOAD' },
+    ],
+    fields: [
+      { key: 'matterName', label: 'Matter / Case Name', kind: 'text', placeholder: 'e.g. Vance v. Harbour Logistics' },
+      { key: 'currency', label: 'Currency Symbol', kind: 'select', options: ['$', 'R', '£', '€'] },
+      { key: 'rawRecords', label: 'Unstructured Dated Records (if unwired)', kind: 'textarea', placeholder: '2026-01-14 EXH-001 Initial ER admission $4,250.00\n2026-01-03 EXH-004 Safety defect email sent...' },
+    ],
+    defaultFields: { matterName: 'Case Chronology', currency: '$', rawRecords: '' },
+  },
+
+  citationStatuteVerifier: {
+    type: 'citationStatuteVerifier',
+    label: 'Citation & Exhibit Pinpoint Gate',
+    category: 'execution',
+    pack: 'legal',
+    accent: 'rose',
+    craftTip: 'Fail-closed Zero-AI gate that verifies every Exhibit reference, Bates number, and dollar figure in your brief against wired Canon / Research File Lock exhibits so hallucinated citations never ship.',
+    inputs: [
+      { id: 'in-prose', label: 'Draft Brief / Memo', type: 'PROSE', multiple: true },
+      { id: 'in-canon', label: 'Locked Exhibits & Sources', type: 'CANON', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-audit', label: 'Verification Report', type: 'AUDIT' },
+      { id: 'out-prose', label: 'Verified Pass-Through', type: 'PROSE' },
+    ],
+    fields: [
+      { key: 'manualDraft', label: 'Draft Text (if unwired)', kind: 'textarea', placeholder: 'Paste legal brief or investigative article...' },
+      { key: 'manualSources', label: 'Locked Source Excerpts (if unwired)', kind: 'textarea', placeholder: 'Paste verified exhibit list / source figures...' },
+    ],
+    defaultFields: { manualDraft: '', manualSources: '' },
+  },
+
+  intakeDocumentAssembler: {
+    type: 'intakeDocumentAssembler',
+    label: 'Client Intake & Pleading Assembler',
+    category: 'office',
+    pack: 'legal',
+    accent: 'amber',
+    craftTip: 'Turns structured client intake notes (Client, Opposing Party, Date, Amount, Facts) into clean Engagement Letters, Formal Demand Letters, or Pleading Captions ready for .docx export.',
+    inputs: [
+      { id: 'in-canon', label: 'Intake Notes / Chronology', type: 'CANON', multiple: true },
+      { id: 'in-prose', label: 'Supporting Facts', type: 'PROSE', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-prose', label: 'Assembled Legal Document', type: 'PROSE' },
+      { id: 'out-payload', label: 'Matter Payload', type: 'PAYLOAD' },
+    ],
+    fields: [
+      { key: 'templateKind', label: 'Document Template', kind: 'select', options: ['Formal Letter of Demand', 'Letter of Engagement', 'Civil Pleading / Complaint', 'Settlement Proposal'] },
+      { key: 'jurisdiction', label: 'Court / Jurisdiction', kind: 'text', placeholder: 'e.g. High Court / Commercial Division' },
+      { key: 'intakeFields', label: 'Intake Key-Value Notes', kind: 'textarea', placeholder: 'Client: ...\nOpposing Party: ...\nAmount: ...\nDate: ...\nFacts: ...' },
+    ],
+    defaultFields: { templateKind: 'Formal Letter of Demand', jurisdiction: 'Commercial Division', intakeFields: '' },
+    supportsModelOverride: true,
+  },
+
+  // =========================================================================
+  // PROJECT MANAGEMENT & OPERATIONS PACK (4 New Nodes -> 6 Total with Work/Invoice)
+  // =========================================================================
+  kanbanTaskBoard: {
+    type: 'kanbanTaskBoard',
+    label: 'Project Kanban & Sprint Board',
+    category: 'office',
+    pack: 'pm',
+    accent: 'sky',
+    craftTip: 'Track tasks (Task | Owner | Status | Hours | DueDate), measure sprint capacity, surface Blocked items, and push open deadlines straight into Studio Calendar.',
+    inputs: [
+      { id: 'in-canon', label: 'Scope / Action Items', type: 'CANON', multiple: true },
+      { id: 'in-prose', label: 'Extracted Tasks', type: 'PROSE', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-prose', label: 'Sprint Board Summary', type: 'PROSE' },
+      { id: 'out-payload', label: 'Calendar Events JSON', type: 'PAYLOAD' },
+    ],
+    fields: [
+      { key: 'sprintName', label: 'Sprint / Project Name', kind: 'text', placeholder: 'e.g. Q2 Release Sprint 4' },
+      { key: 'capacityHours', label: 'Team Capacity (Hours)', kind: 'number', placeholder: '40' },
+      { key: 'tasksList', label: 'Tasks (Task | Owner | Status | Hours | YYYY-MM-DD)', kind: 'textarea', placeholder: 'API security audit | Alex | In Progress | 8 | 2026-05-05\nClient UAT sign-off | Sam | Blocked | 4 | 2026-05-08' },
+    ],
+    defaultFields: { sprintName: 'Current Sprint', capacityHours: 40, tasksList: '' },
+  },
+
+  raidRiskMatrix: {
+    type: 'raidRiskMatrix',
+    label: 'RAID Log & Risk Matrix',
+    category: 'execution',
+    pack: 'pm',
+    accent: 'amber',
+    craftTip: 'Tracks Risks, Assumptions, Issues, and Dependencies with deterministic Impact x Likelihood scoring (1-25) and automatic Critical (>= 15) escalation alerts.',
+    inputs: [
+      { id: 'in-canon', label: 'Project Context', type: 'CANON', multiple: true },
+      { id: 'in-prose', label: 'Status / Audit Feed', type: 'PROSE', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-audit', label: 'Ranked RAID Matrix', type: 'AUDIT' },
+      { id: 'out-prose', label: 'Executive Risk Summary', type: 'PROSE' },
+    ],
+    fields: [
+      { key: 'projectName', label: 'Programme / Project Name', kind: 'text', placeholder: 'e.g. Core Platform Migration' },
+      { key: 'raidEntries', label: 'Entries (Type | Title | Impact 1-5 | Likelihood 1-5 | Owner | Mitigation)', kind: 'textarea', placeholder: 'Risk | Vendor API rate limit | 5 | 4 | DevOps | Add local cache & backoff\nDependency | Legal MSA sign-off | 4 | 3 | Counsel | Escalate by Tuesday' },
+    ],
+    defaultFields: { projectName: 'Project Delivery', raidEntries: '' },
+  },
+
+  meetingMinutesExtractor: {
+    type: 'meetingMinutesExtractor',
+    label: 'Meeting Minutes -> Action Items',
+    category: 'execution',
+    pack: 'pm',
+    accent: 'emerald',
+    craftTip: 'Converts raw call notes or transcripts into structured Decisions, Action Items, Owners, and Due Dates wired straight into Kanban, Calendar, Email, or Slack/Teams.',
+    inputs: [
+      { id: 'in-prose', label: 'Transcript / Raw Notes', type: 'PROSE', multiple: true },
+      { id: 'in-canon', label: 'Project Context', type: 'CANON', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-prose', label: 'Structured Minutes & Brief', type: 'PROSE' },
+      { id: 'out-canon', label: 'Kanban Task Lines', type: 'CANON' },
+    ],
+    fields: [
+      { key: 'meetingTitle', label: 'Meeting Title', kind: 'text', placeholder: 'e.g. Weekly Client Delivery Sync' },
+      { key: 'rawTranscript', label: 'Transcript / Call Notes (if unwired)', kind: 'textarea', placeholder: 'DECISION: Freeze schema on Friday.\nACTION: @Maya will send revised SOW by 2026-05-12.\nAre security logs archived?' },
+    ],
+    defaultFields: { meetingTitle: 'Project Sync', rawTranscript: '' },
+    supportsModelOverride: true,
+  },
+
+  sopApprovalGate: {
+    type: 'sopApprovalGate',
+    label: 'SOP & Compliance Sign-Off Gate',
+    category: 'execution',
+    pack: 'pm',
+    accent: 'rose',
+    craftTip: '100% deterministic compliance gate. Blocks downstream email, invoice, or webhook dispatch until every mandatory [x] SOP control is checked, stamping a tamper-evident audit digest.',
+    inputs: [
+      { id: 'in-prose', label: 'Deliverable to Gate', type: 'PROSE', multiple: true },
+      { id: 'in-audit', label: 'Audit Reports', type: 'AUDIT', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-audit', label: 'Sign-Off Certificate', type: 'AUDIT' },
+      { id: 'out-prose', label: 'Cleared Deliverable', type: 'PROSE' },
+    ],
+    fields: [
+      { key: 'reviewerName', label: 'Approver / QA Signer', kind: 'text', placeholder: 'e.g. Lead Counsel / QA Manager' },
+      { key: 'checklist', label: 'Mandatory Controls ([x] = Verified, [ ] = Blocking)', kind: 'textarea', placeholder: '[x] Source figures verified against ledger\n[x] PII redaction confirmed\n[ ] Final sign-off completed' },
+    ],
+    defaultFields: { reviewerName: 'Approver', checklist: '[x] Accuracy check passed\n[x] Formatting verified' },
   },
 };
 

@@ -21,9 +21,16 @@ import {
 import { getPlatformAdapter, pickStudioFile } from '@/adapters';
 import type { DirectoryEntryInfo } from '@/adapters/types';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
-import type { NodeCategory, NodeTypeId } from '@/engine/types';
+import type { NodeCategory, NodeTypeId, WorkspacePackId } from '@/engine/types';
 import { NODE_LIST } from '@/nodes/registry';
 import { useStudioStore } from '@/store/useStudioStore';
+
+const PACK_PILLS: Array<{ id: WorkspacePackId; label: string; activeClass: string }> = [
+  { id: 'core', label: 'Core', activeClass: 'border-sky-400/60 bg-sky-500/20 text-sky-200' },
+  { id: 'pro', label: 'Pro', activeClass: 'border-indigo-400/60 bg-indigo-500/20 text-indigo-200' },
+  { id: 'legal', label: 'Legal', activeClass: 'border-amber-400/60 bg-amber-500/20 text-amber-200' },
+  { id: 'pm', label: 'PM & Ops', activeClass: 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200' },
+];
 
 const CATEGORY_META: Array<{ id: NodeCategory; label: string; dot: string; description: string }> = [
   { id: 'context', label: 'Context & Canon', dot: 'bg-emerald-400', description: 'Worlds, characters, lore, memory, drafts' },
@@ -46,6 +53,8 @@ export function NodePaletteDrawer() {
   const folderReport = useStudioStore((s) => s.folderReport);
   const folderScanning = useStudioStore((s) => s.folderScanning);
   const nodes = useStudioStore((s) => s.nodes);
+  const enabledPacks = useStudioStore((s) => s.enabledPacks);
+  const toggleWorkspacePack = useStudioStore((s) => s.toggleWorkspacePack);
   const addNode = useStudioStore((s) => s.addNode);
   const updateNodeData = useStudioStore((s) => s.updateNodeData);
   const updateNodeField = useStudioStore((s) => s.updateNodeField);
@@ -69,11 +78,16 @@ export function NodePaletteDrawer() {
   const [binderFilter, setBinderFilter] = useState('');
   const [newChapterName, setNewChapterName] = useState('');
 
+  const visibleNodes = useMemo(
+    () => NODE_LIST.filter((n) => enabledPacks.includes(n.pack ?? 'core')),
+    [enabledPacks]
+  );
+
   const filteredByCategory = useMemo(() => {
     const q = query.trim().toLowerCase();
     return CATEGORY_META.map((cat) => ({
       ...cat,
-      items: NODE_LIST.filter(
+      items: visibleNodes.filter(
         (n) =>
           n.category === cat.id &&
           (!q ||
@@ -82,7 +96,7 @@ export function NodePaletteDrawer() {
             n.type.toLowerCase().includes(q))
       ),
     }));
-  }, [query]);
+  }, [query, visibleNodes]);
 
   const loadDirectory = useCallback(
     async (relDir: string) => {
@@ -410,7 +424,7 @@ export function NodePaletteDrawer() {
       <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-3">
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-            {tab === 'nodes' ? `Node Palette (${NODE_LIST.length})` : 'File Explorer Binder'}
+            {tab === 'nodes' ? `Node Palette (${visibleNodes.length}/${NODE_LIST.length})` : 'File Explorer Binder'}
           </h2>
           <p className="text-[11px] text-slate-500">
             {tab === 'nodes' ? 'Click or drag onto canvas' : 'Lazy folder tree + system file manager'}
@@ -435,7 +449,7 @@ export function NodePaletteDrawer() {
             tab === 'nodes' ? 'bg-sky-500/20 text-sky-200' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          Nodes ({NODE_LIST.length})
+          Nodes ({visibleNodes.length})
         </button>
         <button
           type="button"
@@ -450,6 +464,38 @@ export function NodePaletteDrawer() {
 
       {tab === 'nodes' ? (
         <>
+          {/* Workspace Pack Switcher (toggle Pro / Legal / PM & Ops packs cleanly without bloat) */}
+          <div className="border-b border-slate-800/80 bg-slate-900/40 px-3 py-2">
+            <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <span>Workspace Packs</span>
+              <span className="text-slate-500">{visibleNodes.length} active</span>
+            </div>
+            <div className="grid grid-cols-4 gap-1">
+              {PACK_PILLS.map((pill) => {
+                const active = enabledPacks.includes(pill.id);
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => toggleWorkspacePack(pill.id)}
+                    title={
+                      pill.id === 'core'
+                        ? 'Core Writing & Canvas Pack (always active)'
+                        : `${active ? 'Hide' : 'Show'} ${pill.label} nodes in palette`
+                    }
+                    className={`rounded-md border px-1 py-1 text-[10px] font-medium transition-colors ${
+                      active
+                        ? pill.activeClass
+                        : 'border-slate-800 bg-slate-950/60 text-slate-500 hover:text-slate-300'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="space-y-2 border-b border-slate-800/80 p-3">
             <button
               type="button"

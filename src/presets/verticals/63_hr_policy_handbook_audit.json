@@ -1,0 +1,90 @@
+{
+  "id": "63-hr-policy-handbook-audit",
+  "name": "HR Compliance: Employee Handbook Policy Audit",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Intermediate",
+  "tagline": "Audit employment policies for missing confidentiality/termination protections and strip corporate jargon via Zero-AI Slop Gate.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Employee Handbook Draft",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "2026 Workplace Policy Handbook",
+        "workType": "Notes",
+        "draftText": "Section 4: Remote work, confidentiality of customer records, termination notice periods, and intellectual property created during paid hours."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "contractPlaybookRedliner",
+      "title": "HR Compliance Playbook",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "contractType": "Employment Agreement",
+        "playbookRules": "Privacy: Include employee data notice\nLeave: Specify statutory leave days",
+        "manualContract": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "slopGate",
+      "title": "Plain-English Policy Gate",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "threshold": 25
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "officeDoc",
+      "title": "Updated Handbook (.docx)",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "2026 Policy Audit Report",
+        "docType": "Executive Report",
+        "bodyText": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n2",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

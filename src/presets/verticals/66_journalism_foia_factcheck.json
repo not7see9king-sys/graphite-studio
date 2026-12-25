@@ -1,0 +1,112 @@
+{
+  "id": "66-journalism-foia-factcheck",
+  "name": "Journalism: FOIA Chronology & Fact-Check Gate",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Pro",
+  "tagline": "Sort FOIA releases chronologically, verify every quoted exhibit and figure fail-closed, and pass the Zero-AI Slop Gate.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "researchFileLock",
+      "title": "FOIA Released Records",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sourceLabel": "FOIA Batch #2026-19",
+        "lockedFacts": "2025-11-04 EXH-101 Utility board approved $1,250,000 meter upgrade.\n2026-01-20 EXH-108 Auditor memo noted 40% of units remained uninstalled."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "factChronologyBuilder",
+      "title": "FOIA Event Timeline",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "matterName": "Utility Meter Investigation",
+        "currency": "$",
+        "rawRecords": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "importedDraft",
+      "title": "Newsroom Draft",
+      "position": {
+        "x": 480,
+        "y": 460
+      },
+      "fields": {
+        "docTitle": "Smart Meter Shortfall Story",
+        "workType": "Article / Essay",
+        "draftText": "Records released in EXH-101 show the board approved $1,250,000 on 4 November 2025. By January 2026, EXH-108 revealed 40% of units sat uninstalled in storage."
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "citationStatuteVerifier",
+      "title": "Newsroom Fact-Check Gate",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "manualDraft": "",
+        "manualSources": ""
+      }
+    },
+    {
+      "id": "n5",
+      "nodeType": "manuscriptStudio",
+      "title": "Cleared Newsroom Copy",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "title": "Cleared Investigative Copy",
+        "author": "Newsroom Desk",
+        "manualDraft": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n2",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e2",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n4",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e4",
+      "source": "n4",
+      "sourceHandle": "out-prose",
+      "target": "n5",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

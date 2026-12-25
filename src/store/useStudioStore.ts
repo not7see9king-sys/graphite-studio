@@ -45,6 +45,7 @@ import type {
   StudioEdge,
   StudioMode,
   StudioNode,
+  WorkspacePackId,
 } from '@/engine/types';
 import {
   loadUserMemories,
@@ -148,9 +149,11 @@ interface StudioState {
   styleState: PersistedStyleState;
   installedPackages: string[];
   accountSession: AccountSession | null;
+  enabledPacks: WorkspacePackId[];
 
   // Actions
   setMode: (mode: StudioMode) => void;
+  toggleWorkspacePack: (pack: WorkspacePackId) => void;
   setViewLayout: (layout: 'graph' | 'stack') => void;
   setActiveModal: (modal: StudioState['activeModal'], targetNodeId?: string | null) => void;
   setActiveDrawer: (drawer: StudioState['activeDrawer']) => void;
@@ -242,6 +245,22 @@ interface StudioState {
 }
 
 const SNAPSHOT_STORAGE_KEY = 'graphite_snapshots_v1';
+const WORKSPACE_PACKS_KEY = 'graphite_workspace_packs_v1';
+const ALL_WORKSPACE_PACKS: WorkspacePackId[] = ['core', 'pro', 'legal', 'pm'];
+
+function loadEnabledWorkspacePacks(): WorkspacePackId[] {
+  if (typeof localStorage === 'undefined') return [...ALL_WORKSPACE_PACKS];
+  try {
+    const raw = localStorage.getItem(WORKSPACE_PACKS_KEY);
+    if (!raw) return [...ALL_WORKSPACE_PACKS];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [...ALL_WORKSPACE_PACKS];
+    const valid = parsed.filter((p): p is WorkspacePackId => ALL_WORKSPACE_PACKS.includes(p));
+    return valid.includes('core') ? valid : ['core', ...valid];
+  } catch {
+    return [...ALL_WORKSPACE_PACKS];
+  }
+}
 
 const CHAT_STARTER_POOL: string[] = [
   'Build a grounded fantasy world with strict physical laws',
@@ -355,8 +374,24 @@ export const useStudioStore = create<StudioState>()(
     styleState: loadStyleState(),
     installedPackages: loadInstalledPackageIds(),
     accountSession: loadAccountSession(),
+    enabledPacks: loadEnabledWorkspacePacks(),
 
     setMode: (mode) => set((s) => { s.mode = mode; }),
+    toggleWorkspacePack: (pack) =>
+      set((s) => {
+        if (pack === 'core') return; // Core writing tools always stay available
+        const exists = s.enabledPacks.includes(pack);
+        s.enabledPacks = exists
+          ? s.enabledPacks.filter((p) => p !== pack)
+          : [...s.enabledPacks, pack];
+        if (typeof localStorage !== 'undefined') {
+          try {
+            localStorage.setItem(WORKSPACE_PACKS_KEY, JSON.stringify(s.enabledPacks));
+          } catch {
+            // ignore storage errors
+          }
+        }
+      }),
     setAvailableUpdate: (info) => set((s) => { s.availableUpdate = info; }),
     openUpdatesModal: (tab = 'updates') =>
       set((s) => {
@@ -697,7 +732,12 @@ export const useStudioStore = create<StudioState>()(
             rawNodes.find((n) => n.data.nodeType === 'hostileAuditor') ??
             rawNodes.find((n) => n.data.nodeType === 'legalCrossRef') ??
             rawNodes.find((n) => n.data.nodeType === 'emailClient') ??
-            rawNodes.find((n) => n.data.nodeType === 'whatIfSplitter');
+            rawNodes.find((n) => n.data.nodeType === 'whatIfSplitter') ??
+            rawNodes.find(
+              (n) =>
+                n.id !== memId &&
+                NODE_REGISTRY[n.data.nodeType].inputs.some((p) => p.id === 'in-canon')
+            );
           if (consumer) {
             rawEdges.push({
               id: `e_${memId}_out-canon_${consumer.id}_in-canon`,

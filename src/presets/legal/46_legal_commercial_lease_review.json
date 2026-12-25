@@ -1,0 +1,92 @@
+{
+  "id": "46-legal-commercial-lease-review",
+  "name": "Legal: Commercial Lease Abstract & Risk Review",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Intermediate",
+  "tagline": "Audit commercial lease clauses for escalation traps and extract critical renewal/option dates into a chronology.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Commercial Lease Agreement",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Suite 400 Commercial Lease",
+        "workType": "Legal / Contract",
+        "draftText": "2026-06-01 EXH-01 Lease Commencement Date; Base Rent $8,500/mo.\n2029-03-01 EXH-02 Option Renewal Notice Deadline (90 days prior).\nClause 9: Lease shall automatically renew for 36 months at landlord sole discretion."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "contractPlaybookRedliner",
+      "title": "Lease Playbook Audit",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "contractType": "Commercial Lease",
+        "playbookRules": "Escalation Cap: Max 5% annual increase\nSublease: Landlord consent not unreasonably withheld",
+        "manualContract": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "factChronologyBuilder",
+      "title": "Key Lease Dates Abstract",
+      "position": {
+        "x": 480,
+        "y": 460
+      },
+      "fields": {
+        "matterName": "Suite 400 Lease Dates",
+        "currency": "$",
+        "rawRecords": ""
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "manuscriptStudio",
+      "title": "Lease Abstract Memo",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "title": "Commercial Lease Review",
+        "author": "Property Counsel",
+        "manualDraft": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n2",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e3",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

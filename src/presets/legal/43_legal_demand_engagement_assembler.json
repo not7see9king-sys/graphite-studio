@@ -1,0 +1,98 @@
+{
+  "id": "43-legal-demand-engagement-assembler",
+  "name": "Legal: Client Intake -> Engagement & Demand Assembly",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Beginner",
+  "tagline": "Convert client intake key-value notes into a verified Letter of Engagement or Demand Letter with pinpoint exhibit checks.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "researchFileLock",
+      "title": "Verified Client Intake & Exhibits",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sourceLabel": "Intake Form #2026-109",
+        "lockedFacts": "Client: Meridian Freight Pty Ltd\nOpposing Party: Northbay Warehousing\nMatter: Unpaid Cold-Chain Storage Claim (Exhibit C-2)\nAmount: $34,500\nDate: 2026-03-04\nCounsel: Khumalo & Associates\nFacts: Under Exhibit C-2, $34,500 fell due on 4 March 2026 and remains unpaid."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "intakeDocumentAssembler",
+      "title": "Legal Document Assembler",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "templateKind": "Formal Letter of Demand",
+        "jurisdiction": "Commercial Court",
+        "intakeFields": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "citationStatuteVerifier",
+      "title": "Pinpoint Exhibit Gate",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "manualDraft": "",
+        "manualSources": ""
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "officeDoc",
+      "title": "Ready-to-File Word Doc (.docx)",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Meridian Freight Demand Letter",
+        "docType": "Legal Brief",
+        "bodyText": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n2",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e3",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n3",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e4",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "id": "49-pm-client-kickoff-to-calendar",
+  "name": "PM: Client Kickoff -> Scope -> Kanban -> Calendar",
+  "category": "Project Management & Ops",
+  "difficulty": "Beginner",
+  "tagline": "Extract decisions and owners from a client kickoff call, build the Kanban sprint board, and push deadlines straight to Calendar.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "meetingMinutesExtractor",
+      "title": "Kickoff Call Extractor",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "meetingTitle": "Acme Redesign Kickoff",
+        "rawTranscript": "DECISION: Launch Phase 1 desktop portal before mobile app.\nACTION: @Maya will deliver wireframe specs by 2026-05-12.\nACTION: @Devon will provision staging database by 2026-05-14.\nDo we need SSO in Phase 1?"
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "kanbanTaskBoard",
+      "title": "Kickoff Action Board",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "sprintName": "Acme Phase 1",
+        "capacityHours": 32,
+        "tasksList": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "officeDoc",
+      "title": "Client Kickoff Brief (.docx)",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Acme Redesign - Kickoff Summary",
+        "docType": "Executive Report",
+        "bodyText": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n2",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

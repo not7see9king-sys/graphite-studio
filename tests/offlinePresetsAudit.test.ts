@@ -59,7 +59,7 @@ describe('All 26 Presets Offline Execution & Zero-Overlap Layout Audit', () => {
     expect(manualMs?.data.output).toContain('Dusk emptied the canal bed.');
     expect(manualMs?.data.output).not.toContain('ZERO-AI SLOP GATE PASSED');
 
-    expect(summary.length).toBe(33);
+    expect(summary.length).toBe(67);
   });
 
   it('supports multiple Chat Architect nodes, auto-spawns wired worldbuilding nodes without overlap, and learns user preferences', async () => {

@@ -1,0 +1,101 @@
+{
+  "id": "52-pm-agency-retainer-burn-invoice",
+  "name": "PM: Agency Retainer Burn-Rate & Invoice Gate",
+  "category": "Project Management & Ops",
+  "difficulty": "Intermediate",
+  "tagline": "Tie sprint hours and logged work straight into client invoicing behind a mandatory SOP approval gate.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "workTracker",
+      "title": "Agency Retainer Timer",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "clientName": "Solstice Retail Retainer",
+        "billingRole": "Lead Product Strategist",
+        "currency": "$",
+        "hourlyRate": 165,
+        "perPageRate": 0,
+        "minutesWorked": 360,
+        "pagesReviewed": 0,
+        "shiftLimitMinutes": 480,
+        "workSummary": "6h Sprint architecture, UX review, and analytics instrumentation."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "invoiceNode",
+      "title": "Monthly Retainer Invoice",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "invoiceNumber": "AGY-2026-019",
+        "issuerName": "Graphite Digital Studio",
+        "clientName": "Solstice Retail",
+        "dueDate": "Net 15",
+        "currency": "$",
+        "taxRatePct": 15
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "sopApprovalGate",
+      "title": "Billing QA Sign-Off Gate",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "reviewerName": "Account Director",
+        "checklist": "[x] Hours match signed retainer cap\n[x] VAT rate confirmed at 15%\n[x] PO number verified"
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "emailClient",
+      "title": "Client Invoice Email",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "sender": "ap@solstice.example",
+        "subject": "Invoice AGY-2026-019 - Monthly Retainer",
+        "tone": "Concise Executive",
+        "replyObjective": "Deliver verified monthly retainer statement."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-payload",
+      "target": "n2",
+      "targetHandle": "in-payload",
+      "portType": "PAYLOAD"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "id": "56-acct-monthly-reconciliation",
+  "name": "Accounting: Monthly Reconciliation & Variance Audit",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Intermediate",
+  "tagline": "Reconcile bank statement CSVs against internal SQLite ledgers, flag variances, and require partner SOP sign-off.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "spreadsheetGrid",
+      "title": "Bank Statement CSV",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sheetName": "April Bank Feed",
+        "csvData": "Ref,Date,Amount\nTX-901,2026-04-04,14200\nTX-902,2026-04-11,8750\nTX-903,2026-04-19,3100"
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "databaseQuery",
+      "title": "Bookkeeping Ledger Query",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "fields": {
+        "dbPath": "",
+        "sqlQuery": "SELECT * FROM ledger_april;",
+        "inlineJsonRows": "[{\"ref\":\"TX-901\",\"date\":\"2026-04-04\",\"amount\":14200},{\"ref\":\"TX-902\",\"date\":\"2026-04-11\",\"amount\":8950}]"
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "importedDraft",
+      "title": "Month-End Variance Narrative",
+      "position": {
+        "x": 0,
+        "y": 920
+      },
+      "fields": {
+        "docTitle": "April Reconciliation Memo",
+        "workType": "Notes",
+        "draftText": "Bank statement shows TX-902 at $8,750 on 2026-04-11 while internal ledger records $8,950."
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "legalCrossRef",
+      "title": "Variance Cross-Ref",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "domain": "Payroll & Financial Reconciliation",
+        "checklist": "Flag mismatched transfer amounts and missing ledger entries."
+      }
+    },
+    {
+      "id": "n5",
+      "nodeType": "sopApprovalGate",
+      "title": "CPA Month-End Sign-Off",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "reviewerName": "Managing Accountant",
+        "checklist": "[x] Bank feed imported\n[x] Variance items documented"
+      }
+    },
+    {
+      "id": "n6",
+      "nodeType": "officeDoc",
+      "title": "Reconciliation Pack (.docx)",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "April Month-End Reconciliation",
+        "docType": "Executive Report",
+        "bodyText": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n4",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-canon",
+      "target": "n4",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e4",
+      "source": "n4",
+      "sourceHandle": "out-audit",
+      "target": "n5",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e5",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n5",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e6",
+      "source": "n5",
+      "sourceHandle": "out-prose",
+      "target": "n6",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

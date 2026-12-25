@@ -1,0 +1,92 @@
+{
+  "id": "51-pm-meeting-to-tasks-slack",
+  "name": "PM: Meeting Transcript -> Tasks + Team Alert",
+  "category": "Project Management & Ops",
+  "difficulty": "Beginner",
+  "tagline": "Drop raw meeting notes to automatically extract action items into Kanban and stage a Slack/Teams update.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Raw Call Transcript",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Product Triage Notes",
+        "workType": "Notes",
+        "draftText": "DECISION: Ship v1.0 with Workspace Packs enabled by default.\nACTION: @Sam will update pricing FAQ by 2026-05-15.\nACTION: @Nina will test macOS DMG notary script by 2026-05-16."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "meetingMinutesExtractor",
+      "title": "Minutes & Action Extractor",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "meetingTitle": "Product Triage",
+        "rawTranscript": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "kanbanTaskBoard",
+      "title": "Auto-Populated Kanban",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "sprintName": "Triage Follow-Ups",
+        "capacityHours": 20,
+        "tasksList": ""
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "messagingHub",
+      "title": "Slack / Teams Digest",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "platform": "Microsoft Teams Webhook",
+        "recipientOrChannel": "Product-Delivery",
+        "messageTemplate": "{{INPUT}}",
+        "dryRun": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n2",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-canon",
+      "target": "n3",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "id": "59-biz-grant-application-desk",
+  "name": "Non-Profit & Labs: Grant Application & Evidence Desk",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Intermediate",
+  "tagline": "Anchor every budget figure and pilot metric to locked evidence, verify citations fail-closed, and pass Zero-AI Slop Gate.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "researchFileLock",
+      "title": "Pilot Data & Budget Lock",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sourceLabel": "Community Water Pilot 2025",
+        "lockedFacts": "Exhibit G-1: Pilot served 1,420 households across 3 rural clinics.\nTotal requested grant: $185,000 over 24 months."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "importedDraft",
+      "title": "Grant Narrative Draft",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "fields": {
+        "docTitle": "Clean Water Grant Narrative",
+        "workType": "Academic / Paper",
+        "draftText": "Our 2025 field study (Exhibit G-1) verified clean filtration for 1,420 households across three clinics. We request $185,000 over 24 months to scale sensor maintenance locally."
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "citationStatuteVerifier",
+      "title": "Grant Evidence Verifier",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "manualDraft": "",
+        "manualSources": ""
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "slopGate",
+      "title": "Grant Clarity Slop Gate",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "threshold": 20
+      }
+    },
+    {
+      "id": "n5",
+      "nodeType": "manuscriptStudio",
+      "title": "Submission-Ready Grant Desk",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "title": "Grant Proposal - Final",
+        "author": "Grants Office",
+        "manualDraft": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n3",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e4",
+      "source": "n4",
+      "sourceHandle": "out-prose",
+      "target": "n5",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "id": "64-sales-discovery-to-sow",
+  "name": "Sales & RevOps: Discovery Call -> Custom SOW & Pricing",
+  "category": "Non-Fiction, Biz & Academic",
+  "difficulty": "Intermediate",
+  "tagline": "Extract buyer requirements from a discovery call, attach pricing totals, assemble an SOW/engagement, and draft the follow-up.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "meetingMinutesExtractor",
+      "title": "Sales Discovery Call Notes",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "meetingTitle": "Vanguard Logistics Discovery",
+        "rawTranscript": "DECISION: Start with 12-seat Legal & PM deployment.\nACTION: @Alex will send formal SOW and pricing by 2026-05-11."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "spreadsheetGrid",
+      "title": "Deal Pricing Schedule",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "fields": {
+        "sheetName": "SOW Pricing",
+        "csvData": "LineItem,Qty,UnitUSD\nImplementation,1,4500\nTrainingWorkshop,2,950"
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "intakeDocumentAssembler",
+      "title": "SOW / Engagement Assembler",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "templateKind": "Letter of Engagement",
+        "jurisdiction": "Commercial Services",
+        "intakeFields": "Client: Vanguard Logistics\nOpposing Party: Graphite Solutions\nMatter: 12-Seat Workflow Implementation\nAmount: $6,400\nCounsel: Solutions Architecture Team"
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "emailClient",
+      "title": "Buyer Follow-Up Email",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "sender": "cto@vanguard.example",
+        "subject": "Draft SOW & Pricing - Vanguard Logistics",
+        "tone": "Concise Executive",
+        "replyObjective": "Send clean SOW matching discovery decisions and pricing table."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-canon",
+      "target": "n3",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

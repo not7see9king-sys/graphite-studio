@@ -4,6 +4,8 @@ export type PortType = 'CANON' | 'VOICE' | 'NEGATIVE' | 'BEAT' | 'PROSE' | 'AUDI
 
 export type NodeCategory = 'context' | 'craft' | 'execution' | 'office' | 'output';
 
+export type WorkspacePackId = 'core' | 'pro' | 'legal' | 'pm';
+
 export type StudioMode = 'apprentice' | 'architect';
 
 export type NodeTypeId =
@@ -41,7 +43,23 @@ export type NodeTypeId =
   | 'calendarNode'
   | 'workTracker'
   | 'invoiceNode'
-  | 'messagingHub';
+  | 'messagingHub'
+  // Pro Creator Pack (4)
+  | 'batchChapterRunner'
+  | 'vectorVaultSearch'
+  | 'modelArenaComparator'
+  | 'epubTypesetter'
+  // Legal Practice Pack (5)
+  | 'piiRedactionVault'
+  | 'contractPlaybookRedliner'
+  | 'factChronologyBuilder'
+  | 'citationStatuteVerifier'
+  | 'intakeDocumentAssembler'
+  // Project Management & Operations Pack (4)
+  | 'kanbanTaskBoard'
+  | 'raidRiskMatrix'
+  | 'meetingMinutesExtractor'
+  | 'sopApprovalGate';
 
 export interface PortDef {
   id: string;

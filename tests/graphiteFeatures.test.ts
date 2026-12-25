@@ -495,7 +495,7 @@ describe('Graphite High-Leverage Features', () => {
         onDeleteNode: () => {},
       })
     );
-    expect(ctxHtml).toContain('Add Node (35)');
+    expect(ctxHtml).toContain('Add Node (48)');
     expect(ctxHtml).toContain('Add Sticky Note');
     expect(ctxHtml).toContain('Quick Add: Web Browser');
     // Destructive actions must be reachable from the right-click menu, not only the Studio menu.
@@ -975,5 +975,99 @@ describe('Graphite High-Leverage Features', () => {
     const engHtml = renderToStaticMarkup(createElement(EngineSettingsModal));
     expect(engHtml).toContain('VoiceStudio Local TTS');
     expect(engHtml).toContain('Test Notification');
+  });
+
+  it('executes all 13 Pro Creator, Legal Practice, and Project Management engines + Workspace Pack switcher offline', async () => {
+    const { buildEpubBytes } = await import('@/engine/epubExporter');
+    const {
+      assembleLegalDocument,
+      buildFactChronology,
+      extractMeetingMinutes,
+      runBatchChapterAudit,
+      runContractPlaybookAudit,
+      runDeterministicVectorSearch,
+      runKanbanBoard,
+      runModelArenaComparison,
+      runPiiRedaction,
+      runRaidMatrix,
+      runSopApprovalGate,
+      verifyCitationsAndExhibits,
+    } = await import('@/engine/proLegalPmEngines');
+    const { ALL_PRESETS } = await import('@/presets');
+
+    // 1. All 67 presets load (33 core + 34 Pro/Legal/PM/Verticals)
+    expect(ALL_PRESETS.length).toBeGreaterThanOrEqual(67);
+
+    // 2. Pro Creator: Batch Runner, Vector Vault, Model Arena, EPUB 3 ZIP
+    const batch = runBatchChapterAudit('# Ch 1\n\nSalt crusted the chain.\n\n# Ch 2\n\nIn an era where tapestry was a testament to delve.', 20);
+    expect(batch.results.length).toBe(2);
+    expect(batch.passedCount).toBe(1);
+
+    const vec = runDeterministicVectorSearch('harbour brass ward key', [
+      { source: 'Book1', text: 'Mara hid the brass ward key inside Lock Four near the harbour.' },
+      { source: 'Book2', text: 'The bakery closed early on Sunday morning.' },
+    ]);
+    expect(vec.hits[0]?.source).toBe('Book1');
+
+    const arena = runModelArenaComparison([
+      { label: 'Clean Model', draft: 'Salt crusted the harbour piling before sunrise.' },
+      { label: 'Slop Model', draft: 'In an era where shadows danced, it was a relentless testament to the tapestry.' },
+    ]);
+    expect(arena.winner?.label).toBe('Clean Model');
+
+    const epub = buildEpubBytes({ title: 'Salt Ledger', author: 'Mara Vance', manuscript: '# Chapter 1\n\nCold rain hit the quay.' });
+    expect(epub.bytes[0]).toBe(0x50);
+    expect(epub.bytes[1]).toBe(0x4b);
+    expect(new TextDecoder().decode(epub.bytes)).toContain('application/epub+zip');
+
+    // 3. Legal Practice: PII Redactor, Contract Playbook, Chronology, Fail-Closed Citation Gate, Intake Assembler
+    const pii = runPiiRedaction('Client Jane Doe (SSN 123-45-6789, jane@example.com) paid $5,000.', 'Jane Doe');
+    expect(pii.redactedText).not.toContain('Jane Doe');
+    expect(pii.redactedText).not.toContain('123-45-6789');
+    expect(pii.redactionCount).toBe(3);
+
+    const playbook = runContractPlaybookAudit('Agreement automatically renews with unlimited liability at sole discretion.');
+    expect(playbook.riskScore).toBeGreaterThanOrEqual(60);
+    expect(playbook.redFlags.length).toBeGreaterThanOrEqual(3);
+
+    const chron = buildFactChronology('2026-02-10 MED-02 Surgery $4,000.00\n2026-01-05 EXH-01 Incident report\n2026-01-06 MED-01 ER bill $1,250.00');
+    expect(chron.entries[0]?.sortKey).toBe('2026-01-05');
+    expect(chron.totalDamages).toBe(5250);
+
+    const citeFail = verifyCitationsAndExhibits('Under Exhibit Z-99, damages equal $999,999.', 'Exhibit A-1 shows $10,000.');
+    expect(citeFail.passed).toBe(false);
+    expect(citeFail.unverified.length).toBeGreaterThanOrEqual(2);
+
+    const assembled = assembleLegalDocument('Formal Letter of Demand', 'Client: Acme\nOpposing Party: Delta\nAmount: $25,000');
+    expect(assembled.assembled).toContain('FORMAL LETTER OF DEMAND');
+    expect(assembled.assembled).toContain('$25,000');
+
+    // 4. Project Management & Ops: Kanban, RAID, Meeting Extractor, Fail-Closed SOP Gate
+    const kb = runKanbanBoard('API Audit | Alex | Done | 8 | 2026-05-05\nUAT | Sam | Blocked | 12 | 2026-05-08', 'Sprint 1', 15);
+    expect(kb.tasks.length).toBe(2);
+    expect(kb.blockedCount).toBe(1);
+    expect(kb.report).toContain('[OVER CAPACITY]');
+
+    const raid = runRaidMatrix('Risk | Vendor outage | 5 | 4 | SRE | Failover\nIssue | Minor typo | 1 | 2 | Docs | Fix');
+    expect(raid.criticalCount).toBe(1);
+    expect(raid.items[0]?.severity).toBe(20);
+
+    const mins = extractMeetingMinutes('DECISION: Ship Friday.\nACTION: @Maya will send SOW by 2026-05-12.\nIs SSO included?');
+    expect(mins.decisions.length).toBe(1);
+    expect(mins.actions[0]?.owner).toBe('Maya');
+
+    const sopBlocked = runSopApprovalGate('[x] Checked\n[ ] Missing Signoff', 'Deliverable body', 'Counsel');
+    expect(sopBlocked.passed).toBe(false);
+    const sopClear = runSopApprovalGate('[x] Checked\n[x] Signed', 'Deliverable body', 'Counsel');
+    expect(sopClear.passed).toBe(true);
+
+    // 5. Workspace Pack Switcher toggles cleanly without ever hiding Core
+    const store = useStudioStore.getState();
+    store.toggleWorkspacePack('legal');
+    expect(useStudioStore.getState().enabledPacks).not.toContain('legal');
+    store.toggleWorkspacePack('core');
+    expect(useStudioStore.getState().enabledPacks).toContain('core');
+    store.toggleWorkspacePack('legal');
+    expect(useStudioStore.getState().enabledPacks).toContain('legal');
   });
 });

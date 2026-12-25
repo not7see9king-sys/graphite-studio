@@ -1,0 +1,93 @@
+{
+  "id": "36-pro-kdp-epub-publishing",
+  "name": "KDP & EPUB 3 Book Typesetting Desk (Pro)",
+  "category": "Pro Creator & Publishing",
+  "difficulty": "Intermediate",
+  "tagline": "Pass your finished book through Zero-AI Slop Gate and compile a KDP-ready EPUB 3 package with TOC and print page count.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Final Book Manuscript",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "The Salt Ledger",
+        "workType": "Novel / Chapter",
+        "draftText": "# Chapter 1: Low Tide\n\nAt dawn the harbour chains froze solid against the piling. Mara counted six barges waiting outside the bar.\n\n# Chapter 2: Brass & Timber\n\nInside the customs loft, two ledgers sat side by side: one for the crown, one for the syndicate."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "slopGate",
+      "title": "Final Pre-Print Slop Gate",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "threshold": 20
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "epubTypesetter",
+      "title": "EPUB 3 & Print Compiler",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "bookTitle": "The Salt Ledger",
+        "subtitle": "A Harbour Noir Novel",
+        "author": "Mara Vance",
+        "language": "en",
+        "isbn": "978-0-00-000000-0",
+        "manualManuscript": ""
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "manuscriptStudio",
+      "title": "Publication Proof Desk",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "title": "The Salt Ledger - Typeset Report",
+        "author": "Publishing Desk",
+        "manualDraft": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n2",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

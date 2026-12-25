@@ -1,0 +1,112 @@
+{
+  "id": "45-legal-ma-due-diligence",
+  "name": "Legal: M&A Due Diligence Data-Room Audit",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Pro",
+  "tagline": "Combine target customer contracts, financial schedules, and deal-breaker risk scoring into an executive DD report.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Target Key Customer Contract",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Anchor Client Agreement",
+        "workType": "Legal / Contract",
+        "draftText": "Change of Control: Customer may terminate immediately upon any transfer of 50% equity. Unlimited liability applies to SLA downtime. Governing law: Delaware."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "spreadsheetGrid",
+      "title": "Revenue Concentration Ledger",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "fields": {
+        "sheetName": "Top Customers ARR",
+        "csvData": "Customer,AnnualARR,ChangeOfControlRisk\nAnchor Corp,420000,High\nHarbour Bank,185000,Low\nDelta Retail,140000,Medium"
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "contractPlaybookRedliner",
+      "title": "DD Clause Risk Scan",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "contractType": "Master Services Agreement (MSA)",
+        "playbookRules": "Change of Control: Must allow assignment in M&A\nLiability Cap: Required",
+        "manualContract": ""
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "raidRiskMatrix",
+      "title": "Deal Risk Matrix",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "projectName": "Project Orion Acquisition DD",
+        "raidEntries": "Risk | Anchor Corp 56% ARR change-of-control termination right | 5 | 4 | Deal Counsel | Require consent as closing condition\nIssue | Uncapped SLA liability in Anchor contract | 4 | 4 | M&A Team | Price adjustment or escrow holdback"
+      }
+    },
+    {
+      "id": "n5",
+      "nodeType": "officeDoc",
+      "title": "M&A Executive DD Report (.docx)",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Project Orion Due Diligence Summary",
+        "docType": "Executive Report",
+        "bodyText": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-canon",
+      "target": "n4",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e4",
+      "source": "n4",
+      "sourceHandle": "out-prose",
+      "target": "n5",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

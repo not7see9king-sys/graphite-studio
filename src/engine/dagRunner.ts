@@ -1,7 +1,22 @@
 import type { PlatformAdapter } from '@/adapters/types';
 import { formatScheduleBrief, loadCalendarEvents } from './calendarEngine';
+import { buildEpubBytes } from './epubExporter';
 import { buildLockPromptRule, extractHumanLocks, rehydrateHumanLocks } from './lockGuard';
 import { resolveModelConfig } from './modelRouter';
+import {
+  assembleLegalDocument,
+  buildFactChronology,
+  extractMeetingMinutes,
+  runBatchChapterAudit,
+  runContractPlaybookAudit,
+  runDeterministicVectorSearch,
+  runKanbanBoard,
+  runModelArenaComparison,
+  runPiiRedaction,
+  runRaidMatrix,
+  runSopApprovalGate,
+  verifyCitationsAndExhibits,
+} from './proLegalPmEngines';
 import { runSlopGate } from './slopGate';
 import { enforceProseQualityFloor, normalizeStudioProseOutput, retrieveRelevantContext } from './studioHarness';
 import type {
@@ -817,7 +832,11 @@ async function executeSingleNode(ctx: {
     const sender = String(f.sender || 'Counterparty').trim();
     const subject = String(f.subject || 'Re: Follow-up').trim();
     const tone = String(f.tone || 'Concise Executive');
-    const thread = [String(f.incomingThread || '').trim(), ...(incoming['in-canon'] ?? [])]
+    const thread = [
+      String(f.incomingThread || '').trim(),
+      ...(incoming['in-canon'] ?? []),
+      ...(incoming['in-prose'] ?? []),
+    ]
       .filter(Boolean)
       .join('\n\n---\n\n');
     const voice = (incoming['in-voice'] ?? []).join('\n\n');
@@ -1384,6 +1403,301 @@ async function executeSingleNode(ctx: {
       primary: `SENT via ${platform} -> HTTP ${res.status}\n${res.body.slice(0, 600)}`,
       secondary: messageText,
       metrics: { platform, status: res.status, chars: messageText.length },
+    };
+  }
+
+  // =========================================================================
+  // PRO CREATOR PACK EXECUTION
+  // =========================================================================
+  if (type === 'batchChapterRunner') {
+    const threshold = Number(f.maxAllowedScore ?? 22);
+    const manuscript = [...(incoming['in-prose'] ?? []), String(f.manualManuscript || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n\n');
+    const res = runBatchChapterAudit(manuscript, threshold);
+    return {
+      primary: res.markdownReport,
+      secondary: res.csvPayload,
+      metrics: {
+        chapters: res.results.length,
+        passed: res.passedCount,
+        avgSlop: res.avgSlop,
+      },
+    };
+  }
+
+  if (type === 'vectorVaultSearch') {
+    const query = String(f.query || '').trim();
+    const topK = Math.max(1, Math.min(20, Number(f.topK ?? 5) || 5));
+    const docs: Array<{ source: string; text: string }> = [];
+    (incoming['in-canon'] ?? []).forEach((text, i) => docs.push({ source: `Wired Canon #${i + 1}`, text }));
+    (incoming['in-prose'] ?? []).forEach((text, i) => docs.push({ source: `Wired Draft #${i + 1}`, text }));
+    if (String(f.inlineCorpus || '').trim()) {
+      docs.push({ source: 'Inline Vault Notes', text: String(f.inlineCorpus) });
+    }
+    const res = runDeterministicVectorSearch(query, docs, topK);
+    return {
+      primary: res.report,
+      secondary: JSON.stringify(res.hits, null, 2),
+      metrics: { hits: res.hits.length, sources: docs.length, mode: 'local-tfidf' },
+    };
+  }
+
+  if (type === 'modelArenaComparator') {
+    const threshold = Number(f.threshold ?? 20);
+    const candidates: Array<{ label: string; draft: string }> = [];
+    (incoming['in-prose'] ?? []).forEach((draft, idx) => {
+      candidates.push({ label: `Wired Model #${idx + 1}`, draft });
+    });
+    if (String(f.candidateADraft || '').trim()) {
+      candidates.push({ label: String(f.candidateALabel || 'Candidate A'), draft: String(f.candidateADraft) });
+    }
+    if (String(f.candidateBDraft || '').trim()) {
+      candidates.push({ label: String(f.candidateBLabel || 'Candidate B'), draft: String(f.candidateBDraft) });
+    }
+    const res = runModelArenaComparison(candidates, threshold);
+    return {
+      primary: res.report,
+      secondary: res.winner?.draft ?? '',
+      metrics: {
+        candidates: res.ranked.length,
+        winner: res.winner?.label ?? 'None',
+        bestSlop: res.winner?.slopScore ?? 0,
+      },
+    };
+  }
+
+  if (type === 'epubTypesetter') {
+    const manuscript = [...(incoming['in-prose'] ?? []), String(f.manualManuscript || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n\n');
+    const frontBack = (incoming['in-canon'] ?? []).join('\n\n').trim();
+    const fullText = [frontBack, manuscript].filter(Boolean).join('\n\n');
+    const title = String(f.bookTitle || 'Untitled Book').trim();
+    const author = String(f.author || 'Author').trim();
+    const built = buildEpubBytes({
+      title,
+      subtitle: String(f.subtitle || ''),
+      author,
+      language: String(f.language || 'en'),
+      isbn: String(f.isbn || ''),
+      manuscript: fullText,
+    });
+    const tocLines = built.chapters.map((c) => `${c.index}. ${c.title} (${c.words} words)`);
+    const summary = [
+      `=== EPUB 3 TYPESET READY: ${title} ===`,
+      `Author: ${author} | Chapters: ${built.chapters.length} | Words: ${built.totalWords.toLocaleString()} | Est. Print Pages: ~${built.estPrintPages} | EPUB Size: ${(built.bytes.byteLength / 1024).toFixed(1)} KB`,
+      '',
+      'TABLE OF CONTENTS:',
+      ...tocLines,
+    ].join('\n');
+    return {
+      primary: summary,
+      secondary: JSON.stringify(
+        {
+          title,
+          author,
+          chapters: built.chapters.length,
+          totalWords: built.totalWords,
+          estPrintPages: built.estPrintPages,
+          epubBytes: built.bytes.byteLength,
+        },
+        null,
+        2
+      ),
+      metrics: {
+        chapters: built.chapters.length,
+        words: built.totalWords,
+        pages: built.estPrintPages,
+        epubKb: Math.round((built.bytes.byteLength / 1024) * 10) / 10,
+      },
+    };
+  }
+
+  // =========================================================================
+  // LEGAL PRACTICE PACK EXECUTION
+  // =========================================================================
+  if (type === 'piiRedactionVault') {
+    const raw = [...(incoming['in-prose'] ?? []), ...(incoming['in-canon'] ?? []), String(f.manualText || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n\n---\n\n');
+    const res = runPiiRedaction(raw, String(f.customNames || ''));
+    return {
+      primary: res.redactedText,
+      secondary: res.vaultMapJson,
+      metrics: {
+        redactions: res.redactionCount,
+        categories: Object.keys(res.categoriesFound).length,
+        mode: 'zero-ai-offline',
+      },
+    };
+  }
+
+  if (type === 'contractPlaybookRedliner') {
+    const contractText = [...(incoming['in-prose'] ?? []), String(f.manualContract || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n\n');
+    const playbookRules = [...(incoming['in-canon'] ?? []), String(f.playbookRules || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n');
+    const det = runContractPlaybookAudit(contractText, playbookRules);
+
+    if (!modelCfg) {
+      return {
+        primary: det.report,
+        secondary: det.report,
+        metrics: { riskScore: det.riskScore, missingClauses: det.missingCount, redFlags: det.redFlags.length },
+      };
+    }
+
+    const systemPrompt =
+      'You are a commercial contracts counsel inside Graphite Studio. Review the incoming agreement against the deterministic playbook findings and draft concise, surgical fallback redline clauses. No fluff.';
+    const userPrompt = `AGREEMENT TYPE: ${String(f.contractType || 'Commercial Agreement')}\n\nDETERMINISTIC AUDIT:\n${det.report}\n\nCONTRACT EXCERPT:\n${contractText.slice(0, 10000)}`;
+    let acc = '';
+    const aiNotes = await adapter.streamCompletion(
+      { ...modelCfg, systemPrompt, userPrompt },
+      (ch) => {
+        if (ch.delta) {
+          acc += ch.delta;
+          onStream(acc);
+        }
+      },
+      signal
+    );
+    const combined = `${det.report}\n\n=== COUNSEL AI REDLINE NOTES (${modelCfg.model}) ===\n${aiNotes}`;
+    return {
+      primary: combined,
+      secondary: aiNotes,
+      metrics: { riskScore: det.riskScore, missingClauses: det.missingCount, redFlags: det.redFlags.length },
+    };
+  }
+
+  if (type === 'factChronologyBuilder') {
+    const raw = [...(incoming['in-canon'] ?? []), ...(incoming['in-prose'] ?? []), String(f.rawRecords || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n');
+    const res = buildFactChronology(raw, String(f.currency || '$'));
+    return {
+      primary: res.markdown,
+      secondary: res.csv,
+      metrics: { events: res.entries.length, damages: res.totalDamages },
+    };
+  }
+
+  if (type === 'citationStatuteVerifier') {
+    const draft = [...(incoming['in-prose'] ?? []), String(f.manualDraft || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n\n');
+    const sources = [...(incoming['in-canon'] ?? []), String(f.manualSources || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n\n');
+    const res = verifyCitationsAndExhibits(draft, sources);
+    return {
+      primary: res.report,
+      secondary: res.passed ? draft : `[BLOCKED BY CITATION GATE]\n${res.report}`,
+      metrics: { passed: res.passed, verified: res.verifiedCount, unverified: res.unverified.length },
+      blocked: !res.passed,
+    };
+  }
+
+  if (type === 'intakeDocumentAssembler') {
+    const intake = [...(incoming['in-canon'] ?? []), ...(incoming['in-prose'] ?? []), String(f.intakeFields || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n');
+    const templateKind = String(f.templateKind || 'Formal Letter of Demand');
+    const jurisdiction = String(f.jurisdiction || 'Commercial Division');
+    const det = assembleLegalDocument(templateKind, intake, jurisdiction);
+
+    if (!modelCfg) {
+      return {
+        primary: det.assembled,
+        secondary: JSON.stringify({ templateKind, jurisdiction, fieldsParsed: det.fieldsParsed }, null, 2),
+        metrics: { words: countWords(det.assembled), fieldsParsed: det.fieldsParsed, mode: 'offline' },
+      };
+    }
+
+    const systemPrompt = `You are a legal drafting assistant inside Graphite Studio. Refine this ${templateKind} for ${jurisdiction} while keeping every exact date, party name, and dollar amount unchanged.`;
+    let acc = '';
+    const refined = await adapter.streamCompletion(
+      { ...modelCfg, systemPrompt, userPrompt: det.assembled },
+      (ch) => {
+        if (ch.delta) {
+          acc += ch.delta;
+          onStream(acc);
+        }
+      },
+      signal
+    );
+    return {
+      primary: refined,
+      secondary: JSON.stringify({ templateKind, jurisdiction, fieldsParsed: det.fieldsParsed }, null, 2),
+      metrics: { words: countWords(refined), fieldsParsed: det.fieldsParsed, model: modelCfg.model },
+    };
+  }
+
+  // =========================================================================
+  // PROJECT MANAGEMENT & OPERATIONS PACK EXECUTION
+  // =========================================================================
+  if (type === 'kanbanTaskBoard') {
+    const raw = [...(incoming['in-canon'] ?? []), ...(incoming['in-prose'] ?? []), String(f.tasksList || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n');
+    const res = runKanbanBoard(raw, String(f.sprintName || 'Current Sprint'), Number(f.capacityHours ?? 40) || 40);
+    return {
+      primary: res.report,
+      secondary: res.calendarEventsJson,
+      metrics: {
+        tasks: res.tasks.length,
+        donePct: res.donePct,
+        blocked: res.blockedCount,
+        hours: res.totalHours,
+      },
+    };
+  }
+
+  if (type === 'raidRiskMatrix') {
+    const raw = [...(incoming['in-canon'] ?? []), ...(incoming['in-prose'] ?? []), String(f.raidEntries || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n');
+    const res = runRaidMatrix(raw, String(f.projectName || 'Project Delivery'));
+    return {
+      primary: res.report,
+      secondary: res.report,
+      metrics: { items: res.items.length, critical: res.criticalCount },
+    };
+  }
+
+  if (type === 'meetingMinutesExtractor') {
+    const raw = [...(incoming['in-prose'] ?? []), ...(incoming['in-canon'] ?? []), String(f.rawTranscript || '')]
+      .filter((s) => s.trim().length > 0)
+      .join('\n');
+    const det = extractMeetingMinutes(raw, String(f.meetingTitle || 'Project Sync'));
+    return {
+      primary: det.report,
+      secondary: det.kanbanLines || det.report,
+      metrics: { decisions: det.decisions.length, actions: det.actions.length, questions: det.questions.length },
+    };
+  }
+
+  if (type === 'sopApprovalGate') {
+    const deliverable = [...(incoming['in-prose'] ?? []), ...(incoming['in-audit'] ?? [])]
+      .filter((s) => s.trim().length > 0)
+      .join('\n\n');
+    const res = runSopApprovalGate(
+      String(f.checklist || ''),
+      deliverable,
+      String(f.reviewerName || 'Approver')
+    );
+    return {
+      primary: res.report,
+      secondary: res.passed ? deliverable : `[BLOCKED BY SOP GATE]\n${res.report}`,
+      metrics: {
+        passed: res.passed,
+        verified: res.checkedCount,
+        total: res.totalCount,
+        digest: res.auditHash,
+      },
+      blocked: !res.passed,
     };
   }
 

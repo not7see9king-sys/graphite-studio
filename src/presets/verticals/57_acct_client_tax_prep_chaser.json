@@ -1,0 +1,70 @@
+{
+  "id": "57-acct-client-tax-prep-chaser",
+  "name": "Tax Practice: Client Checklist & Missing-Doc Chaser",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Beginner",
+  "tagline": "Verify client tax documentation checklists and generate polite, exact follow-up emails for missing schedules.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Client Tax File Inventory",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Client: Karoo Solar Pty Ltd",
+        "workType": "Notes",
+        "draftText": "Received: Annual trial balance, payroll IRP5 summary.\nMissing: Signed vehicle logbook, Q4 VAT201 receipts."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "sopApprovalGate",
+      "title": "Filing Readiness Gate",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "reviewerName": "Tax Practitioner",
+        "checklist": "[x] Trial balance reconciled\n[x] Payroll summary matched\n[x] Missing-doc request prepared"
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "emailClient",
+      "title": "Client Missing-Docs Email",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "sender": "finance@karoosolar.example",
+        "subject": "Action Required: 2 Remaining Schedules for Tax Filing",
+        "tone": "Concise Executive",
+        "replyObjective": "Request signed vehicle logbook and Q4 VAT201 receipts before filing deadline."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n2",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

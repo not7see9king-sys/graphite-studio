@@ -1,0 +1,122 @@
+{
+  "id": "34-pro-series-canon-vault",
+  "name": "Multi-Book Series Canon Vault (Pro)",
+  "category": "Pro Creator & Publishing",
+  "difficulty": "Pro",
+  "tagline": "Retrieve exact continuity passages across multi-book lore and memory banks before drafting the next chapter.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "researchFileLock",
+      "title": "Book 1-3 Canon Archive",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sourceLabel": "Salt Aqueducts Series Bible",
+        "lockedFacts": "Harbour Lock Four requires the twin brass ward-key held by Mara Vance since Book 1 Chapter 9.\nThe Canal Syndicate collects 12% salt tariff every winter equinox.\nInspector Bram lost his left ring finger at Gate Two in 1894."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "memoryBank",
+      "title": "Series Continuity Memory",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "fields": {
+        "bankName": "Salt Aqueducts Trilogy",
+        "rollingSummary": "Mara smuggled the customs manifest out of Dry Lock before winter flood.",
+        "lockedFacts": "Mara holds the brass ward-key. Bram suspects the harbourmaster.",
+        "styleDirectives": "Terse, tactile prose with concrete materials and zero melodrama.",
+        "openThreads": "Who bribed the night sluice watchman?"
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "vectorVaultSearch",
+      "title": "Local Vector Vault",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "query": "harbour lock brass key Mara Vance tariff",
+        "topK": 4,
+        "inlineCorpus": "Book 2 Epilogue: The harbourmaster ordered the brass ward-key duplicated in secret."
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "aiSynthesizer",
+      "title": "Next Chapter Drafter",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "offlineManualDraft": "# Chapter 1: Winter Sluice\n\nMara checked the twin brass ward-key against her ribs before stepping onto the frost-slick wall of Lock Four. Inspector Bram waited under the sodium lamp with his gloved left hand tucked inside his coat.",
+        "targetWords": 1200
+      }
+    },
+    {
+      "id": "n5",
+      "nodeType": "manuscriptStudio",
+      "title": "Chapter Manuscript Desk",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "title": "Book 4 - Chapter 1",
+        "author": "Author",
+        "manualDraft": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n3",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-canon",
+      "target": "n3",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-canon",
+      "target": "n4",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e4",
+      "source": "n2",
+      "sourceHandle": "out-voice",
+      "target": "n4",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e5",
+      "source": "n4",
+      "sourceHandle": "out-prose",
+      "target": "n5",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

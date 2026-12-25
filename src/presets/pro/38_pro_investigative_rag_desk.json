@@ -1,0 +1,120 @@
+{
+  "id": "38-pro-investigative-rag-desk",
+  "name": "Investigative Dossier RAG Workbench (Pro)",
+  "category": "Pro Creator & Publishing",
+  "difficulty": "Pro",
+  "tagline": "Retrieve grounded excerpts from locked archival files and verify every cited exhibit and dollar figure before publication.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "researchFileLock",
+      "title": "Locked Archival Exhibits",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sourceLabel": "Municipal Port Audit",
+        "lockedFacts": "Exhibit A-1: Dredging tender awarded 14 March 2025 for $420,000.\nExhibit B-4: Inspection log dated 22 April 2025 confirms zero dredging barges arrived."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "vectorVaultSearch",
+      "title": "Dossier Semantic Search",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "query": "dredging tender barges 420000 Exhibit",
+        "topK": 4,
+        "inlineCorpus": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "importedDraft",
+      "title": "Article Draft",
+      "position": {
+        "x": 480,
+        "y": 460
+      },
+      "fields": {
+        "docTitle": "Port Dredging Investigation",
+        "workType": "Article / Essay",
+        "draftText": "Public records in Exhibit A-1 show the municipal port awarded a $420,000 dredging contract on 14 March 2025. Yet Exhibit B-4 records zero barges arriving on site by 22 April 2025."
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "citationStatuteVerifier",
+      "title": "Pinpoint Citation Gate",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "manualDraft": "",
+        "manualSources": ""
+      }
+    },
+    {
+      "id": "n5",
+      "nodeType": "manuscriptStudio",
+      "title": "Verified Publication Desk",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "title": "Port Investigation - Verified",
+        "author": "Investigative Desk",
+        "manualDraft": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n2",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-canon",
+      "target": "n4",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n4",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e4",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e5",
+      "source": "n4",
+      "sourceHandle": "out-prose",
+      "target": "n5",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

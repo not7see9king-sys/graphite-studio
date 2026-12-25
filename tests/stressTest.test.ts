@@ -38,7 +38,7 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
       createdIds.push(id);
     }
 
-    expect(createdIds.length).toBe(35);
+    expect(createdIds.length).toBe(48);
     await store.runPipeline(undefined, true);
 
     const state = useStudioStore.getState();
@@ -46,11 +46,11 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     expect(errored.map((e) => `${e.data.nodeType}: ${e.data.errorMessage}`)).toEqual([]);
   });
 
-  it('stress-tests every one of the 33 presets: zero overlaps, zero orphan nodes, zero offline errors', async () => {
+  it('stress-tests every one of the 67 presets: zero overlaps, zero orphan nodes, zero offline errors', async () => {
     const store = useStudioStore.getState();
     store.setEngineConfig({ provider: 'offline' });
 
-    expect(ALL_PRESETS.length).toBe(33);
+    expect(ALL_PRESETS.length).toBe(67);
 
     for (const preset of ALL_PRESETS) {
       store.loadPreset(preset);
@@ -71,7 +71,7 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
       const errs = after.nodes.filter((n) => n.data.status === 'error');
       expect(errs.length, `Execution error in ${preset.id}`).toBe(0);
     }
-  });
+  }, 20000);
 
   it('handles 60-node layout & parallel obstacle-avoiding edge routing stress test cleanly', () => {
     const store = useStudioStore.getState();
@@ -122,7 +122,7 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     });
     const routed = routeAllEdges(rects, specs);
     expect(routed.size).toBe(st.edges.length);
-  });
+  }, 15000);
 
   it('verifies .xlsx round-trip, .docx round-trip, .graphite.json bundle round-trip, and licence validator', async () => {
     const csv = 'Account,Amount\nPayroll,48000\nTax,12480';

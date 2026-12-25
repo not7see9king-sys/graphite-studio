@@ -1,0 +1,98 @@
+{
+  "id": "39-pro-screenplay-season-bible",
+  "name": "Screenplay Season Bible & Pitch Book (Pro)",
+  "category": "Pro Creator & Publishing",
+  "difficulty": "Intermediate",
+  "tagline": "Assemble series world, character arcs, and episode beats into a searchable vault and typeset pitch book.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "worldSetting",
+      "title": "Series Arena",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "worldName": "Port Karoo Free Zone",
+        "genre": "Grounded Maritime Thriller",
+        "coreLaws": "Every cargo seal carries two keys: customs and private insurer.",
+        "sensoryDetails": "Diesel exhaust, salt rust, sodium floodlights."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "deepCharacter",
+      "title": "Series Lead",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "fields": {
+        "name": "Nadia Khumalo",
+        "role": "Marine Claims Adjuster",
+        "publicMask": "Methodical, by-the-book auditor",
+        "coreWound": "Signed off on a vessel that sank off Cape Agulhas",
+        "want": "Prove the hull inspection certificate was forged",
+        "need": "Stop protecting the syndicate broker who mentored her"
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "vectorVaultSearch",
+      "title": "Showrunner Bible Index",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "query": "cargo seal forged hull certificate Nadia",
+        "topK": 4,
+        "inlineCorpus": "Episode 1 Pilot: Container 44B opens dry despite flooded manifest."
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "epubTypesetter",
+      "title": "Pitch Bible Compiler",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "bookTitle": "Dry Manifest - Season 1 Pitch Bible",
+        "subtitle": "6-Episode Limited Series",
+        "author": "Showrunner",
+        "language": "en",
+        "manualManuscript": "# Series Logline\n\nA marine claims adjuster uncovers a forged hull ledger before the winter storms hit.\n\n# Pilot Episode Beat\n\nContainer 44B lands dry despite a signed marine loss payout."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-canon",
+      "target": "n3",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-canon",
+      "target": "n3",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-canon",
+      "target": "n4",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    }
+  ]
+}

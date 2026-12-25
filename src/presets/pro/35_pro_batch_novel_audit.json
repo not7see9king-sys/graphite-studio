@@ -1,0 +1,145 @@
+{
+  "id": "35-pro-batch-novel-audit",
+  "name": "Overnight Full-Novel Batch Audit (Pro)",
+  "category": "Pro Creator & Publishing",
+  "difficulty": "Pro",
+  "tagline": "Run multi-chapter manuscripts through deterministic Slop Gate & Craft Diagnostics in one sweep with CSV telemetry.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Multi-Chapter Manuscript",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "The Iron Sluice (Chapters 1-3)",
+        "workType": "Novel / Chapter",
+        "draftText": "# Chapter 1: Cold Quay\n\nSalt crusted the mooring chains. Mara checked the tally sheet twice before stepping aboard the barge.\n\n# Chapter 2: The Tariff House\n\nIn an era where trade ruled the canal, it was a testament to the relentless tapestry of ambition that clerks worked until dawn.\n\n# Chapter 3: Floodgate\n\nIron teeth ground shut. Water rose three inches along the stone step."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "antiSlopBlacklist",
+      "title": "House Anti-Slop Rules",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "fields": {
+        "bannedTerms": "tapestry, testament, in an era where, relentless, delve"
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "batchChapterRunner",
+      "title": "Batch Manuscript Runner",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "maxAllowedScore": 20,
+        "manualManuscript": ""
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "hostileAuditor",
+      "title": "Editorial Triage Auditor",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "focus": "Flag the weakest chapters from the batch table and prescribe concrete line cuts."
+      }
+    },
+    {
+      "id": "n5",
+      "nodeType": "surgicalRewriter",
+      "title": "Targeted Chapter Rewriter",
+      "position": {
+        "x": 960,
+        "y": 460
+      },
+      "fields": {
+        "instructions": "Apply only flagged chapter fixes while protecting locked human sentences."
+      }
+    },
+    {
+      "id": "n6",
+      "nodeType": "manuscriptStudio",
+      "title": "Audit Summary Desk",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "title": "Novel Batch Telemetry",
+        "author": "Editorial Desk",
+        "manualDraft": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-negative",
+      "target": "n3",
+      "targetHandle": "in-negative",
+      "portType": "NEGATIVE"
+    },
+    {
+      "id": "e3",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e4",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n5",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e5",
+      "source": "n3",
+      "sourceHandle": "out-audit",
+      "target": "n5",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e6",
+      "source": "n4",
+      "sourceHandle": "out-audit",
+      "target": "n5",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e7",
+      "source": "n5",
+      "sourceHandle": "out-prose",
+      "target": "n6",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

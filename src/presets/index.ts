@@ -9,7 +9,9 @@ export const ALL_PRESETS: PresetDefinition[] = Object.entries(rawModules)
 export const PRESET_CATEGORIES = [
   'Core & Anti-Slop',
   'Draft Audit & Editorial Review',
+  'Pro Creator & Publishing',
   'Legal, Finance & Operations',
+  'Project Management & Ops',
   'World & Entity Building',
   'Fiction & Creative',
   'Scripts, Comics & TTRPG',

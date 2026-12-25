@@ -43,6 +43,7 @@ import {
   saveShiftLimitMinutes,
 } from '@/engine/billingEngine';
 import { toIsoDate } from '@/engine/calendarEngine';
+import { buildEpubBytes } from '@/engine/epubExporter';
 import { buildDocxBytes } from '@/engine/docxExporter';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
 import { buildXlsxBytes, extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
@@ -994,7 +995,9 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
         data.nodeType === 'calendarNode' ||
         data.nodeType === 'workTracker' ||
         data.nodeType === 'invoiceNode' ||
-        data.nodeType === 'messagingHub') && (
+        data.nodeType === 'messagingHub' ||
+        data.nodeType === 'epubTypesetter' ||
+        data.nodeType === 'kanbanTaskBoard') && (
         <div className="nodrag flex flex-wrap items-center gap-2 rounded-b-xl border-t border-slate-800 bg-slate-950/80 px-3 py-2">
           {data.nodeType === 'spreadsheetGrid' && (
             <>
@@ -1629,6 +1632,80 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
                 Full Calendar &amp; Sync (.ics)
               </button>
             </div>
+          )}
+          {data.nodeType === 'epubTypesetter' && (
+            <button
+              type="button"
+              onClick={() => {
+                void (async () => {
+                  const title = String(data.fields.bookTitle || data.title || 'Untitled Book').trim();
+                  const author = String(data.fields.author || 'Author').trim();
+                  const manual = String(data.fields.manualManuscript || '').trim();
+                  const st = useStudioStore.getState();
+                  const incomingProse = st.edges
+                    .filter((e) => e.target === id && e.targetHandle === 'in-prose')
+                    .map((e) => st.nodes.find((n) => n.id === e.source)?.data.output ?? '')
+                    .filter(Boolean)
+                    .join('\n\n');
+                  const manuscript = [incomingProse, manual].filter(Boolean).join('\n\n') || data.output || '';
+                  const built = buildEpubBytes({
+                    title,
+                    subtitle: String(data.fields.subtitle || ''),
+                    author,
+                    language: String(data.fields.language || 'en'),
+                    isbn: String(data.fields.isbn || ''),
+                    manuscript,
+                  });
+                  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'book';
+                  const saved = await getPlatformAdapter().saveExportFile({
+                    defaultFileName: `${slug}.epub`,
+                    content: built.bytes,
+                    mimeType: 'application/epub+zip',
+                    extensions: ['epub'],
+                    filterLabel: 'EPUB 3 E-Book (.epub)',
+                  });
+                  if (saved) showToast(`Exported EPUB 3 (${built.chapters.length} chapters) to ${saved}.`);
+                })();
+              }}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export KDP .epub
+            </button>
+          )}
+          {data.nodeType === 'kanbanTaskBoard' && (
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  const events = JSON.parse(data.secondaryOutput || '[]') as Array<{
+                    title: string;
+                    date: string;
+                    notes?: string;
+                  }>;
+                  if (!Array.isArray(events) || events.length === 0) {
+                    showToast('Run the Kanban node first to generate open task deadlines.');
+                    return;
+                  }
+                  for (const ev of events) {
+                    addCalendarEvent({
+                      title: ev.title,
+                      date: ev.date,
+                      category: 'deadline',
+                      notes: ev.notes,
+                      source: 'local',
+                    });
+                  }
+                  showToast(`Pushed ${events.length} open task deadline(s) to Studio Calendar.`);
+                } catch {
+                  showToast('Run the Kanban node first to generate task deadlines.');
+                }
+              }}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-sky-500/45 bg-sky-500/15 px-2.5 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              Push Deadlines to Calendar
+            </button>
           )}
           {data.nodeType === 'manuscriptStudio' && (
             <>

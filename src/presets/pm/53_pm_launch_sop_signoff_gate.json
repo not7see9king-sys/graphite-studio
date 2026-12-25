@@ -1,0 +1,91 @@
+{
+  "id": "53-pm-launch-sop-signoff-gate",
+  "name": "PM: Product Launch Readiness & SOP Sign-Off Gate",
+  "category": "Project Management & Ops",
+  "difficulty": "Intermediate",
+  "tagline": "Block release announcements until Kanban tasks, RAID mitigations, and every mandatory SOP checklist control are verified.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "kanbanTaskBoard",
+      "title": "Launch Checklist Board",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sprintName": "v1.0 Launch Day",
+        "capacityHours": 24,
+        "tasksList": "Tag GitHub release | DevOps | Done | 2 | 2026-06-01\nVerify SHA256SUMS | Security | Done | 2 | 2026-06-01"
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "raidRiskMatrix",
+      "title": "Go-Live Risk Check",
+      "position": {
+        "x": 0,
+        "y": 460
+      },
+      "fields": {
+        "projectName": "v1.0 Launch",
+        "raidEntries": "Risk | CDN cache stale asset | 3 | 2 | DevOps | Purge zone immediately post-deploy"
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "sopApprovalGate",
+      "title": "Go / No-Go SOP Sign-Off",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "reviewerName": "Release Manager",
+        "checklist": "[x] All automated tests green\n[x] Rollback plan verified\n[x] Security checksums published"
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "messagingHub",
+      "title": "Launch Broadcast (Dry Run)",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "platform": "Discord Webhook",
+        "recipientOrChannel": "#announcements",
+        "messageTemplate": "{{INPUT}}",
+        "dryRun": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-audit",
+      "target": "n3",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

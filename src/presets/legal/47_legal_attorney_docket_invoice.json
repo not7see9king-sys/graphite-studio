@@ -1,0 +1,102 @@
+{
+  "id": "47-legal-attorney-docket-invoice",
+  "name": "Legal: Attorney Billable Timer -> Encrypted Lock -> Invoice",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Beginner",
+  "tagline": "Track billable time and pages reviewed under an encrypted shift cap, auto-generate an itemised invoice, and draft the client email.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Work Reviewed (Discovery)",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Motion to Compel Draft",
+        "workType": "Legal / Contract",
+        "draftText": "Reviewed 14 pages of opposing counsel discovery production and drafted formal Motion to Compel with Exhibit B timeline."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "workTracker",
+      "title": "Attorney Billable Timer",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "clientName": "Northbridge Holdings - Matter #2026-44",
+        "billingRole": "Senior Counsel",
+        "currency": "$",
+        "hourlyRate": 380,
+        "perPageRate": 12,
+        "minutesWorked": 42,
+        "pagesReviewed": 14,
+        "shiftLimitMinutes": 480,
+        "workSummary": "Reviewed discovery production and drafted Motion to Compel."
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "invoiceNode",
+      "title": "Client Legal Invoice",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "invoiceNumber": "LAW-2026-044",
+        "issuerName": "Sterling & Partners Law",
+        "clientName": "Northbridge Holdings",
+        "dueDate": "Net 15",
+        "currency": "$",
+        "taxRatePct": 0
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "emailClient",
+      "title": "Client Billing Email Draft",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "sender": "gc@northbridge.example",
+        "subject": "Invoice LAW-2026-044 - Matter #2026-44",
+        "tone": "Formal Counsel",
+        "replyObjective": "Attach itemised statement for Motion to Compel review and drafting."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n2",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-payload",
+      "target": "n3",
+      "targetHandle": "in-payload",
+      "portType": "PAYLOAD"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-canon",
+      "target": "n4",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "37-pro-model-voice-bakeoff",
+  "name": "Multi-Model Voice Bake-Off Arena (Pro)",
+  "category": "Pro Creator & Publishing",
+  "difficulty": "Pro",
+  "tagline": "Score 2-4 drafts or competing models head-to-head on Slop Gate, readability, and cadence discipline.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "voiceDna",
+      "title": "Author Voice Anchor",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "sampleProse": "Rain drummed on the slate roof. She checked the brass latch, pocketed the key, and stepped out into the alley without looking back."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "modelArenaComparator",
+      "title": "Model A/B Arena",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "threshold": 20,
+        "candidateALabel": "Local GPU Draft",
+        "candidateADraft": "Cold rain struck the corrugated awning. Thomas folded the customs slip twice, tucked it behind the cast-iron grate, and walked back to the tally desk before boots crossed the gravel.",
+        "candidateBLabel": "Verbose Draft",
+        "candidateBDraft": "In an era where shadows danced across the cobblestone streets, it was a testament to his relentless determination that Thomas felt a palpable sense of dread as he began to hide the paper."
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "manuscriptStudio",
+      "title": "Winning Draft Desk",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "title": "Arena Winner",
+        "author": "Benchmark Desk",
+        "manualDraft": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-voice",
+      "target": "n2",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}

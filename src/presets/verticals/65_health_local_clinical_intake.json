@@ -1,0 +1,91 @@
+{
+  "id": "65-health-local-clinical-intake",
+  "name": "Healthcare Admin (100% Local): PII-Redacted Clinical Intake",
+  "category": "Legal, Finance & Operations",
+  "difficulty": "Intermediate",
+  "tagline": "Air-gapped local-only workflow: strip patient identifiers offline and organise visit notes into a clean chronology for referral.",
+  "recommendedMode": "apprentice",
+  "nodes": [
+    {
+      "id": "n1",
+      "nodeType": "importedDraft",
+      "title": "Raw Clinical Intake Notes",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "Clinic Referral Note",
+        "workType": "Notes",
+        "draftText": "Patient: Elena Rossouw (ID 8503120145089, phone 555-301-4420, email elena.r@example.com).\n2026-03-02 MED-01 Initial physiotherapy evaluation for rotator cuff strain.\n2026-03-19 MED-02 Follow-up ultrasound ordered."
+      }
+    },
+    {
+      "id": "n2",
+      "nodeType": "piiRedactionVault",
+      "title": "Offline Patient Privacy Shield",
+      "position": {
+        "x": 480,
+        "y": 0
+      },
+      "fields": {
+        "customNames": "Elena Rossouw",
+        "manualText": ""
+      }
+    },
+    {
+      "id": "n3",
+      "nodeType": "factChronologyBuilder",
+      "title": "Clinical Visit Chronology",
+      "position": {
+        "x": 960,
+        "y": 0
+      },
+      "fields": {
+        "matterName": "De-Identified Referral Summary",
+        "currency": "$",
+        "rawRecords": ""
+      }
+    },
+    {
+      "id": "n4",
+      "nodeType": "officeDoc",
+      "title": "Referral Summary (.docx)",
+      "position": {
+        "x": 1440,
+        "y": 0
+      },
+      "fields": {
+        "docTitle": "De-Identified Clinical Chronology",
+        "docType": "Executive Report",
+        "bodyText": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "n1",
+      "sourceHandle": "out-prose",
+      "target": "n2",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e2",
+      "source": "n2",
+      "sourceHandle": "out-prose",
+      "target": "n3",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e3",
+      "source": "n3",
+      "sourceHandle": "out-prose",
+      "target": "n4",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
+  ]
+}
