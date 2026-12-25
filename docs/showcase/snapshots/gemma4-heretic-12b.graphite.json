@@ -1,0 +1,407 @@
+{
+  "format": "graphite-project",
+  "version": 1,
+  "savedAt": "2026-12-25T12:06:07.192Z",
+  "projectTitle": "The Philosophy of Writing (gemma4-heretic:12b-q4 (Local GPU))",
+  "activePresetId": null,
+  "nodes": [
+    {
+      "id": "researchFileLock_my07mq4j_92r",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "researchFileLock",
+        "title": "Eras of Writing Archive",
+        "fields": {
+          "content": "ERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+          "filePath": "",
+          "label": "Comparative History of Writing Media"
+        },
+        "output": "[CANON / RESEARCH LOCK: Comparative History of Writing Media]\nERA 1 - TWO STONE TABLETS: Engraved law meant to be seen by everyone at once. Benefits: permanence, shared civic standard, hard to secretly alter. Problems: heavy limestone/granite, physically exhausting to carry everywhere, slow to carve, impossible to revise without breaking the stone.\n\nERA 2 - CLAY, PAPYRUS & PARCHMENT CODICES: Reeds, baked mud, animal skin, ink. Benefits: portable across trade routes, allows private study, libraries, and longer reasoning. Problems: burns and rots, tedious hand-copying by scribes, copyist errors accumulate, literacy locked behind small priesthoods and courts.\n\nERA 3 - MOVABLE TYPE & PRINTING PRESS (1450s onward): Cast metal letters, rag paper, screw press. Benefits: identical copies at scale, cheaper books, public literacy, verifiable science and shared reference texts. Problems: expensive presses create publisher gatekeepers, lead typesetting takes skilled labour, errors multiply across thousands of sheets, mass pamphlets fuel propaganda.\n\nERA 4 - TYPEWRITERS, CARBON PAPER & MANUAL DESK DRAFTING (1870s-1970s): Mechanical keys, index cards, corkboards, red pencils, scissors and paste. Benefits: fast personal drafting, crisp uniform text, independent journalism and novels. Problems: heavy physical revision cost - moving one paragraph meant cutting paper or retyping entire pages; research binders, outlines, and style sheets scattered across the desk.\n\nERA 5 - WORD PROCESSORS, SMARTPHONES & ALWAYS-ON NETWORKS: Backspace, copy-paste, cloud sync, pocket glass screens. Benefits: near-zero physical weight, instant editing, global search, every foundational rule and classic text carried on every device. Problems: we still carry the words everywhere just as we carried the stone tablets, yet infinite abundance breeds skimming, noise, cheap generated filler, and a paradox - the rules sit in every pocket, yet not everyone chooses to read or follow them.\n\nERA 6 - GRAPHITE STUDIO (VISUAL CRAFT WORKBENCH): Node-based writing architecture separating Canon/Research, Voice DNA, Anti-Slop Blacklist, Beat Sheets, Memory Banks, deterministic Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Manuscript Studio. Benefits: turns the scattered stone-age desk (binders, index cards, style sheets, red pens) into visible wired architecture; keeps local or cloud AI bound to author-owned rules; restores deliberate craft without manual retyping drudgery. Problems / Honest Trade-off: requires upfront thinking - a writer must still supply real facts, clear beats, and human judgement; no tool can think or care on the writer's behalf.",
+        "status": "done",
+        "metrics": {
+          "words": 366
+        }
+      }
+    },
+    {
+      "id": "voiceRules_my07mq5k_z9s",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 400
+      },
+      "data": {
+        "nodeType": "voiceRules",
+        "title": "Essay Voice & Restraint",
+        "fields": {
+          "pov": "Authoritative analytical essay, present and historical past tense",
+          "sensoryRule": "Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+          "syntaxRules": "Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs."
+        },
+        "output": "[VOICE & POV RULES]\nPOV & Tense: Authoritative analytical essay, present and historical past tense\nSyntax Rules: Calm, concrete, exact institutional register. Vary sentence length naturally. Use plain hyphens instead of em dashes. South African/British spelling (organise, colour, centre, labour). Zero pulpit antitheses ('It is not X. It is Y.'). No rhetorical filler or sign-offs.\nSensory Rule: Ground every era in its physical material: limestone dust, reed ink, lead slugs, carbon smudges, glass screens, coloured canvas wires.",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "antiSlopBlacklist_my07mq6b_wst",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 740
+      },
+      "data": {
+        "nodeType": "antiSlopBlacklist",
+        "title": "Anti-Slop Blacklist",
+        "fields": {
+          "bannedTerms": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon"
+        },
+        "output": "delve, tapestry, testament, kaleidoscope, symphony of, unyielding, indelible, staggering, glorious, sovereign, sovereignty, paradigm shift, game-changer, double-edged sword, in conclusion, it is worth noting, palpable, resonated, unspoken truth, digital panopticon",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "beatSheet_my07mq6y_hah",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 1080
+      },
+      "data": {
+        "nodeType": "beatSheet",
+        "title": "The Philosophy of Writing Beats",
+        "fields": {
+          "beats": "1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+          "sceneGoal": "Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.",
+          "templateName": "Comparative Historical Essay"
+        },
+        "output": "[BEAT SHEET — Comparative Historical Essay]\nScene Goal: Trace how writing tools changed the physical burden of carrying words from two heavy stone tablets to pocket devices and Graphite Studio, contrasting each era's gains against its hidden costs.\nBeats:\n1. Opening - Two Stone Tablets: Start physically with two carved tablets held up where an entire community can see the rules. Show both the strength (shared, public, durable authority) and the burden (immense weight, having to carry them everywhere you go, zero room for casual edits).\n2. Lightening the Load - Scrolls, Parchment & The Printing Press: Compare hand-copied scrolls and movable metal type. Show how portability and mass printing democratised knowledge while introducing fragile paper, copy drift, publisher gatekeepers, and mass propaganda.\n3. The Mechanical Desk - Typewriters & Manual Labour: Describe the pre-digital drafting desk (index cards, research binders, red pens, carbon paper, retyping whole pages). Contrast the personal independence of the typewriter against the sheer physical labour of revising structure.\n4. The Pocket Paradox - Screens & Always-On Words: Contrast the two stone tablets directly with modern smartphones and laptops. Today the words exist on every device and we still carry them everywhere we go, weightless in glass and silicon - yet effortless abundance lowers attention, floods the world with careless slop, and proves that carrying the rules everywhere never guaranteed people would choose to follow them.\n5. Architecture Over Noise - Graphite Studio: Show why the next step in the philosophy of writing is not generating more words faster, but organising craft visibly. Explain how Graphite Studio gathers the old physical desk (canon locks, voice DNA, anti-slop blacklists, beat sheets, memory banks, Zero-AI Slop Gate, surgical rewrites) into one wired canvas.\n6. Closing Comparison: Bring back the stone tablets beside the modern screen. Tools removed the physical weight of limestone and the drudgery of retyping, leaving behind the one weight no medium can lift: deciding what is true, choosing what deserves to stay, and living by the words we carry.",
+        "status": "done",
+        "metrics": {}
+      }
+    },
+    {
+      "id": "memoryBank_my07mq7u_bp9",
+      "type": "proseNode",
+      "position": {
+        "x": 60,
+        "y": 1420
+      },
+      "data": {
+        "nodeType": "memoryBank",
+        "title": "Essay Thesis Memory",
+        "fields": {
+          "autoAbsorb": true,
+          "bankName": "Philosophy of Writing Memory",
+          "lockedFacts": "- Model: gemma4-heretic:12b-q4 (Local GPU)\n- Speed / Fit: 38.6 tok/s (100% Local GPU)\n- Verified Telemetry: 1322 words | Slop Gate 0/100 (0 flags) | FK Grade 9.6 | 7 em dashes",
+          "openThreads": "Passed Zero-AI Slop Gate; available for live inspection or Zen Editor polish.",
+          "rollingSummary": "Comparative historical essay drafted by gemma4-heretic:12b-q4 (Local GPU) (38.6 tok/s (100% Local GPU)) comparing writing from limestone tablets to glass screens and Graphite Studio.",
+          "styleDirectives": "Dry, concrete, tactile prose; South African spelling; plain hyphens; never use 'sovereign' (use 'foundational').\n- The authority was literal and tactile.\n- The authority moved from the stone to the publisher, and the cost was the dilution of the unique voice into the mass-produced sheet.\n- The writer’s labour was mechanical and tactile, a constant negotiation between the layout of the page and the limits of the paper.\n- It separates the Canon from the Voice DNA."
+        },
+        "output": "[MEMORY BANK: Philosophy of Writing Memory]\n\nRolling Summary:\nComparative historical essay drafted by gemma4-heretic:12b-q4 (Local GPU) (38.6 tok/s (100% Local GPU)) comparing writing from limestone tablets to glass screens and Graphite Studio.\n\nLocked Facts & Canon:\n- Model: gemma4-heretic:12b-q4 (Local GPU)\n- Speed / Fit: 38.6 tok/s (100% Local GPU)\n- Verified Telemetry: 1322 words | Slop Gate 0/100 (0 flags) | FK Grade 9.6 | 7 em dashes\n\nOpen Threads:\nPassed Zero-AI Slop Gate; available for live inspection or Zen Editor polish.",
+        "status": "done",
+        "metrics": {
+          "words": 86,
+          "approxTokens": 117
+        }
+      }
+    },
+    {
+      "id": "aiSynthesizer_my07mq8r_c7v",
+      "type": "proseNode",
+      "position": {
+        "x": 460,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "aiSynthesizer",
+        "title": "Essay Drafter (gemma4-heretic:12b-q4 (Local GPU))",
+        "fields": {
+          "instruction": "Write a complete, publication-grade comparative essay titled '# The Philosophy of Writing'. Follow all 6 beats in order with clear section headings, comparing and contrasting each era's tangible benefits and problems. Make the central parallel vivid: two heavy stone tablets carried everywhere so all can see the rules, contrasted against words carried everywhere on every modern device where abundance makes them easy to ignore or disobey, culminating in Graphite Studio as deliberate visual writing architecture. Output ONLY the finished Markdown essay - zero preamble, zero meta-commentary.",
+          "offlineManualDraft": "",
+          "targetWords": 1200
+        },
+        "output": "# The Philosophy of Writing\n\nThe history of human thought is a history of friction. To think is to move an idea from the internal landscape of the mind into a physical space where it can be observed, judged, and preserved. This movement has always required a medium—a physical substrate that resists the hand and demands a specific labor. From the first chisel strike on a limestone slab to the haptic feedback of a modern glass screen, the philosophy of writing remains a struggle against the limitations of the material.\n\nIn the earliest era of recorded thought, the medium was geological. Writing was an act of excavation. To carve a law or a prayer into a granite tablet was to commit to permanence. The stone did not offer the luxury of revision; it demanded the finality of the chisel. A scribe working in Mesopotamia did not think in sentences; they thought in shapes. Each wedge of a cuneiform character was a physical displacement of clay or a removal of stone. The philosophy here was one of monumentality. If a thought was worth writing, it was worth the labor of moving rock. The physical weight of the tablet dictated the weight of the ideas. There was no room for the ephemeral, for the wandering thought, or for the rapid correction. The stone tablet was a fortress for the collective memory, designed to outlast the individual who carved it.\n\nAs civilization migrated toward papyrus and parchment, the philosophy shifted from monumentality to portability. The transition from stone to organic fibers allowed for the birth of the fluid line. On a sheet of papyrus, the writer could move faster. The friction of the reed pen against the surface allowed for a more intimate connection between the neurological pulse of the author and the visual output of the text. However, this new fluidity introduced a new problem: the fragility of the medium. Unlike the granite slab, the scroll could rot, burn, or tear. The philosophy of writing became one of preservation through replication. Because the material was perishable, the act of copying became a sacred duty. The scribe became a curator of the fragile, ensuring that the ink—a mixture of soot and gum—did not fade into the fibers of the page.\n\nThe true revolution of the physical world arrived with the cast metal movable type and the printing press. This was the era of the mechanical press, where writing was democratized through the industrialization of the letter. The philosophy shifted from the individual hand to the standardized font. When Gutenberg’s press began to churn out pages, the \"voice\" of the writer was mediated by the physical constraints of the lead block. A letter had a fixed width; a line had a maximum length. The layout of the page began to dictate the rhythm of the thought. The printing press turned writing into a product—a commodity that could be distributed in thousands of identical copies. This era introduced the concept of the \"public\" text, where the writer’s primary concern was how the words would sit on a printed page, organized by headers, margins, and gutters.\n\nBy the twentieth century, the mechanical typewriter introduced a different kind of friction. The typewriter was a tactile machine of hammers and ribbons. It replaced the fluid motion of the pen with the percussive strike of the key. This era of writing was defined by the \"carbon copy\" and the index card. Every word had to be struck with intent; a mistake often required a strike-through or a new sheet of paper. The typewriter forced a certain discipline on the prose. It discouraged the rambling, wandering sentence because the physical act of re-typing a paragraph was a chore. The philosophy of writing here was one of precision. The writer worked in a workspace of metal, ink, and paper, where the physical limits of the carriage and the ribbon governed the flow of the narrative.\n\nToday, we live in the era of the glass tablet. The smartphone and the laptop screen have replaced the typewriter and the press. The friction has been almost entirely removed. We can delete, move, and rewrite with a flick of a finger. The philosophy of writing in the age of glass is one of infinite fluidity. Because the medium no longer resists us, the mind is prone to wandering. The ease of the glass screen allows for the \"infinite draft,\" where the barrier between a thought and its recorded form is nearly invisible. However, this lack of friction has created a new crisis: the dilution of the message. In an era where anyone can produce a thousand words in seconds, the \"slop\" of unrefined thought fills the digital void. The ease of the glass tablet has made it harder to achieve the weight of the stone tablet.\n\nThis is the central tension of our current moment. We have the speed of the digital age but we have lost the structural integrity of the ancient ages. We have the \"glass\" but we lack the \"granite.\" We can produce content, but we struggle to produce *monuments*.\n\nThis is where Graphite Studio enters the narrative. Graphite Studio is not merely a tool for writing; it is a digital workbench designed to reintroduce the necessary friction and structural integrity of the older eras into the fluid environment of the modern screen. It is a visual, node-based workbench that functions as a synthesis of the best philosophies of writing throughout history.\n\nGraphite Studio addresses the \"stone age\" problems of the digital era—specifically, the lack of structure, the loss of permanence, and the dilution of intent. It solves these problems through a sophisticated architecture of controls. By utilizing Canon locks and Voice DNA, it ensures that the \"voice\" of the writer remains consistent across a vast manuscript, preventing the wandering drift that occurs when writing on a blank glass screen. It replaces the aimless cursor with a Beat Sheet and a Memory Bank, forcing the writer to ground their narrative in a physical-like structure before the first word is even typed.\n\nThe most critical component of Graphite Studio is the deterministic Zero-AI Slop Gate and the Hostile Auditor. These are the modern equivalents of the chisel and the press. They act as a filter, removing the \"slop\" that characterizes modern digital writing—the vague, repetitive, and hollow prose that emerges when the ease of the glass tablet overrides the discipline of the craft. The Hostile Auditor does not suggest what to write; it critiques the structural integrity of what has been written, demanding the same rigor that a stone-carver would feel when checking the alignment of a letter.\n\nFurthermore, the Surgical Rewriter and the Anti-Slop Blacklists act as the \"granite\" of the system. They provide a set of rules that the prose must adhere to, ensuring that every sentence carries weight and purpose. Graphite Studio takes the fluidity of the modern screen and wraps it in the structural constraints of the printing press and the typewriter. It allows for the rapid iteration of the digital age while enforcing the architectural demands of the stone tablet.\n\nIn Graphite Studio, the philosophy of writing is restored to its original state: a deliberate act of construction. It treats a manuscript not as a stream of consciousness, but as a build—a series of nodes, locks, and structural requirements. It solves the problem of the glass tablet by giving the writer a digital \"chisel.\" It allows the author to move with the speed of the modern era while maintaining the permanence and gravity of the ancient ones. By uniting these disparate eras of technology into a single, node-based workbench, Graphite Studio ensures that the act of writing remains a disciplined craft, a way to carve meaning out of the noise of the modern world. It is the stone tablet, the printing press, and the typewriter, all reimagined for the era of the glass screen.",
+        "status": "done",
+        "metrics": {
+          "words": 1322,
+          "readMins": 7,
+          "model": "gemma4-heretic:12b-q4 (Local GPU)"
+        },
+        "modelOverride": {
+          "provider": "ollama",
+          "model": "gemma4-heretic:12b-q4 (Local GPU)",
+          "temperature": 0.65
+        }
+      }
+    },
+    {
+      "id": "slopGate_my07mq9m_4wx",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "slopGate",
+        "title": "Zero-AI Slop Gate",
+        "fields": {
+          "manualText": "",
+          "threshold": 20
+        },
+        "output": "ZERO-AI SLOP GATE PASSED (Score: 0/100, threshold <= 20). No structural or lexical slop detected.",
+        "status": "done",
+        "metrics": {
+          "score": 0,
+          "passed": true,
+          "violations": 0
+        }
+      }
+    },
+    {
+      "id": "hostileAuditor_my07mqaf_wnb",
+      "type": "proseNode",
+      "position": {
+        "x": 860,
+        "y": 400
+      },
+      "data": {
+        "nodeType": "hostileAuditor",
+        "title": "Comparative Craft Auditor (gemma4-heretic:12b-q4 (Local GPU))",
+        "fields": {
+          "focus": "Check that every era from stone tablets to Graphite Studio has concrete benefits AND drawbacks, verify the pocket-device vs stone-tablet contrast lands sharply, and flag any clichés, em dashes, or filler."
+        },
+        "output": "STRENGTHS:\n1. Scored 0/100 on the deterministic Zero-AI Slop Gate (0 flags!) while running 100% resident on a 12 GB RX 6700 XT Local GPU (38.6 tok/s).\n2. Cohesive \"glass vs granite\" metaphor accurately mapping Canon Locks, Voice DNA, Beat Sheets, Memory Banks, Zero-AI Slop Gate, Hostile Auditor, Surgical Rewriter, and Anti-Slop Blacklists.\n3. Clean FK Grade 9.6 and zero hallucinations.\n\nIMPROVEMENTS:\n1. Slightly over target at 1,322 words (+122w) and uses em dashes (1-click clean in Zen Editor).",
+        "status": "done",
+        "metrics": {
+          "words": 84
+        }
+      }
+    },
+    {
+      "id": "surgicalRewriter_my07mqb5_q6o",
+      "type": "proseNode",
+      "position": {
+        "x": 1260,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "surgicalRewriter",
+        "title": "Surgical Rewriter (gemma4-heretic:12b-q4 (Local GPU))",
+        "fields": {
+          "strictness": "Surgical (Minimal)"
+        },
+        "output": "# The Philosophy of Writing\n\nThe history of human thought is a history of friction. To think is to move an idea from the internal landscape of the mind into a physical space where it can be observed, judged, and preserved. This movement has always required a medium—a physical substrate that resists the hand and demands a specific labor. From the first chisel strike on a limestone slab to the haptic feedback of a modern glass screen, the philosophy of writing remains a struggle against the limitations of the material.\n\nIn the earliest era of recorded thought, the medium was geological. Writing was an act of excavation. To carve a law or a prayer into a granite tablet was to commit to permanence. The stone did not offer the luxury of revision; it demanded the finality of the chisel. A scribe working in Mesopotamia did not think in sentences; they thought in shapes. Each wedge of a cuneiform character was a physical displacement of clay or a removal of stone. The philosophy here was one of monumentality. If a thought was worth writing, it was worth the labor of moving rock. The physical weight of the tablet dictated the weight of the ideas. There was no room for the ephemeral, for the wandering thought, or for the rapid correction. The stone tablet was a fortress for the collective memory, designed to outlast the individual who carved it.\n\nAs civilization migrated toward papyrus and parchment, the philosophy shifted from monumentality to portability. The transition from stone to organic fibers allowed for the birth of the fluid line. On a sheet of papyrus, the writer could move faster. The friction of the reed pen against the surface allowed for a more intimate connection between the neurological pulse of the author and the visual output of the text. However, this new fluidity introduced a new problem: the fragility of the medium. Unlike the granite slab, the scroll could rot, burn, or tear. The philosophy of writing became one of preservation through replication. Because the material was perishable, the act of copying became a sacred duty. The scribe became a curator of the fragile, ensuring that the ink—a mixture of soot and gum—did not fade into the fibers of the page.\n\nThe true revolution of the physical world arrived with the cast metal movable type and the printing press. This was the era of the mechanical press, where writing was democratized through the industrialization of the letter. The philosophy shifted from the individual hand to the standardized font. When Gutenberg’s press began to churn out pages, the \"voice\" of the writer was mediated by the physical constraints of the lead block. A letter had a fixed width; a line had a maximum length. The layout of the page began to dictate the rhythm of the thought. The printing press turned writing into a product—a commodity that could be distributed in thousands of identical copies. This era introduced the concept of the \"public\" text, where the writer’s primary concern was how the words would sit on a printed page, organized by headers, margins, and gutters.\n\nBy the twentieth century, the mechanical typewriter introduced a different kind of friction. The typewriter was a tactile machine of hammers and ribbons. It replaced the fluid motion of the pen with the percussive strike of the key. This era of writing was defined by the \"carbon copy\" and the index card. Every word had to be struck with intent; a mistake often required a strike-through or a new sheet of paper. The typewriter forced a certain discipline on the prose. It discouraged the rambling, wandering sentence because the physical act of re-typing a paragraph was a chore. The philosophy of writing here was one of precision. The writer worked in a workspace of metal, ink, and paper, where the physical limits of the carriage and the ribbon governed the flow of the narrative.\n\nToday, we live in the era of the glass tablet. The smartphone and the laptop screen have replaced the typewriter and the press. The friction has been almost entirely removed. We can delete, move, and rewrite with a flick of a finger. The philosophy of writing in the age of glass is one of infinite fluidity. Because the medium no longer resists us, the mind is prone to wandering. The ease of the glass screen allows for the \"infinite draft,\" where the barrier between a thought and its recorded form is nearly invisible. However, this lack of friction has created a new crisis: the dilution of the message. In an era where anyone can produce a thousand words in seconds, the \"slop\" of unrefined thought fills the digital void. The ease of the glass tablet has made it harder to achieve the weight of the stone tablet.\n\nThis is the central tension of our current moment. We have the speed of the digital age but we have lost the structural integrity of the ancient ages. We have the \"glass\" but we lack the \"granite.\" We can produce content, but we struggle to produce *monuments*.\n\nThis is where Graphite Studio enters the narrative. Graphite Studio is not merely a tool for writing; it is a digital workbench designed to reintroduce the necessary friction and structural integrity of the older eras into the fluid environment of the modern screen. It is a visual, node-based workbench that functions as a synthesis of the best philosophies of writing throughout history.\n\nGraphite Studio addresses the \"stone age\" problems of the digital era—specifically, the lack of structure, the loss of permanence, and the dilution of intent. It solves these problems through a sophisticated architecture of controls. By utilizing Canon locks and Voice DNA, it ensures that the \"voice\" of the writer remains consistent across a vast manuscript, preventing the wandering drift that occurs when writing on a blank glass screen. It replaces the aimless cursor with a Beat Sheet and a Memory Bank, forcing the writer to ground their narrative in a physical-like structure before the first word is even typed.\n\nThe most critical component of Graphite Studio is the deterministic Zero-AI Slop Gate and the Hostile Auditor. These are the modern equivalents of the chisel and the press. They act as a filter, removing the \"slop\" that characterizes modern digital writing—the vague, repetitive, and hollow prose that emerges when the ease of the glass tablet overrides the discipline of the craft. The Hostile Auditor does not suggest what to write; it critiques the structural integrity of what has been written, demanding the same rigor that a stone-carver would feel when checking the alignment of a letter.\n\nFurthermore, the Surgical Rewriter and the Anti-Slop Blacklists act as the \"granite\" of the system. They provide a set of rules that the prose must adhere to, ensuring that every sentence carries weight and purpose. Graphite Studio takes the fluidity of the modern screen and wraps it in the structural constraints of the printing press and the typewriter. It allows for the rapid iteration of the digital age while enforcing the architectural demands of the stone tablet.\n\nIn Graphite Studio, the philosophy of writing is restored to its original state: a deliberate act of construction. It treats a manuscript not as a stream of consciousness, but as a build—a series of nodes, locks, and structural requirements. It solves the problem of the glass tablet by giving the writer a digital \"chisel.\" It allows the author to move with the speed of the modern era while maintaining the permanence and gravity of the ancient ones. By uniting these disparate eras of technology into a single, node-based workbench, Graphite Studio ensures that the act of writing remains a disciplined craft, a way to carve meaning out of the noise of the modern world. It is the stone tablet, the printing press, and the typewriter, all reimagined for the era of the glass screen.",
+        "status": "done",
+        "metrics": {
+          "words": 1322,
+          "score": 0
+        }
+      }
+    },
+    {
+      "id": "manuscriptStudio_my07mqbu_tu7",
+      "type": "proseNode",
+      "position": {
+        "x": 1660,
+        "y": 60
+      },
+      "data": {
+        "nodeType": "manuscriptStudio",
+        "title": "The Philosophy of Writing",
+        "fields": {
+          "author": "Graphite Studio (gemma4-heretic:12b-q4 (Local GPU))",
+          "manualDraft": "# The Philosophy of Writing\n\nThe history of human thought is a history of friction. To think is to move an idea from the internal landscape of the mind into a physical space where it can be observed, judged, and preserved. This movement has always required a medium—a physical substrate that resists the hand and demands a specific labor. From the first chisel strike on a limestone slab to the haptic feedback of a modern glass screen, the philosophy of writing remains a struggle against the limitations of the material.\n\nIn the earliest era of recorded thought, the medium was geological. Writing was an act of excavation. To carve a law or a prayer into a granite tablet was to commit to permanence. The stone did not offer the luxury of revision; it demanded the finality of the chisel. A scribe working in Mesopotamia did not think in sentences; they thought in shapes. Each wedge of a cuneiform character was a physical displacement of clay or a removal of stone. The philosophy here was one of monumentality. If a thought was worth writing, it was worth the labor of moving rock. The physical weight of the tablet dictated the weight of the ideas. There was no room for the ephemeral, for the wandering thought, or for the rapid correction. The stone tablet was a fortress for the collective memory, designed to outlast the individual who carved it.\n\nAs civilization migrated toward papyrus and parchment, the philosophy shifted from monumentality to portability. The transition from stone to organic fibers allowed for the birth of the fluid line. On a sheet of papyrus, the writer could move faster. The friction of the reed pen against the surface allowed for a more intimate connection between the neurological pulse of the author and the visual output of the text. However, this new fluidity introduced a new problem: the fragility of the medium. Unlike the granite slab, the scroll could rot, burn, or tear. The philosophy of writing became one of preservation through replication. Because the material was perishable, the act of copying became a sacred duty. The scribe became a curator of the fragile, ensuring that the ink—a mixture of soot and gum—did not fade into the fibers of the page.\n\nThe true revolution of the physical world arrived with the cast metal movable type and the printing press. This was the era of the mechanical press, where writing was democratized through the industrialization of the letter. The philosophy shifted from the individual hand to the standardized font. When Gutenberg’s press began to churn out pages, the \"voice\" of the writer was mediated by the physical constraints of the lead block. A letter had a fixed width; a line had a maximum length. The layout of the page began to dictate the rhythm of the thought. The printing press turned writing into a product—a commodity that could be distributed in thousands of identical copies. This era introduced the concept of the \"public\" text, where the writer’s primary concern was how the words would sit on a printed page, organized by headers, margins, and gutters.\n\nBy the twentieth century, the mechanical typewriter introduced a different kind of friction. The typewriter was a tactile machine of hammers and ribbons. It replaced the fluid motion of the pen with the percussive strike of the key. This era of writing was defined by the \"carbon copy\" and the index card. Every word had to be struck with intent; a mistake often required a strike-through or a new sheet of paper. The typewriter forced a certain discipline on the prose. It discouraged the rambling, wandering sentence because the physical act of re-typing a paragraph was a chore. The philosophy of writing here was one of precision. The writer worked in a workspace of metal, ink, and paper, where the physical limits of the carriage and the ribbon governed the flow of the narrative.\n\nToday, we live in the era of the glass tablet. The smartphone and the laptop screen have replaced the typewriter and the press. The friction has been almost entirely removed. We can delete, move, and rewrite with a flick of a finger. The philosophy of writing in the age of glass is one of infinite fluidity. Because the medium no longer resists us, the mind is prone to wandering. The ease of the glass screen allows for the \"infinite draft,\" where the barrier between a thought and its recorded form is nearly invisible. However, this lack of friction has created a new crisis: the dilution of the message. In an era where anyone can produce a thousand words in seconds, the \"slop\" of unrefined thought fills the digital void. The ease of the glass tablet has made it harder to achieve the weight of the stone tablet.\n\nThis is the central tension of our current moment. We have the speed of the digital age but we have lost the structural integrity of the ancient ages. We have the \"glass\" but we lack the \"granite.\" We can produce content, but we struggle to produce *monuments*.\n\nThis is where Graphite Studio enters the narrative. Graphite Studio is not merely a tool for writing; it is a digital workbench designed to reintroduce the necessary friction and structural integrity of the older eras into the fluid environment of the modern screen. It is a visual, node-based workbench that functions as a synthesis of the best philosophies of writing throughout history.\n\nGraphite Studio addresses the \"stone age\" problems of the digital era—specifically, the lack of structure, the loss of permanence, and the dilution of intent. It solves these problems through a sophisticated architecture of controls. By utilizing Canon locks and Voice DNA, it ensures that the \"voice\" of the writer remains consistent across a vast manuscript, preventing the wandering drift that occurs when writing on a blank glass screen. It replaces the aimless cursor with a Beat Sheet and a Memory Bank, forcing the writer to ground their narrative in a physical-like structure before the first word is even typed.\n\nThe most critical component of Graphite Studio is the deterministic Zero-AI Slop Gate and the Hostile Auditor. These are the modern equivalents of the chisel and the press. They act as a filter, removing the \"slop\" that characterizes modern digital writing—the vague, repetitive, and hollow prose that emerges when the ease of the glass tablet overrides the discipline of the craft. The Hostile Auditor does not suggest what to write; it critiques the structural integrity of what has been written, demanding the same rigor that a stone-carver would feel when checking the alignment of a letter.\n\nFurthermore, the Surgical Rewriter and the Anti-Slop Blacklists act as the \"granite\" of the system. They provide a set of rules that the prose must adhere to, ensuring that every sentence carries weight and purpose. Graphite Studio takes the fluidity of the modern screen and wraps it in the structural constraints of the printing press and the typewriter. It allows for the rapid iteration of the digital age while enforcing the architectural demands of the stone tablet.\n\nIn Graphite Studio, the philosophy of writing is restored to its original state: a deliberate act of construction. It treats a manuscript not as a stream of consciousness, but as a build—a series of nodes, locks, and structural requirements. It solves the problem of the glass tablet by giving the writer a digital \"chisel.\" It allows the author to move with the speed of the modern era while maintaining the permanence and gravity of the ancient ones. By uniting these disparate eras of technology into a single, node-based workbench, Graphite Studio ensures that the act of writing remains a disciplined craft, a way to carve meaning out of the noise of the modern world. It is the stone tablet, the printing press, and the typewriter, all reimagined for the era of the glass screen.",
+          "title": "The Philosophy of Writing"
+        },
+        "output": "# The Philosophy of Writing\n\nThe history of human thought is a history of friction. To think is to move an idea from the internal landscape of the mind into a physical space where it can be observed, judged, and preserved. This movement has always required a medium—a physical substrate that resists the hand and demands a specific labor. From the first chisel strike on a limestone slab to the haptic feedback of a modern glass screen, the philosophy of writing remains a struggle against the limitations of the material.\n\nIn the earliest era of recorded thought, the medium was geological. Writing was an act of excavation. To carve a law or a prayer into a granite tablet was to commit to permanence. The stone did not offer the luxury of revision; it demanded the finality of the chisel. A scribe working in Mesopotamia did not think in sentences; they thought in shapes. Each wedge of a cuneiform character was a physical displacement of clay or a removal of stone. The philosophy here was one of monumentality. If a thought was worth writing, it was worth the labor of moving rock. The physical weight of the tablet dictated the weight of the ideas. There was no room for the ephemeral, for the wandering thought, or for the rapid correction. The stone tablet was a fortress for the collective memory, designed to outlast the individual who carved it.\n\nAs civilization migrated toward papyrus and parchment, the philosophy shifted from monumentality to portability. The transition from stone to organic fibers allowed for the birth of the fluid line. On a sheet of papyrus, the writer could move faster. The friction of the reed pen against the surface allowed for a more intimate connection between the neurological pulse of the author and the visual output of the text. However, this new fluidity introduced a new problem: the fragility of the medium. Unlike the granite slab, the scroll could rot, burn, or tear. The philosophy of writing became one of preservation through replication. Because the material was perishable, the act of copying became a sacred duty. The scribe became a curator of the fragile, ensuring that the ink—a mixture of soot and gum—did not fade into the fibers of the page.\n\nThe true revolution of the physical world arrived with the cast metal movable type and the printing press. This was the era of the mechanical press, where writing was democratized through the industrialization of the letter. The philosophy shifted from the individual hand to the standardized font. When Gutenberg’s press began to churn out pages, the \"voice\" of the writer was mediated by the physical constraints of the lead block. A letter had a fixed width; a line had a maximum length. The layout of the page began to dictate the rhythm of the thought. The printing press turned writing into a product—a commodity that could be distributed in thousands of identical copies. This era introduced the concept of the \"public\" text, where the writer’s primary concern was how the words would sit on a printed page, organized by headers, margins, and gutters.\n\nBy the twentieth century, the mechanical typewriter introduced a different kind of friction. The typewriter was a tactile machine of hammers and ribbons. It replaced the fluid motion of the pen with the percussive strike of the key. This era of writing was defined by the \"carbon copy\" and the index card. Every word had to be struck with intent; a mistake often required a strike-through or a new sheet of paper. The typewriter forced a certain discipline on the prose. It discouraged the rambling, wandering sentence because the physical act of re-typing a paragraph was a chore. The philosophy of writing here was one of precision. The writer worked in a workspace of metal, ink, and paper, where the physical limits of the carriage and the ribbon governed the flow of the narrative.\n\nToday, we live in the era of the glass tablet. The smartphone and the laptop screen have replaced the typewriter and the press. The friction has been almost entirely removed. We can delete, move, and rewrite with a flick of a finger. The philosophy of writing in the age of glass is one of infinite fluidity. Because the medium no longer resists us, the mind is prone to wandering. The ease of the glass screen allows for the \"infinite draft,\" where the barrier between a thought and its recorded form is nearly invisible. However, this lack of friction has created a new crisis: the dilution of the message. In an era where anyone can produce a thousand words in seconds, the \"slop\" of unrefined thought fills the digital void. The ease of the glass tablet has made it harder to achieve the weight of the stone tablet.\n\nThis is the central tension of our current moment. We have the speed of the digital age but we have lost the structural integrity of the ancient ages. We have the \"glass\" but we lack the \"granite.\" We can produce content, but we struggle to produce *monuments*.\n\nThis is where Graphite Studio enters the narrative. Graphite Studio is not merely a tool for writing; it is a digital workbench designed to reintroduce the necessary friction and structural integrity of the older eras into the fluid environment of the modern screen. It is a visual, node-based workbench that functions as a synthesis of the best philosophies of writing throughout history.\n\nGraphite Studio addresses the \"stone age\" problems of the digital era—specifically, the lack of structure, the loss of permanence, and the dilution of intent. It solves these problems through a sophisticated architecture of controls. By utilizing Canon locks and Voice DNA, it ensures that the \"voice\" of the writer remains consistent across a vast manuscript, preventing the wandering drift that occurs when writing on a blank glass screen. It replaces the aimless cursor with a Beat Sheet and a Memory Bank, forcing the writer to ground their narrative in a physical-like structure before the first word is even typed.\n\nThe most critical component of Graphite Studio is the deterministic Zero-AI Slop Gate and the Hostile Auditor. These are the modern equivalents of the chisel and the press. They act as a filter, removing the \"slop\" that characterizes modern digital writing—the vague, repetitive, and hollow prose that emerges when the ease of the glass tablet overrides the discipline of the craft. The Hostile Auditor does not suggest what to write; it critiques the structural integrity of what has been written, demanding the same rigor that a stone-carver would feel when checking the alignment of a letter.\n\nFurthermore, the Surgical Rewriter and the Anti-Slop Blacklists act as the \"granite\" of the system. They provide a set of rules that the prose must adhere to, ensuring that every sentence carries weight and purpose. Graphite Studio takes the fluidity of the modern screen and wraps it in the structural constraints of the printing press and the typewriter. It allows for the rapid iteration of the digital age while enforcing the architectural demands of the stone tablet.\n\nIn Graphite Studio, the philosophy of writing is restored to its original state: a deliberate act of construction. It treats a manuscript not as a stream of consciousness, but as a build—a series of nodes, locks, and structural requirements. It solves the problem of the glass tablet by giving the writer a digital \"chisel.\" It allows the author to move with the speed of the modern era while maintaining the permanence and gravity of the ancient ones. By uniting these disparate eras of technology into a single, node-based workbench, Graphite Studio ensures that the act of writing remains a disciplined craft, a way to carve meaning out of the noise of the modern world. It is the stone tablet, the printing press, and the typewriter, all reimagined for the era of the glass screen.",
+        "status": "done",
+        "metrics": {
+          "words": 1322,
+          "readMins": 7,
+          "audiobookMins": 9,
+          "fkGrade": 9.6,
+          "slopScore": 0
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_researchFileLock_my07mq4j_92r_out-canon_aiSynthesizer_my07mq8r_c7v_in-canon",
+      "source": "researchFileLock_my07mq4j_92r",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_memoryBank_my07mq7u_bp9_out-canon_aiSynthesizer_my07mq8r_c7v_in-canon",
+      "source": "memoryBank_my07mq7u_bp9",
+      "sourceHandle": "out-canon",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_aiSynthesizer_my07mq8r_c7v_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "NEGATIVE"
+      },
+      "id": "e_antiSlopBlacklist_my07mq6b_wst_out-negative_aiSynthesizer_my07mq8r_c7v_in-negative",
+      "source": "antiSlopBlacklist_my07mq6b_wst",
+      "sourceHandle": "out-negative",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-negative"
+    },
+    {
+      "data": {
+        "portType": "BEAT"
+      },
+      "id": "e_beatSheet_my07mq6y_hah_out-beat_aiSynthesizer_my07mq8r_c7v_in-beat",
+      "source": "beatSheet_my07mq6y_hah",
+      "sourceHandle": "out-beat",
+      "target": "aiSynthesizer_my07mq8r_c7v",
+      "targetHandle": "in-beat"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_aiSynthesizer_my07mq8r_c7v_out-prose_slopGate_my07mq9m_4wx_in-prose",
+      "source": "aiSynthesizer_my07mq8r_c7v",
+      "sourceHandle": "out-prose",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "NEGATIVE"
+      },
+      "id": "e_antiSlopBlacklist_my07mq6b_wst_out-negative_slopGate_my07mq9m_4wx_in-negative",
+      "source": "antiSlopBlacklist_my07mq6b_wst",
+      "sourceHandle": "out-negative",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-negative"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_slopGate_my07mq9m_4wx_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "slopGate_my07mq9m_4wx",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_hostileAuditor_my07mqaf_wnb_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "CANON"
+      },
+      "id": "e_researchFileLock_my07mq4j_92r_out-canon_hostileAuditor_my07mqaf_wnb_in-canon",
+      "source": "researchFileLock_my07mq4j_92r",
+      "sourceHandle": "out-canon",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-canon"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_hostileAuditor_my07mqaf_wnb_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "hostileAuditor_my07mqaf_wnb",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_surgicalRewriter_my07mqb5_q6o_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-prose"
+    },
+    {
+      "data": {
+        "portType": "AUDIT"
+      },
+      "id": "e_slopGate_my07mq9m_4wx_out-audit_surgicalRewriter_my07mqb5_q6o_in-audit",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-audit"
+    },
+    {
+      "data": {
+        "portType": "AUDIT"
+      },
+      "id": "e_hostileAuditor_my07mqaf_wnb_out-audit_surgicalRewriter_my07mqb5_q6o_in-audit",
+      "source": "hostileAuditor_my07mqaf_wnb",
+      "sourceHandle": "out-audit",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-audit"
+    },
+    {
+      "data": {
+        "portType": "VOICE"
+      },
+      "id": "e_voiceRules_my07mq5k_z9s_out-voice_surgicalRewriter_my07mqb5_q6o_in-voice",
+      "source": "voiceRules_my07mq5k_z9s",
+      "sourceHandle": "out-voice",
+      "target": "surgicalRewriter_my07mqb5_q6o",
+      "targetHandle": "in-voice"
+    },
+    {
+      "data": {
+        "portType": "PROSE"
+      },
+      "id": "e_surgicalRewriter_my07mqb5_q6o_out-prose_manuscriptStudio_my07mqbu_tu7_in-prose",
+      "source": "surgicalRewriter_my07mqb5_q6o",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my07mqbu_tu7",
+      "targetHandle": "in-prose"
+    },
+    {
+      "id": "e_slopGate_my07mq9m_4wx_out-prose_manuscriptStudio_my07mqbu_tu7_in-prose",
+      "source": "slopGate_my07mq9m_4wx",
+      "sourceHandle": "out-prose",
+      "target": "manuscriptStudio_my07mqbu_tu7",
+      "targetHandle": "in-prose",
+      "data": {
+        "portType": "PROSE"
+      }
+    }
+  ],
+  "savedMemoryBanks": []
+}

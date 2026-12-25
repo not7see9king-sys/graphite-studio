@@ -190,5 +190,21 @@
     "file": "docs/showcase/local_benchmark_v2/llama3_1_8b.md",
     "firstLine": "Writing has been a cornerstone of human civilization for thousands of years, with various tools and materials emerging to facilitate the wri",
     "closingLine": "In conclusion, the Graphite Studio represents a major breakthrough in the evolution of writing, providing a platform that is both efficient and secure. By combi"
+  },
+  {
+    "model": "gemma4-heretic:12b-q4",
+    "gpuSplit": "100% GPU",
+    "elapsedSec": 162.3,
+    "tokPerSec": 38.6,
+    "words": 1322,
+    "wordDeltaFrom1200": 122,
+    "slopScore": 0,
+    "slopFlags": 0,
+    "fkGrade": 9.6,
+    "emDashes": 7,
+    "mentionsGraphite": true,
+    "file": "docs/showcase/local_benchmark_v2/gemma4_heretic_12b_q4.md",
+    "firstLine": "The history of human thought is a history of friction. To think is to move an idea from the internal landscape of the mind into a physical s",
+    "closingLine": "In Graphite Studio, the philosophy of writing is restored to its original state: a deliberate act of construction. It treats a manuscript not as a stream of con"
   }
 ]

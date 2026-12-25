@@ -117,7 +117,7 @@ interface StudioState {
   viewLayout: 'graph' | 'stack';
   isRunning: boolean;
   chatBusyNodeIds: string[];
-  activeModal: null | 'presets' | 'customWizard' | 'engine' | 'zen' | 'diff' | 'snapshots' | 'clearConfirm' | 'commandPalette' | 'theme' | 'documentImport' | 'marketplace' | 'account' | 'calendar' | 'noteFullscreen' | 'updates';
+  activeModal: null | 'presets' | 'customWizard' | 'engine' | 'zen' | 'diff' | 'snapshots' | 'clearConfirm' | 'commandPalette' | 'theme' | 'documentImport' | 'marketplace' | 'account' | 'calendar' | 'noteFullscreen' | 'updates' | 'tour';
   availableUpdate: AvailableUpdateInfo | null;
   updateModalTab: 'updates' | 'whatsnew';
   activeDrawer: null | 'nodes' | 'codex' | 'academy';
@@ -189,6 +189,7 @@ interface StudioState {
   // Execution & Interactive Chat Architect
   runPipeline: (startFromNodeId?: string, forceRerun?: boolean) => Promise<void>;
   sendChatMessage: (chatNodeId: string, userText: string) => Promise<void>;
+  relayChatToPeer: (sourceChatId: string, targetChatId: string, rounds?: number) => Promise<void>;
 
   // Local Environment & User Memory (Hermes-style)
   refreshLocalEnvironment: () => Promise<LocalEnvironmentInfo>;
@@ -1551,6 +1552,43 @@ export const useStudioStore = create<StudioState>()(
         set((s) => {
           s.chatBusyNodeIds = s.chatBusyNodeIds.filter((id) => id !== chatNodeId);
         });
+      }
+    },
+
+    relayChatToPeer: async (sourceChatId, targetChatId, rounds = 1) => {
+      const clampedRounds = Math.max(1, Math.min(4, Math.floor(rounds)));
+      let currentSourceId = sourceChatId;
+      let currentTargetId = targetChatId;
+
+      for (let step = 0; step < clampedRounds; step++) {
+        const state = get();
+        if (state.chatBusyNodeIds.includes(currentTargetId)) break;
+        const src = state.nodes.find((n) => n.id === currentSourceId && n.data.nodeType === 'chatArchitect');
+        const tgt = state.nodes.find((n) => n.id === currentTargetId && n.data.nodeType === 'chatArchitect');
+        if (!src || !tgt) break;
+
+        const lastAssistant = [...(src.data.chatMessages ?? [])]
+          .reverse()
+          .find((m) => m.role === 'assistant' && !m.id.startsWith('welcome_'));
+        const payload = (lastAssistant?.content || src.data.output || '').trim();
+        if (!payload) {
+          if (step === 0) {
+            get().showToast(`"${src.data.title}" needs at least one AI reply before relaying to "${tgt.data.title}".`);
+          }
+          break;
+        }
+
+        const relayPrompt =
+          clampedRounds === 1
+            ? `[Relayed from linked AI Chat "${src.data.title}"]\n\n${payload}\n\nRespond directly from your role, model perspective, and wired context.`
+            : `[Live AI-to-AI Exchange - Turn ${step + 1} of ${clampedRounds} from "${src.data.title}"]\n\n${payload}\n\nRespond directly to "${src.data.title}" from your role. Challenge weak spots, add concrete specifics, and keep your reply crisp.`;
+
+        await get().sendChatMessage(currentTargetId, relayPrompt);
+
+        // Alternate speakers on multi-turn exchanges so both wired Chat windows actually converse
+        const nextSource = currentTargetId;
+        currentTargetId = currentSourceId;
+        currentSourceId = nextSource;
       }
     },
 

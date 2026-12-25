@@ -34,6 +34,7 @@ import { DocumentImportModal } from '@/studio/DocumentImportModal';
 import { EngineSettingsModal } from '@/studio/EngineSettingsModal';
 import { MarketplaceModal } from '@/studio/MarketplaceModal';
 import { NodePaletteDrawer } from '@/studio/NodePaletteDrawer';
+import { OnboardingTourModal } from '@/studio/OnboardingTourModal';
 import { ThemeStudioModal } from '@/studio/ThemeStudioModal';
 import { ZenEditorModal } from '@/studio/ZenEditorModal';
 import {
@@ -875,19 +876,30 @@ describe('Graphite High-Leverage Features', () => {
     expect(cleaned.text).toContain('"Stand still," Mara said - without blinking.');
     expect(cleaned.text).not.toContain('  ');
 
-    // 5. Academy honest expectations & Philosophy of Writing Real Results + live snapshots
+    // 5. Academy honest expectations & Philosophy of Writing Real Results + live snapshots (17 same-prompt runs, all local entries labelled Local GPU, no spilled 14B)
     expect(ACADEMY_HONEST_EXPECTATION.headline).toContain('Stephen King');
-    expect(PHILOSOPHY_BENCHMARK_RESULTS.length).toBe(21);
-    expect(PHILOSOPHY_BENCHMARK_RESULTS.filter((r) => r.hasValidSnapshot).length).toBe(20);
-    expect(PHILOSOPHY_BENCHMARK_RESULTS.find((r) => r.id === 'graphite-architect-14b')?.hasValidSnapshot).toBe(false);
+    expect(PHILOSOPHY_BENCHMARK_RESULTS.length).toBe(17);
+    expect(PHILOSOPHY_BENCHMARK_RESULTS.filter((r) => r.hasValidSnapshot).length).toBe(17);
+    expect(PHILOSOPHY_BENCHMARK_RESULTS.some((r) => r.id === 'graphite-architect-14b')).toBe(false);
+    for (const entry of PHILOSOPHY_BENCHMARK_RESULTS) {
+      if (entry.tier !== 'Cloud Frontier') {
+        expect(entry.model).toContain('Local GPU');
+        expect(entry.tier).toContain('Local GPU');
+      }
+    }
     const academyHtml = renderToStaticMarkup(createElement(AcademyDrawer));
     expect(academyHtml).toContain('Real Results');
     expect(academyHtml).toContain('No Day-One Stephen King Button');
+
+    // 6. Skippable 6-step Quick Tour modal renders cleanly
+    const tourHtml = renderToStaticMarkup(createElement(OnboardingTourModal));
+    expect(tourHtml).toContain('Skip Tour');
+    expect(tourHtml).toContain('Step 1 of 6');
   });
 
-  it('loads all 20 valid Philosophy of Writing canvas snapshots with essays, Slop Gate reports, and auditor critiques', async () => {
+  it('loads all 17 same-prompt Philosophy of Writing canvas snapshots and supports AI-to-AI linked chat conversations', async () => {
     const validEntries = PHILOSOPHY_BENCHMARK_RESULTS.filter((r) => r.hasValidSnapshot);
-    expect(validEntries.length).toBe(20);
+    expect(validEntries.length).toBe(17);
     for (const entry of validEntries) {
       expect(isValidShowcaseId(entry.id)).toBe(true);
       if (!isValidShowcaseId(entry.id)) continue;
@@ -898,6 +910,35 @@ describe('Graphite High-Leverage Features', () => {
       expect(loaded.slopGateReport).toContain('SLOP GATE');
       expect(loaded.auditorCritique.length).toBeGreaterThan(200);
     }
+
+    // Wire two Chat Architect windows together and run a 2-turn AI-to-AI exchange offline
+    const store = useStudioStore.getState();
+    store.clearGraph();
+    store.setEngineConfig({ provider: 'offline' });
+    const chatA = store.addNode('chatArchitect');
+    const chatB = store.addNode('chatArchitect');
+    store.updateNodeData(chatA, { title: 'Chat Strategist' });
+    store.updateNodeData(chatB, { title: 'Chat Critic' });
+    store.connectEdge({
+      source: chatA,
+      sourceHandle: 'out-prose',
+      target: chatB,
+      targetHandle: 'in-prose',
+      portType: 'PROSE',
+    });
+    await store.sendChatMessage(chatA, 'Outline a grim maritime mystery setting.');
+    await store.relayChatToPeer(chatA, chatB, 2);
+
+    const afterChats = useStudioStore.getState();
+    const nodeA = afterChats.nodes.find((n) => n.id === chatA);
+    const nodeB = afterChats.nodes.find((n) => n.id === chatB);
+    expect((nodeB?.data.chatMessages?.length ?? 0)).toBeGreaterThanOrEqual(3);
+    expect(
+      nodeB?.data.chatMessages?.some((m) => m.content.includes('Live AI-to-AI Exchange - Turn 1 of 2'))
+    ).toBe(true);
+    expect(
+      nodeA?.data.chatMessages?.some((m) => m.content.includes('Live AI-to-AI Exchange - Turn 2 of 2'))
+    ).toBe(true);
 
     // In-app updater version comparison & What's New modal render
     expect(isNewerVersion('0.9.1-beta', '0.9.0-beta')).toBe(true);

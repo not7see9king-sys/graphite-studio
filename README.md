@@ -1,6 +1,16 @@
 # Graphite Studio (`v0.9.0-beta`)
 
-Open-core, local-first visual node studio for creative writers, Dungeon Masters, researchers, legal teams, and small businesses. Built with React 19, TypeScript, Tailwind CSS v4, `@xyflow/react`, and Tauri v2 (Rust).
+**ComfyUI for words, research, legal audits, and multi-model AI workflows - 100% local-first, zero-AI capable, and built on React 19 + Tauri v2 (Rust).**
+
+Stop cramming world bibles, research exhibits, outlines, voice rules, and drafts into one flat text box or stateless chat window. Graphite Studio turns writing, editing, tabletop campaign prep, and document cross-referencing into a **visual, wired node workbench** where every constraint, source file, and editorial pass stays inspectable on one canvas.
+
+- **Works 100% Offline (Zero-AI Mode):** Deterministic Zero-AI Slop Gate, Voice DNA cadence telemetry, Zero-AI Project Folder Learning, Legal Contradiction Cross-Ref, Spreadsheets, SQLite, Calendar, Billable Timer, Invoices, and Zen Focus Editor work with zero API keys and zero cloud calls.
+- **Mix Frontier + Local GPU Models on One Board (Architect Mode):** Put a Cloud Frontier model on **AI Chat Architect** or **Hostile Auditor** while a fast Local GPU model (`Ollama` / `llama-server`) handles drafting, rewrites, or Memory Bank absorption - or switch to **Apprentice Mode** to hide every technical knob.
+- **Link Multiple AI Chat Windows Together:** Drop two or more **AI Chat Architect** nodes on the canvas, wire them together, and click **Relay 1x**, **Converse 2x**, or **Debate 4x** to watch different models, skills, or characters converse live.
+
+---
+
+## Downloads & Quick Start
 
 - **Desktop Installers (GitHub Releases):**
   - **Linux:** `.AppImage`, `.deb`, `.rpm`, and Arch / CachyOS `PKGBUILD` ([packaging/arch](packaging/arch))
@@ -10,18 +20,8 @@ Open-core, local-first visual node studio for creative writers, Dungeon Masters,
   - Image: `ghcr.io/not7see9king-sys/graphite-studio:0.9.0-beta` (and `:latest`)
   - Local clean build: `docker compose up -d --build` -> `http://127.0.0.1:4173/`
 
-## Highlights
-- **35 Visual Nodes, 33 Pre-Wired Pipelines & 12 Built-In Skills:** Creative writing, Anti-Slop auditing, Voice DNA, reusable auto-absorbing Memory Banks, interactive AI Chat Architects, Live D&D Dungeon Master table, Legal Contradiction Auditor, Work & Billable Timer (with shift cap + AES-256 user lock), Invoice Generator, Spreadsheet/Ledger, SQLite, Word `.docx`, Web Browser, In-App Email Drafter, Multi-Platform Messaging Hub, Google Workspace OAuth 2.0, Sticky Notes, Calendar, and Zero-AI ComfyUI / External App bridges.
-- **100% Zero-AI Offline Mode + Local LLMs + Cloud OAuth:** Works completely offline with deterministic Slop Gate, Voice DNA, Zero-AI Craft Diagnostics, and Zero-AI Project Folder Learning, or connects to local Ollama / `llama-server`, Nous Portal OAuth, OpenRouter OAuth PKCE, GitHub Models, and CLI subscriptions (`hermes`, `claude`, `codex`, `opencode`).
-- **Zen Focus Editor:** Distraction-free writing desk with live Craft X-Ray, `[[LOCK]]...[[/LOCK]]` human sentence guards, Selection Polish (Tighten, Strip Filters, Show Don't Tell, Check vs Canon), Zero-AI Craft Diagnostics & Format Normaliser, native OS Save As exports (`.md`, `.txt`, `.fountain`, `.docx`, Print/PDF), 15-minute Word Sprint Timer, and native OS Read Aloud.
-- **Writing Craft Academy & Live Benchmarks:** Includes 8 anti-slop craft lessons, a complete 35-Node Beginner's Guide with Stone-Age desk equivalents, and a **Real Results** tab comparing *The Philosophy of Writing* across `6` models with a live full-essay reader and `5` one-click 10-node canvas snapshots.
-- **Beta Edition Vault & GPU Performance Controls:** 50 Colour Themes (10 Core + 9 Beta Vault Suites + 31 Atelier), 15 multi-layer SVG Ribbon Connector architectures, 10 pointer-tracked Reactive Surface modes, PC System Font Scanner + Curated Foundry fonts, plus live Canvas Render Mode (`Smooth`, `Ultra-Fast`, `High Visuals`) and Desktop WebView GPU Acceleration settings.
-- **Beta Release Posture:** Full open-core desktop studio is free during `v0.9.0-beta`. Paid plans, commercial Marketplace packs, and community package uploads are locked as `Available at V1.0 Launch`.
-
-## Quick Start with Docker
-
 ```bash
-# Pull from GitHub Container Registry (after release workflow runs)
+# Run instantly with Docker
 docker pull ghcr.io/not7see9king-sys/graphite-studio:latest
 docker run -d -p 4173:80 --name graphite-studio ghcr.io/not7see9king-sys/graphite-studio:latest
 
@@ -29,6 +29,19 @@ docker run -d -p 4173:80 --name graphite-studio ghcr.io/not7see9king-sys/graphit
 docker compose up -d --build
 # Open http://127.0.0.1:4173/
 ```
+
+---
+
+## What Makes Graphite Studio Different
+
+- **35 Visual Nodes, 33 Pre-Wired Pipelines & 12 Built-In Skills:** Creative fiction, essays, Anti-Slop auditing, Voice DNA, reusable auto-absorbing Memory Banks, multi-window AI Chat Architects, Live D&D Dungeon Master table, Legal Contradiction Auditor, Work & Billable Timer (with shift cap + AES-256 user lock), Invoice Generator, Spreadsheet/Ledger, SQLite, Word `.docx`, Web Browser, In-App Email Drafter, Multi-Platform Messaging Hub, Google Workspace OAuth 2.0, Sticky Notes, Calendar, and Zero-AI ComfyUI / External App bridges.
+- **Skippable 6-Step Quick Tour:** First-time users get an instant guided tour of the canvas, modes, multi-chat linking, and Zen Editor (with a 1-click **Skip Tour** button and replay under **Studio -> Quick Tour**).
+- **Zen Focus Editor:** Distraction-free desk with live Craft X-Ray, `[[LOCK]]...[[/LOCK]]` human sentence guards, Selection Polish (Tighten, Strip Filters, Show Don't Tell, Check vs Canon), Zero-AI Craft Diagnostics & Format Normaliser, native OS Save As exports (`.md`, `.txt`, `.fountain`, `.docx`, Print/PDF), 15-minute Word Sprint Timer, and native OS Read Aloud.
+- **Writing Craft Academy & 17 Live Benchmark Canvases:** 8 anti-slop craft lessons, a complete 35-Node Beginner's Guide with Stone-Age desk equivalents, and a **Real Results** tab comparing *The Philosophy of Writing* across **`4` Cloud Frontier + `13` Local GPU models** on the exact same prompt - every single one loadable as a live `10`-node canvas.
+- **Beta Edition Vault & GPU Performance Controls:** 50 Colour Themes (10 Core + 9 Beta Vault Suites + 31 Atelier), 15 multi-layer SVG Ribbon Connector architectures, 10 pointer-tracked Reactive Surface modes, PC System Font Scanner, plus live Canvas Render Mode (`Smooth`, `Ultra-Fast`, `High Visuals`) and Desktop WebView GPU Acceleration settings.
+- **Beta Release Posture:** Full open-core desktop studio is free during `v0.9.0-beta`. Paid plans, commercial Marketplace packs, and community package uploads remain locked as `Available at V1.0 Launch`.
+
+---
 
 ## Build from Source
 
@@ -70,10 +83,12 @@ npm run tauri build -- --bundles dmg
 cd packaging/arch && makepkg -si
 ```
 
-## Documentation, Showcases & Security
+---
+
+## Documentation, Benchmarks & Security
+- **Apples-to-Apples 17-Model Benchmark (`4` Frontier + `13` Local GPU):** [docs/THE_PHILOSOPHY_OF_WRITING_LOCAL_BENCHMARK_V2.md](docs/THE_PHILOSOPHY_OF_WRITING_LOCAL_BENCHMARK_V2.md)
 - **Writing with Graphite for Dummies (35-Node Guide):** [docs/WRITING_WITH_GRAPHITE_FOR_DUMMIES.md](docs/WRITING_WITH_GRAPHITE_FOR_DUMMIES.md)
-- **The Philosophy of Writing (Gemini Neon Showcase):** [docs/THE_PHILOSOPHY_OF_WRITING_GEMINI_NEON_SHOWCASE.md](docs/THE_PHILOSOPHY_OF_WRITING_GEMINI_NEON_SHOWCASE.md)
-- **The Philosophy of Writing (Local Graphite LLM Benchmark Report):** [docs/THE_PHILOSOPHY_OF_WRITING_GRAPHITE_REPORT.md](docs/THE_PHILOSOPHY_OF_WRITING_GRAPHITE_REPORT.md)
 - **Node & Plugin Authoring Guide (Hard Way + AI Way + Creator Payouts):** [docs/PLUGIN_AND_NODE_GUIDE.md](docs/PLUGIN_AND_NODE_GUIDE.md)
+- **External AI Agent Bridge (`hermes`, `claude`, `codex`, `opencode`):** [AGENT_BRIDGE.md](AGENT_BRIDGE.md)
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Security & Marketplace Screening:** [SECURITY.md](SECURITY.md)

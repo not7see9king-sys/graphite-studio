@@ -66,12 +66,14 @@ function renderInlineFormattedText(text: string): ReactNode {
 }
 
 export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeCardProps) {
+  const nodes = useStudioStore((s) => s.nodes);
   const edges = useStudioStore((s) => s.edges);
   const engineConfig = useStudioStore((s) => s.engineConfig);
   const localEnv = useStudioStore((s) => s.localEnv);
   const userMemories = useStudioStore((s) => s.userMemories);
   const chatBusyNodeIds = useStudioStore((s) => s.chatBusyNodeIds);
   const sendChatMessage = useStudioStore((s) => s.sendChatMessage);
+  const relayChatToPeer = useStudioStore((s) => s.relayChatToPeer);
   const updateNodeField = useStudioStore((s) => s.updateNodeField);
   const updateNodeData = useStudioStore((s) => s.updateNodeData);
   const removeNode = useStudioStore((s) => s.removeNode);
@@ -79,6 +81,7 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
 
   const [draftInput, setDraftInput] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(true);
+  const [selectedPeerChatId, setSelectedPeerChatId] = useState<string>('');
   const [liveProviderModels, setLiveProviderModels] = useState<string[]>([]);
   const [loadingModels, setLoadingModels] = useState(false);
   const [expandedThinkingIds, setExpandedThinkingIds] = useState<Record<string, boolean>>({});
@@ -102,6 +105,20 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
     () => edges.filter((e) => e.source === id || e.target === id).length,
     [edges, id]
   );
+
+  // Detect any OTHER Chat Architect nodes wired to/from this chat window for live AI-to-AI conversations
+  const linkedPeerChats = useMemo(() => {
+    const peerIds = new Set<string>();
+    for (const e of edges) {
+      if (e.source === id && e.target !== id) peerIds.add(e.target);
+      if (e.target === id && e.source !== id) peerIds.add(e.source);
+    }
+    return nodes.filter((n) => peerIds.has(n.id) && n.data.nodeType === 'chatArchitect');
+  }, [edges, nodes, id]);
+
+  const activePeerChat =
+    linkedPeerChats.find((p) => p.id === selectedPeerChatId) ?? linkedPeerChats[0] ?? null;
+  const isAnyLinkedPeerBusy = activePeerChat ? chatBusyNodeIds.includes(activePeerChat.id) : false;
 
   // Re-engage auto-scroll whenever a new message starts (user sends or assistant begins)
   useEffect(() => {
@@ -556,6 +573,60 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
               />
               Learn user style (Hermes memory)
             </label>
+          </div>
+        </div>
+      )}
+
+      {/* Linked AI-to-AI Conversation Bar (appears ONLY when wired to another Chat Architect node) */}
+      {activePeerChat && (
+        <div className="nodrag shrink-0 flex flex-wrap items-center justify-between gap-1.5 border-b border-violet-500/30 bg-violet-950/35 px-3 py-1.5 text-[10px]">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Bot className="h-3 w-3 shrink-0 text-violet-300" />
+            <span className="font-semibold text-violet-200">Linked Chat:</span>
+            {linkedPeerChats.length > 1 ? (
+              <select
+                value={activePeerChat.id}
+                onChange={(e) => setSelectedPeerChatId(e.target.value)}
+                className="max-w-[140px] truncate rounded border border-violet-500/40 bg-slate-900 px-1.5 py-0.5 text-[10px] text-violet-100"
+              >
+                {linkedPeerChats.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.data.title}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="truncate font-medium text-violet-100">{activePeerChat.data.title}</span>
+            )}
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={isBusy || isAnyLinkedPeerBusy}
+              onClick={() => void relayChatToPeer(id, activePeerChat.id, 1)}
+              title={`Send this chat's latest reply to ${activePeerChat.data.title}`}
+              className="rounded border border-violet-500/45 bg-violet-500/20 px-1.5 py-0.5 font-medium text-violet-100 hover:bg-violet-500/35 disabled:opacity-40"
+            >
+              Relay 1x
+            </button>
+            <button
+              type="button"
+              disabled={isBusy || isAnyLinkedPeerBusy}
+              onClick={() => void relayChatToPeer(id, activePeerChat.id, 2)}
+              title="Run a 2-turn back-and-forth exchange between these two AI Chat windows"
+              className="rounded border border-sky-500/45 bg-sky-500/20 px-1.5 py-0.5 font-medium text-sky-100 hover:bg-sky-500/35 disabled:opacity-40"
+            >
+              Converse 2x
+            </button>
+            <button
+              type="button"
+              disabled={isBusy || isAnyLinkedPeerBusy}
+              onClick={() => void relayChatToPeer(id, activePeerChat.id, 4)}
+              title="Run a 4-turn live debate between these two AI Chat windows"
+              className="rounded border border-emerald-500/45 bg-emerald-500/20 px-1.5 py-0.5 font-medium text-emerald-100 hover:bg-emerald-500/35 disabled:opacity-40"
+            >
+              Debate 4x
+            </button>
           </div>
         </div>
       )}

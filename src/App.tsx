@@ -69,6 +69,10 @@ import { EngineSettingsModal } from '@/studio/EngineSettingsModal';
 import { MarketplaceModal } from '@/studio/MarketplaceModal';
 import { NodePaletteDrawer } from '@/studio/NodePaletteDrawer';
 import { NoteFullscreenModal } from '@/studio/NoteFullscreenModal';
+import {
+  hasCompletedOnboardingTour,
+  OnboardingTourModal,
+} from '@/studio/OnboardingTourModal';
 import { PresetGalleryModal } from '@/studio/PresetGalleryModal';
 import { SnapshotsModal } from '@/studio/SnapshotsModal';
 import { ThemeStudioModal } from '@/studio/ThemeStudioModal';
@@ -187,6 +191,8 @@ export function App() {
         const { justUpdated } = checkVersionJustUpdated(APP_VERSION);
         if (justUpdated) {
           openUpdatesModal('whatsnew');
+        } else if (!hasCompletedOnboardingTour()) {
+          setActiveModal('tour');
         }
         window.setTimeout(() => {
           void checkForStudioUpdate(APP_VERSION)
@@ -621,6 +627,18 @@ export function App() {
                     type="button"
                     onClick={() => {
                       setStudioMenuOpen(false);
+                      setActiveModal('tour');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-sky-400" />
+                    Quick Tour (6-Step Guide)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudioMenuOpen(false);
                       setActiveDrawer('academy');
                     }}
                     className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
@@ -849,6 +867,7 @@ export function App() {
       {activeModal === 'calendar' && <CalendarModal />}
       {activeModal === 'noteFullscreen' && <NoteFullscreenModal />}
       {activeModal === 'updates' && <UpdateModal />}
+      {activeModal === 'tour' && <OnboardingTourModal />}
       <input
         ref={projectOpenInputRef}
         type="file"
