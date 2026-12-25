@@ -21,7 +21,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self' ipc: http://ipc.localhost asset: https://asset.localhost; img-src 'self' asset: http://asset.localhost https://asset.localhost data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* http://localhost:* https:; font-src 'self' data: https:; frame-src https://www.youtube.com https://open.spotify.com https:;"
+      "csp": "default-src 'self' ipc: http://ipc.localhost asset: https://asset.localhost; img-src 'self' asset: http://asset.localhost https://asset.localhost data: blob: https:; media-src 'self' blob: data: http://127.0.0.1:* http://localhost:*; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* http://localhost:* https:; font-src 'self' data: https:; frame-src https://www.youtube.com https://open.spotify.com https:;"
     }
   },
   "bundle": {

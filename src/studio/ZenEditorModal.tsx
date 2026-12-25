@@ -18,7 +18,16 @@ import {
   X,
 } from 'lucide-react';
 import { getPlatformAdapter } from '@/adapters';
+import type { VoiceStudioStatus } from '@/adapters/types';
 import { analyzeCraftDiagnostics, normalizeManuscriptText } from '@/engine/craftDiagnostics';
+import {
+  formatVoiceLabel,
+  loadVoiceStudioSettings,
+  probeVoiceStudio,
+  readAloudSmart,
+  saveVoiceStudioSettings,
+  stopReadAloudSmart,
+} from '@/engine/voiceStudioClient';
 import { computeWordDiff } from '@/engine/diffEngine';
 import { buildDocxBytes, buildPrintableHtml } from '@/engine/docxExporter';
 import { exportFountain, exportMarkdown, exportPlainText } from '@/engine/exporters';
@@ -182,6 +191,8 @@ export function ZenEditorModal() {
   const [text, setText] = useState(initialText);
   const [xrayEnabled, setXrayEnabled] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [vsStatus, setVsStatus] = useState<VoiceStudioStatus | null>(null);
+  const [selectedVoice, setSelectedVoice] = useState<string>(() => loadVoiceStudioSettings().voice);
   const [zenNotice, setZenNotice] = useState<string | null>(null);
   const [selectedWordCount, setSelectedWordCount] = useState(0);
   const selectionRangeRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
@@ -235,8 +246,15 @@ export function ZenEditorModal() {
   }, [sprintRunning]);
 
   useEffect(() => {
+    let active = true;
+    void probeVoiceStudio()
+      .then((st) => {
+        if (active) setVsStatus(st);
+      })
+      .catch(() => {});
     return () => {
-      void getPlatformAdapter().stopSpeech().catch(() => {});
+      active = false;
+      void stopReadAloudSmart().catch(() => {});
     };
   }, []);
 
@@ -383,9 +401,8 @@ export function ZenEditorModal() {
   };
 
   const handleToggleSpeech = async () => {
-    const adapter = getPlatformAdapter();
     if (isSpeaking) {
-      await adapter.stopSpeech().catch(() => {});
+      await stopReadAloudSmart().catch(() => {});
       setIsSpeaking(false);
       notifyZen('Read Aloud stopped.');
       return;
@@ -397,8 +414,21 @@ export function ZenEditorModal() {
     }
     try {
       setIsSpeaking(true);
-      const engineUsed = await adapter.speakText(clean, 1.0);
-      notifyZen(`Reading aloud via ${engineUsed}. Click "Stop Audio" anytime.`);
+      const { engine, isAsyncQueue } = await readAloudSmart(clean, {
+        voiceOverride: selectedVoice,
+        onStatus: (msg) => notifyZen(msg),
+        onFinish: () => {
+          setIsSpeaking(false);
+          notifyZen('Read Aloud complete.');
+        },
+        onError: (msg) => {
+          setIsSpeaking(false);
+          notifyZen(`VoiceStudio error: ${msg}`);
+        },
+      });
+      if (!isAsyncQueue) {
+        notifyZen(`Reading aloud via ${engine}. Click "Stop Audio" anytime.`);
+      }
     } catch (err) {
       setIsSpeaking(false);
       notifyZen(err instanceof Error ? err.message : 'Read Aloud unavailable on this system.');
@@ -489,12 +519,39 @@ export function ZenEditorModal() {
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
               isSpeaking
                 ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                : vsStatus?.available
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                  : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
             }`}
+            title={
+              vsStatus?.available
+                ? `Read Aloud via VoiceStudio (${vsStatus.engine ?? 'local GPU'})`
+                : 'Read Aloud via OS speech engine'
+            }
           >
             {isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-            {isSpeaking ? 'Stop Audio' : 'Read Aloud'}
+            {isSpeaking ? 'Stop Audio' : vsStatus?.available ? 'Read Aloud (VoiceStudio)' : 'Read Aloud'}
           </button>
+
+          {vsStatus?.available && vsStatus.voices.length > 0 && (
+            <select
+              value={selectedVoice}
+              onChange={(e) => {
+                const nextVoice = e.target.value;
+                setSelectedVoice(nextVoice);
+                const curr = loadVoiceStudioSettings();
+                saveVoiceStudioSettings({ ...curr, voice: nextVoice });
+              }}
+              title="VoiceStudio Voice / Cloned Profile"
+              className="max-w-[165px] truncate rounded-lg border border-emerald-500/35 bg-slate-950 px-2 py-1.5 text-[11px] text-emerald-200 outline-none focus:border-emerald-400"
+            >
+              {vsStatus.voices.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {formatVoiceLabel(v)}
+                </option>
+              ))}
+            </select>
+          )}
 
           {/* 15-min Word Sprint Timer */}
           <div className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs">

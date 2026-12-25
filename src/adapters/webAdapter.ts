@@ -116,6 +116,122 @@ export class WebAdapter implements PlatformAdapter {
     }
   }
 
+  async sendOsNotification(title: string, body: string): Promise<boolean> {
+    if (typeof window === 'undefined' || !('Notification' in window)) return false;
+    if (Notification.permission !== 'granted') return false;
+    try {
+      new Notification(title, { body });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async getVoiceStudioStatus(baseUrl = 'http://127.0.0.1:3900'): Promise<import('./types').VoiceStudioStatus> {
+    const cleanBase = baseUrl.trim().replace(/\/$/, '') || 'http://127.0.0.1:3900';
+    try {
+      const healthRes = await fetch(`${cleanBase}/health`, { signal: AbortSignal.timeout(3000) });
+      if (!healthRes.ok) {
+        return { available: false, baseUrl: cleanBase, voices: [] };
+      }
+      const health = (await healthRes.json().catch(() => ({}))) as {
+        version?: string;
+        engine?: string;
+        device?: string;
+      };
+      const voices: import('./types').VoiceStudioVoice[] = [];
+      const seen = new Set<string>();
+
+      try {
+        const profRes = await fetch(`${cleanBase}/profiles`, { signal: AbortSignal.timeout(3000) });
+        if (profRes.ok) {
+          const arr = (await profRes.json()) as Array<{ id?: string; name?: string; description?: string }>;
+          for (const p of arr) {
+            const id = String(p.id || '').trim();
+            if (id && !seen.has(id)) {
+              seen.add(id);
+              voices.push({
+                id,
+                name: String(p.name || id).trim(),
+                kind: 'profile',
+                description: p.description || null,
+              });
+            }
+          }
+        }
+      } catch {
+        // profiles endpoint optional
+      }
+
+      if (!seen.has('default')) {
+        seen.add('default');
+        voices.push({
+          id: 'default',
+          name: 'Active Engine Default',
+          kind: 'builtin',
+          description: 'Uses whichever voice is active in VoiceStudio.',
+        });
+      }
+
+      try {
+        const vRes = await fetch(`${cleanBase}/v1/audio/voices`, { signal: AbortSignal.timeout(3000) });
+        if (vRes.ok) {
+          const payload = (await vRes.json()) as {
+            voices?: Array<{ voice_id?: string; id?: string; name?: string; description?: string }>;
+          };
+          for (const v of payload.voices ?? []) {
+            const id = String(v.voice_id || v.id || '').trim();
+            if (id && !seen.has(id)) {
+              seen.add(id);
+              voices.push({
+                id,
+                name: String(v.name || id).trim(),
+                kind: 'builtin',
+                description: v.description || null,
+              });
+            }
+          }
+        }
+      } catch {
+        // voices endpoint optional
+      }
+
+      return {
+        available: true,
+        version: health.version ?? null,
+        engine: health.engine ?? null,
+        device: health.device ?? null,
+        baseUrl: cleanBase,
+        voices,
+      };
+    } catch {
+      return { available: false, baseUrl: cleanBase, voices: [] };
+    }
+  }
+
+  async synthesizeVoiceStudio(params: {
+    baseUrl?: string;
+    text: string;
+    voice: string;
+    speed?: number;
+  }): Promise<Uint8Array> {
+    const cleanBase = (params.baseUrl || 'http://127.0.0.1:3900').trim().replace(/\/$/, '');
+    const res = await fetch(`${cleanBase}/v1/audio/speech`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        input: params.text,
+        voice: params.voice || 'default',
+        response_format: 'wav',
+        speed: params.speed ?? 1.0,
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`VoiceStudio HTTP ${res.status}: ${await res.text()}`);
+    }
+    return new Uint8Array(await res.arrayBuffer());
+  }
+
   async getGraphicsPrefs(): Promise<GraphicsPrefs> {
     const saved =
       typeof localStorage !== 'undefined'

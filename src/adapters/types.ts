@@ -107,6 +107,22 @@ export interface DirectoryEntryInfo {
   size: number;
 }
 
+export interface VoiceStudioVoice {
+  id: string;
+  name: string;
+  kind: 'profile' | 'builtin';
+  description?: string | null;
+}
+
+export interface VoiceStudioStatus {
+  available: boolean;
+  version?: string | null;
+  engine?: string | null;
+  device?: string | null;
+  baseUrl: string;
+  voices: VoiceStudioVoice[];
+}
+
 export interface PlatformAdapter {
   readonly target: RuntimeTarget;
 
@@ -116,6 +132,14 @@ export interface PlatformAdapter {
   saveExportFile(options: SaveExportOptions): Promise<string | null>;
   speakText(text: string, rate?: number): Promise<string>;
   stopSpeech(): Promise<void>;
+  sendOsNotification(title: string, body: string): Promise<boolean>;
+  getVoiceStudioStatus(baseUrl?: string): Promise<VoiceStudioStatus>;
+  synthesizeVoiceStudio(params: {
+    baseUrl?: string;
+    text: string;
+    voice: string;
+    speed?: number;
+  }): Promise<Uint8Array>;
   getGraphicsPrefs(): Promise<GraphicsPrefs>;
   setGraphicsPrefs(gpuMode: GpuMode): Promise<GraphicsPrefs>;
   installUpdateAndRestart(

@@ -8,7 +8,18 @@ import {
   playStudioSound,
   requestDesktopNotificationPermission,
   saveNotificationSettings,
+  sendDesktopNotification,
 } from '@/engine/soundEngine';
+import {
+  formatVoiceLabel,
+  loadVoiceStudioSettings,
+  probeVoiceStudio,
+  readAloudSmart,
+  saveVoiceStudioSettings,
+  stopReadAloudSmart,
+  type VoiceStudioSettings,
+} from '@/engine/voiceStudioClient';
+import type { VoiceStudioStatus } from '@/adapters/types';
 import { useStudioStore } from '@/store/useStudioStore';
 
 const ALL_PROVIDER_KEYS = Object.keys(PROVIDER_DEFAULTS) as Array<Exclude<AIProviderId, 'offline'>>;
@@ -28,6 +39,10 @@ export function EngineSettingsModal() {
   const [effort, setEffort] = useState<ReasoningEffort>(engineConfig.effort ?? 'medium');
   const [requestTimeoutSec, setRequestTimeoutSec] = useState<number>(engineConfig.requestTimeoutSec ?? 180);
   const [notifSettings, setNotifSettings] = useState(() => loadNotificationSettings());
+  const [voiceSettings, setVoiceSettings] = useState<VoiceStudioSettings>(() => loadVoiceStudioSettings());
+  const [vsStatus, setVsStatus] = useState<VoiceStudioStatus | null>(null);
+  const [vsChecking, setVsChecking] = useState(false);
+  const [vsTesting, setVsTesting] = useState(false);
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [hasStoredKey, setHasStoredKey] = useState(false);
   const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
@@ -46,7 +61,54 @@ export function EngineSettingsModal() {
   useEffect(() => {
     void refreshLocalEnvironment();
     void adapter.getSecret('google_access_token').then((tok) => setHasGoogleToken(Boolean(tok && tok.trim())));
-  }, [refreshLocalEnvironment, adapter]);
+    void probeVoiceStudio(voiceSettings.baseUrl).then(setVsStatus).catch(() => {});
+  }, [refreshLocalEnvironment, adapter, voiceSettings.baseUrl]);
+
+  const handleRefreshVoiceStudio = async (urlOverride?: string) => {
+    setVsChecking(true);
+    try {
+      const st = await probeVoiceStudio(urlOverride ?? voiceSettings.baseUrl);
+      setVsStatus(st);
+      if (st.available) {
+        showToast(
+          `VoiceStudio connected (${st.engine ?? 'TTS'}, ${st.voices.length} voice${st.voices.length === 1 ? '' : 's'}).`
+        );
+      } else {
+        showToast(`VoiceStudio not detected at ${urlOverride ?? voiceSettings.baseUrl} (Read Aloud will fall back to OS speech).`);
+      }
+    } finally {
+      setVsChecking(false);
+    }
+  };
+
+  const handleTestVoiceStudio = async () => {
+    if (vsTesting) {
+      await stopReadAloudSmart();
+      setVsTesting(false);
+      return;
+    }
+    saveVoiceStudioSettings(voiceSettings);
+    setVsTesting(true);
+    try {
+      const { engine } = await readAloudSmart('Graphite Studio connected to VoiceStudio. Ready to read your manuscript aloud.', {
+        voiceOverride: voiceSettings.voice,
+        speedOverride: voiceSettings.speed,
+        onStatus: (msg) => showToast(msg),
+        onFinish: () => setVsTesting(false),
+        onError: (msg) => {
+          setVsTesting(false);
+          showToast(msg);
+        },
+      });
+      if (!engine.startsWith('VoiceStudio')) {
+        setVsTesting(false);
+        showToast(`VoiceStudio unavailable - played test via ${engine}.`);
+      }
+    } catch (err) {
+      setVsTesting(false);
+      showToast(err instanceof Error ? err.message : 'Voice test failed.');
+    }
+  };
 
   const handleLoadGoogleClientJson = (file: File | undefined) => {
     if (!file) return;
@@ -196,6 +258,7 @@ export function EngineSettingsModal() {
       apiKeyRef: activeKeyRef,
     });
     saveNotificationSettings(notifSettings);
+    saveVoiceStudioSettings(voiceSettings);
     setActiveModal(null);
     showToast(
       provider === 'offline'
@@ -756,17 +819,41 @@ export function EngineSettingsModal() {
                   <Bell className="h-3.5 w-3.5 text-amber-400" />
                   Notifications &amp; Chimes
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    saveNotificationSettings(notifSettings);
-                    playStudioSound('complete', true);
-                  }}
-                  className="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-medium text-sky-200 hover:bg-sky-500/25"
-                >
-                  <Volume2 className="h-3 w-3" />
-                  Test Sound
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveNotificationSettings(notifSettings);
+                      playStudioSound('complete', true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-medium text-sky-200 hover:bg-sky-500/25"
+                  >
+                    <Volume2 className="h-3 w-3" />
+                    Test Sound
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void requestDesktopNotificationPermission().then((granted) => {
+                        if (granted) {
+                          const next = { ...notifSettings, desktopNotifications: true };
+                          setNotifSettings(next);
+                          saveNotificationSettings(next);
+                          if (adapter.target !== 'desktop') {
+                            sendDesktopNotification('Graphite Studio', 'Desktop notifications are working.', true);
+                          }
+                          showToast('Sent native OS test notification.');
+                        } else {
+                          showToast('OS notifications are blocked by your browser or desktop environment.');
+                        }
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-200 hover:bg-amber-500/25"
+                  >
+                    <Bell className="h-3 w-3" />
+                    Test Notification
+                  </button>
+                </div>
               </div>
               <label className="flex items-center gap-2 text-[11px] text-slate-300">
                 <input
@@ -785,17 +872,127 @@ export function EngineSettingsModal() {
                     const checked = e.target.checked;
                     if (checked) {
                       void requestDesktopNotificationPermission().then((granted) => {
-                        setNotifSettings((prev) => ({ ...prev, desktopNotifications: granted }));
-                        if (!granted) showToast('OS notification permission was not granted.');
+                        const next = { ...notifSettings, desktopNotifications: granted };
+                        setNotifSettings(next);
+                        saveNotificationSettings(next);
+                        if (granted) {
+                          showToast('Native OS desktop notifications enabled.');
+                        } else {
+                          showToast('OS notification permission was not granted.');
+                        }
                       });
                     } else {
-                      setNotifSettings((prev) => ({ ...prev, desktopNotifications: false }));
+                      const next = { ...notifSettings, desktopNotifications: false };
+                      setNotifSettings(next);
+                      saveNotificationSettings(next);
                     }
                   }}
                   className="accent-sky-400"
                 />
-                Enable OS desktop notifications
+                Enable native OS desktop notifications {adapter.target === 'desktop' ? '(notify-send / OS native)' : '(Browser Notification API)'}
               </label>
+            </div>
+          </div>
+
+          {/* VoiceStudio Local TTS Bridge (Read Aloud) */}
+          <div className="rounded-xl border border-emerald-500/25 bg-slate-950/75 p-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Volume2 className="h-4 w-4 text-emerald-400" />
+                <span className="font-semibold text-slate-100">Read Aloud Engine - VoiceStudio Local TTS</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                    vsStatus?.available
+                      ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                      : 'border border-slate-700 bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {vsStatus?.available
+                    ? `Connected · v${vsStatus.version ?? '?'} (${vsStatus.engine ?? 'TTS'})`
+                    : 'Not running (OS speech fallback)'}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void handleRefreshVoiceStudio()}
+                  disabled={vsChecking}
+                  className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700"
+                >
+                  <RefreshCw className={`h-3 w-3 ${vsChecking ? 'animate-spin' : ''}`} />
+                  Refresh Voices
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleTestVoiceStudio()}
+                  className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25"
+                >
+                  <Volume2 className="h-3 w-3" />
+                  {vsTesting ? 'Stop Test' : 'Test Voice'}
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-400">VoiceStudio URL</label>
+                <input
+                  type="text"
+                  value={voiceSettings.baseUrl}
+                  onChange={(e) => setVoiceSettings((prev) => ({ ...prev, baseUrl: e.target.value }))}
+                  placeholder="http://127.0.0.1:3900"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-[11px] text-slate-100 outline-none focus:border-emerald-400"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                  Voice / Cloned Profile ({vsStatus?.voices.length ?? 0})
+                </label>
+                <select
+                  value={voiceSettings.voice}
+                  onChange={(e) => setVoiceSettings((prev) => ({ ...prev, voice: e.target.value }))}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] text-slate-100 outline-none focus:border-emerald-400"
+                >
+                  {vsStatus?.voices.length ? (
+                    vsStatus.voices.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {formatVoiceLabel(v)}
+                      </option>
+                    ))
+                  ) : (
+                    <option value="default">Active Engine Default</option>
+                  )}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                  Speed ({voiceSettings.speed.toFixed(2)}x)
+                </label>
+                <input
+                  type="range"
+                  min={0.65}
+                  max={1.6}
+                  step={0.05}
+                  value={voiceSettings.speed}
+                  onChange={(e) => setVoiceSettings((prev) => ({ ...prev, speed: Number(e.target.value) }))}
+                  className="mt-1.5 w-full accent-emerald-400"
+                />
+              </div>
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+              <label className="inline-flex items-center gap-2 text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={voiceSettings.enabled}
+                  onChange={(e) => setVoiceSettings((prev) => ({ ...prev, enabled: e.target.checked }))}
+                  className="accent-emerald-400"
+                />
+                Use VoiceStudio for Zen Editor Read Aloud (falls back to OS speech when closed)
+              </label>
+              <span className="text-[10px] text-slate-500">
+                Connects via local HTTP <code className="text-slate-300">/v1/audio/speech</code> (MCP stays free for AI agents)
+              </span>
             </div>
           </div>
 

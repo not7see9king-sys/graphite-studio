@@ -954,4 +954,26 @@ describe('Graphite High-Leverage Features', () => {
     expect(updateHtml).toContain("Graphite Studio Updates &amp; What&#x27;s New");
     expect(updateHtml).toContain('Check Now');
   });
+
+  it('chunks long prose safely for VoiceStudio Read Aloud and renders VoiceStudio + Native Notification controls', async () => {
+    const { chunkTextForSpeech, loadVoiceStudioSettings, saveVoiceStudioSettings } = await import(
+      '@/engine/voiceStudioClient'
+    );
+    const longProse =
+      '# Chapter 1\n\n[[LOCK]]Stone tablets weighed forty kilograms.[[/LOCK]] ' +
+      'Each chisel strike cost sweat and daylight. '.repeat(25);
+    const chunks = chunkTextForSpeech(longProse, 300);
+    expect(chunks.length).toBeGreaterThanOrEqual(3);
+    expect(chunks.every((c) => c.length <= 300)).toBe(true);
+    expect(chunks[0]).not.toContain('[[LOCK]]');
+    expect(chunks[0]).not.toContain('# ');
+
+    const defaults = loadVoiceStudioSettings();
+    expect(defaults.baseUrl).toBe('http://127.0.0.1:3900');
+    saveVoiceStudioSettings({ ...defaults, voice: '2756c495', speed: 1.15 });
+
+    const engHtml = renderToStaticMarkup(createElement(EngineSettingsModal));
+    expect(engHtml).toContain('VoiceStudio Local TTS');
+    expect(engHtml).toContain('Test Notification');
+  });
 });

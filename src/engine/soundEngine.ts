@@ -1,3 +1,5 @@
+import { getPlatformAdapter } from '@/adapters';
+
 export type StudioSoundKind = 'complete' | 'alert' | 'tick' | 'chime';
 
 export interface NotificationSettings {
@@ -103,6 +105,21 @@ export function playStudioSound(kind: StudioSoundKind, force = false): void {
 }
 
 export async function requestDesktopNotificationPermission(): Promise<boolean> {
+  const adapter = getPlatformAdapter();
+  // On Desktop (Tauri), native OS notifications (notify-send / osascript / Windows Toast)
+  // bypass WebKitGTK/WebView2 permission restrictions and work immediately.
+  if (adapter.target === 'desktop') {
+    try {
+      const ok = await adapter.sendOsNotification(
+        'Graphite Studio',
+        'OS desktop notifications are enabled.'
+      );
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
   if (typeof window === 'undefined' || !('Notification' in window)) return false;
   if (Notification.permission === 'granted') return true;
   if (Notification.permission === 'denied') return false;
@@ -114,9 +131,16 @@ export async function requestDesktopNotificationPermission(): Promise<boolean> {
   }
 }
 
-export function sendDesktopNotification(title: string, body: string): void {
+export function sendDesktopNotification(title: string, body: string, force = false): void {
   const settings = loadNotificationSettings();
-  if (!settings.desktopNotifications) return;
+  if (!force && !settings.desktopNotifications) return;
+
+  const adapter = getPlatformAdapter();
+  if (adapter.target === 'desktop') {
+    void adapter.sendOsNotification(title, body).catch(() => {});
+    return;
+  }
+
   if (typeof window === 'undefined' || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
   try {

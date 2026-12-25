@@ -150,6 +150,32 @@ export class TauriAdapter implements PlatformAdapter {
     await invoke<void>('stop_speech');
   }
 
+  async sendOsNotification(title: string, body: string): Promise<boolean> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<boolean>('send_os_notification', { title, body });
+  }
+
+  async getVoiceStudioStatus(baseUrl = 'http://127.0.0.1:3900'): Promise<import('./types').VoiceStudioStatus> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<import('./types').VoiceStudioStatus>('voicestudio_status', { baseUrl });
+  }
+
+  async synthesizeVoiceStudio(params: {
+    baseUrl?: string;
+    text: string;
+    voice: string;
+    speed?: number;
+  }): Promise<Uint8Array> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const arr = await invoke<number[]>('voicestudio_synthesize', {
+      baseUrl: params.baseUrl ?? 'http://127.0.0.1:3900',
+      text: params.text,
+      voice: params.voice,
+      speed: params.speed ?? 1.0,
+    });
+    return new Uint8Array(arr);
+  }
+
   async getGraphicsPrefs(): Promise<GraphicsPrefs> {
     const { invoke } = await import('@tauri-apps/api/core');
     return invoke<GraphicsPrefs>('get_graphics_prefs');

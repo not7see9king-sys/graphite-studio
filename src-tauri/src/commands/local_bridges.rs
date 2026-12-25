@@ -1439,3 +1439,290 @@ pub fn set_graphics_prefs(gpu_mode: String) -> Result<GraphicsPrefs, String> {
         restart_required: true,
     })
 }
+
+// =========================================================================
+// NATIVE OS DESKTOP NOTIFICATIONS (Bypasses WebKitGTK/WebView2 Permission Blocks)
+// =========================================================================
+
+#[tauri::command]
+pub fn send_os_notification(title: String, body: String) -> Result<bool, String> {
+    let clean_title = title.trim();
+    let clean_body = body.trim();
+    let safe_title = if clean_title.is_empty() {
+        "Graphite Studio"
+    } else {
+        clean_title
+    };
+
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(bin) = resolve_binary("notify-send") {
+            let status = Command::new(&bin)
+                .args([
+                    "-a",
+                    "Graphite Studio",
+                    "-i",
+                    "graphite-studio",
+                    "--",
+                    safe_title,
+                    clean_body,
+                ])
+                .status()
+                .map_err(|e| format!("Failed to invoke notify-send: {}", e))?;
+            return Ok(status.success());
+        }
+        if let Some(bin) = resolve_binary("gdbus") {
+            let status = Command::new(&bin)
+                .args([
+                    "call",
+                    "--session",
+                    "--dest=org.freedesktop.Notifications",
+                    "--object-path=/org/freedesktop/Notifications",
+                    "--method=org.freedesktop.Notifications.Notify",
+                    "Graphite Studio",
+                    "0",
+                    "graphite-studio",
+                    safe_title,
+                    clean_body,
+                    "[]",
+                    "{}",
+                    "5000",
+                ])
+                .status()
+                .map_err(|e| format!("Failed to invoke gdbus notification: {}", e))?;
+            return Ok(status.success());
+        }
+        return Err("No Linux notification daemon CLI found (install libnotify / notify-send).".to_string());
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let esc_title = safe_title.replace('\\', "\\\\").replace('"', "\\\"");
+        let esc_body = clean_body.replace('\\', "\\\\").replace('"', "\\\"");
+        let script = format!(
+            "display notification \"{}\" with title \"{}\"",
+            esc_body, esc_title
+        );
+        let status = Command::new("osascript")
+            .args(["-e", &script])
+            .status()
+            .map_err(|e| format!("Failed to invoke osascript notification: {}", e))?;
+        return Ok(status.success());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let esc_title = safe_title.replace('\'', "''").replace('\n', " ");
+        let esc_body = clean_body.replace('\'', "''").replace('\n', " ");
+        let script = format!(
+            "Add-Type -AssemblyName System.Windows.Forms; $n = New-Object System.Windows.Forms.NotifyIcon; $n.Icon = [System.Drawing.SystemIcons]::Information; $n.BalloonTipTitle = '{}'; $n.BalloonTipText = '{}'; $n.Visible = $true; $n.ShowBalloonTip(4000); Start-Sleep -Milliseconds 300; $n.Dispose();",
+            esc_title, esc_body
+        );
+        let status = Command::new("powershell")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
+            .status()
+            .map_err(|e| format!("Failed to send Windows notification: {}", e))?;
+        return Ok(status.success());
+    }
+
+    #[allow(unreachable_code)]
+    Ok(false)
+}
+
+// =========================================================================
+// VOICESTUDIO LOCAL TTS BRIDGE (CORS-free OpenAI-compatible /v1/audio/speech)
+// =========================================================================
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceStudioVoice {
+    pub id: String,
+    pub name: String,
+    pub kind: String, // "profile" | "builtin"
+    pub description: Option<String>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceStudioStatus {
+    pub available: bool,
+    pub version: Option<String>,
+    pub engine: Option<String>,
+    pub device: Option<String>,
+    pub base_url: String,
+    pub voices: Vec<VoiceStudioVoice>,
+}
+
+fn validate_voicestudio_base_url(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim().trim_end_matches('/');
+    let base = if trimmed.is_empty() {
+        "http://127.0.0.1:3900"
+    } else {
+        trimmed
+    };
+    if !(base.starts_with("http://127.0.0.1")
+        || base.starts_with("http://localhost")
+        || base.starts_with("https://"))
+    {
+        return Err(
+            "VoiceStudio Base URL must start with http://127.0.0.1, http://localhost, or https://."
+                .to_string(),
+        );
+    }
+    Ok(base.to_string())
+}
+
+#[tauri::command]
+pub async fn voicestudio_status(base_url: String) -> Result<VoiceStudioStatus, String> {
+    let base = validate_voicestudio_base_url(&base_url)?;
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(4))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let health_resp = match client.get(format!("{}/health", base)).send().await {
+        Ok(r) if r.status().is_success() => r,
+        _ => {
+            return Ok(VoiceStudioStatus {
+                available: false,
+                version: None,
+                engine: None,
+                device: None,
+                base_url: base,
+                voices: Vec::new(),
+            });
+        }
+    };
+
+    let health: Value = health_resp.json().await.unwrap_or_else(|_| json!({}));
+    let version = health["version"].as_str().map(|s| s.to_string());
+    let engine = health["engine"].as_str().map(|s| s.to_string());
+    let device = health["device"].as_str().map(|s| s.to_string());
+
+    let mut voices: Vec<VoiceStudioVoice> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+
+    // 1. User's custom VoiceStudio cloned / designed voice profiles first
+    if let Ok(resp) = client.get(format!("{}/profiles", base)).send().await {
+        if resp.status().is_success() {
+            if let Ok(arr) = resp.json::<Vec<Value>>().await {
+                for item in arr {
+                    let id = item["id"].as_str().unwrap_or("").trim().to_string();
+                    let name = item["name"].as_str().unwrap_or(&id).trim().to_string();
+                    if !id.is_empty() && seen.insert(id.clone()) {
+                        let desc = item["description"]
+                            .as_str()
+                            .filter(|s| !s.trim().is_empty())
+                            .map(|s| s.to_string());
+                        voices.push(VoiceStudioVoice {
+                            id,
+                            name,
+                            kind: "profile".to_string(),
+                            description: desc,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Engine default + OpenAI-compatible voices
+    if seen.insert("default".to_string()) {
+        voices.push(VoiceStudioVoice {
+            id: "default".to_string(),
+            name: "Active Engine Default".to_string(),
+            kind: "builtin".to_string(),
+            description: Some("Uses whichever voice is active in VoiceStudio.".to_string()),
+        });
+    }
+
+    if let Ok(resp) = client.get(format!("{}/v1/audio/voices", base)).send().await {
+        if resp.status().is_success() {
+            if let Ok(val) = resp.json::<Value>().await {
+                if let Some(arr) = val["voices"].as_array() {
+                    for item in arr {
+                        let id = item["voice_id"]
+                            .as_str()
+                            .or_else(|| item["id"].as_str())
+                            .unwrap_or("")
+                            .trim()
+                            .to_string();
+                        let name = item["name"].as_str().unwrap_or(&id).trim().to_string();
+                        if !id.is_empty() && seen.insert(id.clone()) {
+                            let desc = item["description"]
+                                .as_str()
+                                .filter(|s| !s.trim().is_empty())
+                                .map(|s| s.to_string());
+                            voices.push(VoiceStudioVoice {
+                                id,
+                                name,
+                                kind: "builtin".to_string(),
+                                description: desc,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(VoiceStudioStatus {
+        available: true,
+        version,
+        engine,
+        device,
+        base_url: base,
+        voices,
+    })
+}
+
+#[tauri::command]
+pub async fn voicestudio_synthesize(
+    base_url: String,
+    text: String,
+    voice: String,
+    speed: Option<f32>,
+) -> Result<Vec<u8>, String> {
+    let base = validate_voicestudio_base_url(&base_url)?;
+    let cleaned = text.trim();
+    if cleaned.is_empty() {
+        return Err("Nothing to synthesise.".to_string());
+    }
+    let clamped_speed = speed.unwrap_or(1.0).clamp(0.25, 4.0);
+    let voice_id = if voice.trim().is_empty() {
+        "default".to_string()
+    } else {
+        voice.trim().to_string()
+    };
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(180))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let payload = json!({
+        "input": cleaned,
+        "voice": voice_id,
+        "response_format": "wav",
+        "speed": clamped_speed
+    });
+
+    let resp = client
+        .post(format!("{}/v1/audio/speech", base))
+        .json(&payload)
+        .send()
+        .await
+        .map_err(|e| format!("Could not reach VoiceStudio at {}: {}", base, e))?;
+
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let err_body = resp.text().await.unwrap_or_default();
+        return Err(format!("VoiceStudio HTTP {}: {}", status, err_body));
+    }
+
+    let bytes = resp
+        .bytes()
+        .await
+        .map_err(|e| format!("Failed reading VoiceStudio audio bytes: {}", e))?;
+    Ok(bytes.to_vec())
+}
