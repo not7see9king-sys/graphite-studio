@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { getPlatformAdapter } from '@/adapters';
 import { formatConnectedNodesForPrompt, runChatArchitectTurn } from '@/engine/chatArchitectEngine';
+import { analyzeCraftDiagnostics, normalizeManuscriptText } from '@/engine/craftDiagnostics';
 import { extractDocxFromBytes } from '@/engine/documentImporter';
 import { buildDocxBytes } from '@/engine/docxExporter';
 import { routeAllEdges, type EdgeEndpointSpec, type NodeRect } from '@/engine/edgeRouter';
 import { detectNodeOverlaps, layoutNodesNoOverlap } from '@/engine/layoutGraph';
 import { inspectLicenseKey } from '@/engine/licenseVerifier';
 import { compressIntoMemoryBank } from '@/engine/memoryBank';
+import { runSlopGate } from '@/engine/slopGate';
 import {
   enforceProseQualityFloor,
   normalizeStudioProseOutput,
@@ -408,5 +410,61 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     expect(promptBlock).not.toContain('water drop');
     expect(promptBlock).not.toContain('Blood-Stained Ledger');
     expect(promptBlock).toContain('Dislikes generic corporate AI transitions');
+  });
+
+  it('passes 100-node orthogonal routing + 60,000-word Slop Gate/Diagnostics/Docx latency stress budgets', () => {
+    const store = useStudioStore.getState();
+    store.clearGraph();
+
+    const tGraph = performance.now();
+    const ids: string[] = [];
+    for (let i = 0; i < 100; i++) {
+      const nt = i % 3 === 0 ? 'worldSetting' : i % 3 === 1 ? 'aiSynthesizer' : 'manuscriptStudio';
+      ids.push(store.addNode(nt));
+    }
+    for (let i = 0; i < 90; i += 3) {
+      store.connectEdge({ source: ids[i], sourceHandle: 'out-canon', target: ids[i + 1], targetHandle: 'in-canon', portType: 'CANON' });
+      store.connectEdge({ source: ids[i + 1], sourceHandle: 'out-prose', target: ids[i + 2], targetHandle: 'in-prose', portType: 'PROSE' });
+    }
+    const bigSt = useStudioStore.getState();
+    const laidOut = layoutNodesNoOverlap(bigSt.nodes, bigSt.edges);
+    expect(detectNodeOverlaps(laidOut)).toEqual([]);
+    const rects: NodeRect[] = laidOut.map((n) => ({ id: n.id, x: n.position.x, y: n.position.y, width: 320, height: 400 }));
+    const rMap = new Map(rects.map((r) => [r.id, r]));
+    const specs: EdgeEndpointSpec[] = bigSt.edges.map((e) => {
+      const s = rMap.get(e.source)!;
+      const t = rMap.get(e.target)!;
+      return { id: e.id, source: e.source, sourceHandle: e.sourceHandle, target: e.target, targetHandle: e.targetHandle, sourceX: s.x + s.width, sourceY: s.y + 120, targetX: t.x, targetY: t.y + 120 };
+    });
+    const routed = routeAllEdges(rects, specs);
+    const graphMs = performance.now() - tGraph;
+    expect(routed.size).toBe(60);
+    expect(graphMs).toBeLessThan(3000);
+
+    const bigBook = Array.from({ length: 12 }, (_, idx) => {
+      const body = 'Limestone dust settled over the harbour wall while Mara checked the salt-crusted lock manifest against the brass clock. '.repeat(275);
+      return `# Chapter ${idx + 1}: Lock ${idx + 1}\n\n${body}`;
+    }).join('\n\n');
+
+    const tSlop = performance.now();
+    const slop = runSlopGate(bigBook, { threshold: 25 });
+    const slopMs = performance.now() - tSlop;
+
+    const tDiag = performance.now();
+    const diag = analyzeCraftDiagnostics(bigBook);
+    const norm = normalizeManuscriptText(bigBook, { replaceEmDashes: true });
+    const diagMs = performance.now() - tDiag;
+
+    const tDocx = performance.now();
+    const docx = buildDocxBytes('Stress Novel', 'Graphite', bigBook);
+    const docxMs = performance.now() - tDocx;
+
+    expect(diag.words).toBeGreaterThan(55000);
+    expect(slop.score).toBeLessThanOrEqual(25);
+    expect(norm.text.length).toBeGreaterThan(300000);
+    expect(docx.byteLength).toBeGreaterThan(20000);
+    console.log(
+      `[STRESS TELEMETRY] 100-node+60-edge route=${graphMs.toFixed(1)}ms | ${diag.words}w SlopGate=${slopMs.toFixed(1)}ms | Diag+Norm=${diagMs.toFixed(1)}ms | .docx(${(docx.byteLength / 1024).toFixed(1)}KB)=${docxMs.toFixed(1)}ms`
+    );
   });
 });

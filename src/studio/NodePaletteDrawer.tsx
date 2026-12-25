@@ -147,22 +147,29 @@ export function NodePaletteDrawer() {
   };
 
   const handleCreateChapter = async () => {
-    let root = projectRoot;
-    if (!root) {
-      root = await getPlatformAdapter().openProjectFolder();
-      if (!root) return;
-      setProjectRoot(root);
-    }
     const rootCount = (dirEntriesMap[''] ?? []).length;
-    const rawName = newChapterName.trim() || `chapters/chapter-${String(rootCount + 1).padStart(2, '0')}.md`;
-    const relPath = /\.[a-z0-9]+$/i.test(rawName) ? rawName : `${rawName}.md`;
-    const title = relPath.split('/').pop()?.replace(/\.[^.]+$/, '') || 'Chapter';
+    const rawName = newChapterName.trim() || `chapter-${String(rootCount + 1).padStart(2, '0')}.md`;
+    const fileName = /\.[a-z0-9]+$/i.test(rawName) ? rawName : `${rawName}.md`;
+    const title = fileName.split('/').pop()?.replace(/\.[^.]+$/, '') || 'Chapter';
     try {
-      await getPlatformAdapter().writeTextFile(root, relPath, `# ${title}\n\n`);
+      const savedPath = await getPlatformAdapter().saveExportFile({
+        defaultFileName: fileName.split('/').pop() || 'chapter-01.md',
+        content: `# ${title}\n\n`,
+        mimeType: 'text/markdown;charset=utf-8',
+        extensions: ['md', 'txt', 'fountain'],
+        filterLabel: 'New Document',
+        startDir: projectRoot,
+      });
+      if (!savedPath) return;
       setNewChapterName('');
-      setActiveDocumentPath(relPath);
+      if (projectRoot && savedPath.startsWith(projectRoot)) {
+        const rel = savedPath.slice(projectRoot.length).replace(/^[/\\]+/, '');
+        setActiveDocumentPath(rel);
+      } else {
+        setActiveDocumentPath(savedPath);
+      }
       await refreshRoot();
-      showToast(`Created ${relPath} in Project Explorer.`);
+      showToast(`Created new file at "${savedPath}".`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to create file.');
     }
@@ -205,18 +212,59 @@ export function NodePaletteDrawer() {
   };
 
   const handleSaveActiveToBinder = async () => {
-    if (!projectRoot || !activeDocumentPath) {
-      showToast('Select or create a file in the Explorer first.');
+    const msNode =
+      nodes.find((n) => n.data.nodeType === 'manuscriptStudio') ??
+      nodes.find((n) => n.data.nodeType === 'importedDraft') ??
+      nodes.find((n) => n.data.nodeType === 'surgicalRewriter');
+    const prose =
+      msNode?.data.output ||
+      String(msNode?.data.fields.manualDraft || msNode?.data.fields.draftText || '');
+    if (!prose.trim()) {
+      showToast('No manuscript draft to save yet.');
       return;
     }
-    const msNode = nodes.find((n) => n.data.nodeType === 'manuscriptStudio');
-    const prose = msNode?.data.output || String(msNode?.data.fields.manualDraft || '');
+    const suggested =
+      (activeDocumentPath ? activeDocumentPath.split(/[\\/]/).pop() : null) ||
+      `${String(msNode?.data.fields.title || 'manuscript')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'manuscript'}.md`;
     try {
-      await getPlatformAdapter().writeTextFile(projectRoot, activeDocumentPath, prose);
-      showToast(`Saved Manuscript Studio into ${activeDocumentPath}.`);
+      const savedPath = await getPlatformAdapter().saveExportFile({
+        defaultFileName: suggested,
+        content: prose,
+        mimeType: 'text/markdown;charset=utf-8',
+        extensions: ['md', 'txt', 'fountain'],
+        filterLabel: 'Manuscript Document',
+        startDir: projectRoot,
+      });
+      if (!savedPath) return;
+      if (projectRoot && savedPath.startsWith(projectRoot)) {
+        const rel = savedPath.slice(projectRoot.length).replace(/^[/\\]+/, '');
+        setActiveDocumentPath(rel);
+      }
+      await refreshRoot();
+      showToast(`Saved manuscript to "${savedPath}".`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Save failed.');
     }
+  };
+
+  const handleBinderItemDragStart = (
+    event: DragEvent<HTMLElement>,
+    entry: DirectoryEntryInfo
+  ) => {
+    if (!projectRoot) return;
+    event.dataTransfer.setData(
+      'application/graphite-binder-item',
+      JSON.stringify({
+        kind: entry.isDir ? 'dir' : 'file',
+        projectRoot,
+        relPath: entry.relPath,
+        name: entry.name,
+      })
+    );
+    event.dataTransfer.effectAllowed = 'copy';
   };
 
   const handleRevealInFileManager = async (relPath?: string) => {
@@ -251,7 +299,10 @@ export function NodePaletteDrawer() {
         return (
           <div key={entry.relPath}>
             <div
-              className="group flex items-center justify-between gap-1 rounded-md px-1.5 py-1 text-xs text-slate-200 hover:bg-slate-800/80"
+              draggable
+              onDragStart={(e) => handleBinderItemDragStart(e, entry)}
+              title={`Click to expand, or drag "${entry.name}" onto canvas as a Folder Canon node`}
+              className="group flex cursor-grab items-center justify-between gap-1 rounded-md px-1.5 py-1 text-xs text-slate-200 hover:bg-slate-800/80 active:cursor-grabbing"
               style={{ paddingLeft: `${indentPx + 6}px` }}
             >
               <button
@@ -293,7 +344,10 @@ export function NodePaletteDrawer() {
       return (
         <div
           key={entry.relPath}
-          className={`group rounded-md px-1.5 py-1.5 text-xs transition-colors ${
+          draggable
+          onDragStart={(e) => handleBinderItemDragStart(e, entry)}
+          title={`Drag "${entry.name}" onto canvas to spawn a node, or click to open`}
+          className={`group cursor-grab rounded-md px-1.5 py-1.5 text-xs transition-colors active:cursor-grabbing ${
             isActive
               ? 'border border-emerald-400/50 bg-emerald-500/10'
               : 'hover:bg-slate-900/90'
@@ -557,30 +611,32 @@ export function NodePaletteDrawer() {
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') void handleCreateChapter();
                     }}
-                    placeholder="chapters/ch-01.md"
+                    placeholder="chapter-01.md"
                     className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-100 placeholder:text-slate-500"
                   />
                   <button
                     type="button"
                     onClick={() => void handleCreateChapter()}
                     className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-500 px-2 py-1 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400"
-                    title="Create new file"
+                    title="Choose folder & filename to create a new document"
                   >
                     <FilePlus className="h-3 w-3" />
-                    New
+                    New File...
                   </button>
                 </div>
 
-                {activeDocumentPath && (
-                  <button
-                    type="button"
-                    onClick={() => void handleSaveActiveToBinder()}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25"
-                  >
-                    <Save className="h-3.5 w-3.5" />
-                    Save Manuscript -&gt; {activeDocumentPath.split('/').pop()}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => void handleSaveActiveToBinder()}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25"
+                  title="Open Save As dialog to choose where to save the current Manuscript"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  Save Manuscript As...
+                </button>
+                <p className="text-[10px] text-slate-400">
+                  Tip: Drag any file or folder below straight onto the canvas.
+                </p>
 
                 {/* Zero-AI Folder Learning Panel */}
                 <div className="rounded-lg border border-purple-500/30 bg-purple-950/25 p-2 text-[11px]">

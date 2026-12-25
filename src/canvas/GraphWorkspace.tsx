@@ -16,7 +16,7 @@ import {
   type NodeChange,
 } from '@xyflow/react';
 import { Bot, Clock, FolderKanban, Plus, Sparkles, Upload } from 'lucide-react';
-import { pickStudioFile } from '@/adapters';
+import { getPlatformAdapter, pickStudioFile } from '@/adapters';
 import { formatTimerClock } from '@/engine/billingEngine';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
 import { parseProjectBundle } from '@/engine/projectFile';
@@ -388,7 +388,10 @@ export function GraphWorkspace() {
 
   const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
-    event.dataTransfer.dropEffect = event.dataTransfer.types.includes('Files') ? 'copy' : 'move';
+    const isFileOrBinder =
+      event.dataTransfer.types.includes('Files') ||
+      event.dataTransfer.types.includes('application/graphite-binder-item');
+    event.dataTransfer.dropEffect = isFileOrBinder ? 'copy' : 'move';
     if (event.dataTransfer.types.includes('Files')) {
       setIsDraggingFile(true);
     }
@@ -404,20 +407,114 @@ export function GraphWorkspace() {
       event.preventDefault();
       setIsDraggingFile(false);
 
-      // 1) OS file drop (.md, .docx, .txt, .pdf, .fountain, .xlsx, .csv, .graphite.json)
+      // 1) Binder Explorer drag-and-drop (file OR folder dragged onto canvas)
+      const binderRaw = event.dataTransfer.getData('application/graphite-binder-item');
+      if (binderRaw) {
+        const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+        void (async () => {
+          try {
+            const item = JSON.parse(binderRaw) as {
+              kind: 'dir' | 'file';
+              projectRoot: string;
+              relPath: string;
+              name: string;
+            };
+            const adapter = getPlatformAdapter();
+            if (item.kind === 'dir') {
+              const allFiles = await adapter.listProjectFiles(item.projectRoot, item.relPath);
+              const textFiles = allFiles
+                .filter((f) => /\.(md|markdown|txt|fountain|csv|json|yaml|yml)$/i.test(f))
+                .slice(0, 12);
+              const excerpts: string[] = [];
+              let totalChars = 0;
+              for (const rel of textFiles) {
+                if (totalChars > 18000) break;
+                try {
+                  const raw = await adapter.readTextFile(item.projectRoot, rel);
+                  const snippet = raw.slice(0, 2400).trim();
+                  if (snippet) {
+                    excerpts.push(`### ${rel}\n${snippet}`);
+                    totalChars += snippet.length;
+                  }
+                } catch {
+                  // Skip unreadable file
+                }
+              }
+              const id = addNode('researchFileLock', position);
+              useStudioStore.getState().updateNodeData(id, { title: `Folder: ${item.name}` });
+              useStudioStore.getState().updateNodeField(id, 'label', `Folder: ${item.relPath}`);
+              useStudioStore.getState().updateNodeField(id, 'filePath', item.relPath);
+              useStudioStore
+                .getState()
+                .updateNodeField(
+                  id,
+                  'content',
+                  excerpts.length > 0
+                    ? `[FOLDER CANON: ${item.relPath} (${allFiles.length} files, ${excerpts.length} indexed)]\n\n${excerpts.join('\n\n')}`
+                    : `[FOLDER: ${item.relPath} - ${allFiles.length} file(s) listed]\n${allFiles.slice(0, 40).join('\n')}`
+                );
+              showToast(`Dropped folder "${item.name}" onto canvas (${allFiles.length} files indexed).`);
+              return;
+            }
+
+            // Binder File dropped onto canvas
+            if (/\.graphite\.json$/i.test(item.name)) {
+              const raw = await adapter.readTextFile(item.projectRoot, item.relPath);
+              const bundle = parseProjectBundle(raw);
+              setNodes(layoutNodesNoOverlap(bundle.nodes, bundle.edges));
+              setEdges(bundle.edges);
+              useStudioStore.setState({ projectTitle: bundle.projectTitle || item.name, activePresetId: null });
+              showToast(`Loaded project "${bundle.projectTitle || item.name}" from Binder.`);
+              return;
+            }
+
+            const content = await adapter.readTextFile(item.projectRoot, item.relPath);
+            if (/\.(csv|tsv)$/i.test(item.name)) {
+              const id = addNode('spreadsheetGrid', position);
+              useStudioStore.getState().updateNodeField(id, 'sheetName', item.name.replace(/\.[^.]+$/, ''));
+              useStudioStore.getState().updateNodeField(id, 'csvData', content);
+              showToast(`Dropped "${item.name}" onto canvas as a Spreadsheet Ledger.`);
+              return;
+            }
+
+            const wordCount = content.trim().split(/\s+/).filter(Boolean).length;
+            if (wordCount >= 350 || /chapter|draft|manuscript|scene/i.test(item.relPath)) {
+              const id = addNode('importedDraft', position);
+              const cleanTitle = item.name.replace(/\.[^.]+$/, '');
+              useStudioStore.getState().updateNodeData(id, { title: cleanTitle });
+              useStudioStore.getState().updateNodeField(id, 'title', cleanTitle);
+              useStudioStore.getState().updateNodeField(id, 'sourceFile', item.relPath);
+              useStudioStore.getState().updateNodeField(id, 'draftText', content);
+              showToast(`Dropped "${item.name}" onto canvas as an Existing Draft (${wordCount}w).`);
+            } else {
+              const id = addNode('researchFileLock', position);
+              useStudioStore.getState().updateNodeData(id, { title: `File: ${item.name}` });
+              useStudioStore.getState().updateNodeField(id, 'label', item.name);
+              useStudioStore.getState().updateNodeField(id, 'filePath', item.relPath);
+              useStudioStore.getState().updateNodeField(id, 'content', content);
+              showToast(`Dropped "${item.name}" onto canvas as a Canon / Research Lock.`);
+            }
+          } catch (err) {
+            showToast(err instanceof Error ? err.message : 'Unable to drop binder item onto canvas.');
+          }
+        })();
+        return;
+      }
+
+      // 2) OS file drop (.md, .docx, .txt, .pdf, .fountain, .xlsx, .csv, .graphite.json)
       if (event.dataTransfer.files && event.dataTransfer.files.length > 0) {
         handleIncomingFiles(Array.from(event.dataTransfer.files));
         return;
       }
 
-      // 2) Palette node drag-and-drop
+      // 3) Palette node drag-and-drop
       const rawType = event.dataTransfer.getData('application/prosegraph-node') as NodeTypeId | '';
       if (!rawType || !(rawType in NODE_REGISTRY)) return;
       const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
       addNode(rawType, position);
       showToast(`Added ${NODE_REGISTRY[rawType].label}`);
     },
-    [addNode, handleIncomingFiles, screenToFlowPosition, showToast]
+    [addNode, handleIncomingFiles, screenToFlowPosition, setEdges, setNodes, showToast]
   );
 
   const handlePaneContextMenu = useCallback(
