@@ -18,6 +18,20 @@ ENGINE=${ENGINE:-$(command -v podman || command -v docker || true)}
 [ -f "editions/$EDITION.x86_64" ] || { echo "no edition $EDITION" >&2; exit 1; }
 [ -n "$ENGINE" ] || { echo "need podman or docker" >&2; exit 1; }
 
+# mkarchiso bind-mounts /dev, /proc and /sys into the install root. A ROOTLESS podman
+# cannot do that from a user namespace: it fails with
+#   mount: .../airootfs/dev: permission denied  ->  failed to setup chroot
+# so escalate to rootful podman for the build only. Passwordless sudo is required;
+# the failure mode without it is explicit rather than a confusing mount error.
+ENGINE_CMD=("$ENGINE")
+if [ "$(basename "$ENGINE")" = "podman" ] &&
+   [ "$(podman info --format '{{.Host.Security.Rootless}}' 2>/dev/null)" = "true" ]; then
+  sudo -n true 2>/dev/null ||
+    { echo "rootless podman cannot mount /dev for mkarchiso, and sudo needs a password" >&2; exit 1; }
+  echo "==> rootless podman detected: building with rootful podman (sudo)"
+  ENGINE_CMD=(sudo -n podman)
+fi
+
 pkg_dirs=("$PKGSRC/graphite-pkg" "$PKGSRC/tier-practice")
 ISOSRC="$PWD"
 
@@ -44,6 +58,13 @@ WORK="$OUT/staging"
 rm -rf "$WORK"
 install -d -m 0755 "$WORK/profile"
 cp -a profiledef.sh packages.x86_64 pacman.conf editions airootfs "$WORK/profile/"
+# Bootloader trees. mkarchiso validates these away before it downloads anything:
+# uefi.systemd-boot needs efiboot/loader/entries, bios.syslinux needs syslinux/.
+cp -a efiboot syslinux "$WORK/profile/"
+[ -f "$WORK/profile/efiboot/loader/entries/graphite.conf" ] ||
+  { echo "efiboot entry did not land" >&2; exit 1; }
+[ -f "$WORK/profile/syslinux/syslinux.cfg" ] ||
+  { echo "syslinux config did not land" >&2; exit 1; }
 
 # Assemble the edition: base packages + this desktop, one file per desktop.
 cat packages.x86_64 "editions/$EDITION.x86_64" > "$WORK/profile/packages.x86_64"
@@ -61,8 +82,8 @@ bash -n "$WORK/profile/airootfs/root/customize_airootfs.sh" ||
 mkdir -p "$OUT/iso"
 
 # --- build ----------------------------------------------------------------------
-echo "==> building $EDITION in $(basename "$ENGINE")"
-"$ENGINE" run --rm --privileged \
+echo "==> building $EDITION in $(basename "${ENGINE_CMD[-1]}")"
+"${ENGINE_CMD[@]}" run --rm --privileged \
   -v "$ISOSRC:/src:ro" \
   -v "$WORK/profile:/profile:ro" \
   -v "$OUT/repo:/graphite-repo:ro" \
