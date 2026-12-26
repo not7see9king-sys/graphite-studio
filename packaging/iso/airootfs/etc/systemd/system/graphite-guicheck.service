@@ -10,7 +10,7 @@ Type=oneshot
 ExecStart=/usr/local/bin/graphite-guicheck.sh
 RemainAfterExit=yes
 # The greeter can take a while on a VM with software rendering.
-TimeoutStartSec=240
+TimeoutStartSec=480
 
 [Install]
 WantedBy=graphical.target

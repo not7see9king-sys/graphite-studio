@@ -59,6 +59,9 @@ echo "$marker" | grep -qE "session=(x11|wayland)" ||
   { echo "FAIL[gui]: display manager is up but no session started (greeter, not autologin)" >&2; exit 1; }
 echo "$marker" | grep -q "missing_libs=0" ||
   { echo "FAIL[gui]: graphite-studio has unresolved shared libraries" >&2; exit 1; }
+# The product claim: the image does not merely reach a desktop, it lands on Graphite.
+echo "$marker" | grep -q "app=yes" ||
+  { echo "FAIL[gui]: session started but graphite-studio is not running in it" >&2; exit 1; }
 
 
 # Give the session a moment to paint before the dump; the marker fires as soon as the

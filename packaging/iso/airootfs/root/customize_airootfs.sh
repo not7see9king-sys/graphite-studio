@@ -62,6 +62,23 @@ chown graphite:graphite /home/graphite/.config/autostart/graphite-studio.desktop
 id graphite >/dev/null 2>&1 ||
   { echo "GRAPHITE BUILD GATE: live account was not created" >&2; exit 1; }
 
+# KDE's Welcome Center is not an autostart entry - it is the kded_plasma_welcome module,
+# which shows the welcome tour whenever plasma-welcomerc has an empty LastSeenVersion
+# (see /usr/share/config.kcfg/plasma-welcome.kcfg). Deleting desktop files does nothing.
+# Seed the user's config with the running Plasma version so the module considers the tour
+# already seen: the live session should open Graphite, not a tour of Plasma.
+# Version from the package database, not from running plasmashell: the binary aborts with
+# SIGABRT in a build chroot with no display (Qt needs one), which kills customize_airootfs
+# at the last step and takes the whole image with it.
+plasma_ver=$(pacman -Q plasma-workspace 2>/dev/null | awk '{print $2}' | cut -d- -f1)
+[ -n "$plasma_ver" ] || plasma_ver=6.8.4
+install -d -m 0755 -o graphite -g graphite /home/graphite/.config
+cat > /home/graphite/.config/plasma-welcomerc <<WELCOME
+[General]
+LastSeenVersion=$plasma_ver
+WELCOME
+chown graphite:graphite /home/graphite/.config/plasma-welcomerc
+
 # --- build-time capability gate ------------------------------------------------
 [ -x /usr/bin/graphite-studio ] || { echo "GRAPHITE BUILD GATE: graphite-studio binary missing" >&2; exit 1; }
 [ -d /usr/share/graphite/tier ] || { echo "GRAPHITE BUILD GATE: no tier marker installed" >&2; exit 1; }
