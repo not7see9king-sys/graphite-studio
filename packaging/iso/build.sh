@@ -91,6 +91,11 @@ mkdir -p "$OUT/iso"
 find "$OUT/iso" -maxdepth 1 -name '*.iso' -delete
 BUILD_START=$(date +%s)
 
+# Persist pacman's package cache across builds: mkarchiso reports
+# 'Using pacman CacheDir: /var/cache/pacman/pkg/' and that directory is otherwise
+# thrown away with the container, making every rebuild re-download ~4 GiB.
+mkdir -p "$OUT/pkgcache"
+
 # --- build ----------------------------------------------------------------------
 echo "==> building $EDITION in $(basename "${ENGINE_CMD[-1]}")"
 # --network=host: rootful podman on this host cannot set up netavark's nftables rules
@@ -100,6 +105,7 @@ echo "==> building $EDITION in $(basename "${ENGINE_CMD[-1]}")"
   -v "$ISOSRC:/src:ro" \
   -v "$WORK/profile:/profile:ro" \
   -v "$OUT/repo:/graphite-repo:ro" \
+  -v "$OUT/pkgcache:/var/cache/pacman/pkg:rw" \
   -v "$OUT/iso:/out" \
   archlinux:latest bash -euo pipefail -c '
     pacman -Syu --noconfirm --needed archiso >/dev/null

@@ -20,7 +20,13 @@ wireplumber
 # bios.syslinux bootmode requires this package in the list, or mkarchiso aborts at
 # validation before it downloads anything (edk2-shell and memtest86+-efi are only
 # warnings, so they are deliberately absent to keep the download lean)
+# syslinux for the bios bootmode.
+# mkinitcpio-archiso ships the hook scripts (/usr/lib/initcpio/install/archiso) that the
+# drop-in in airootfs references - it is a separate package from archiso, and the
+# official releng profile lists it for this reason. Without it the hook is skipped in
+# silence and the image dies before root is mounted.
 syslinux
+mkinitcpio-archiso
 # the product
 graphite-studio
 graphite-tier-practice
