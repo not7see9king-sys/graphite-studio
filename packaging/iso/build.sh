@@ -84,6 +84,13 @@ bash -n "$WORK/profile/airootfs/root/customize_airootfs.sh" ||
 
 mkdir -p "$OUT/iso"
 
+# A stale ISO is worse than no ISO: it boots, the gate reads it, and you spend an hour
+# debugging a defect that was fixed two builds ago. Remove any previous image and
+# record the start time, so the assertion at the end can only pass for a file this run
+# produced.
+find "$OUT/iso" -maxdepth 1 -name '*.iso' -delete
+BUILD_START=$(date +%s)
+
 # --- build ----------------------------------------------------------------------
 echo "==> building $EDITION in $(basename "${ENGINE_CMD[-1]}")"
 # --network=host: rootful podman on this host cannot set up netavark's nftables rules
@@ -102,4 +109,8 @@ echo "==> building $EDITION in $(basename "${ENGINE_CMD[-1]}")"
     mkarchiso -v -w "$work/work" -o /out "$work/profile"
   '
 
-echo "==> done: $(ls -1 "$OUT"/iso/*.iso 2>/dev/null || echo "no ISO produced")"
+echo "==> build finished"
+ISO=$(find "$OUT/iso" -maxdepth 1 -name '*.iso' -newermt "@$BUILD_START" | head -1)
+[ -n "$ISO" ] || { echo "FAIL: no ISO newer than this build's start - the image was not produced" >&2; exit 1; }
+echo "==> done: $ISO ($(du -h "$ISO" | cut -f1))"
+sha256sum "$ISO" | cut -c1-64 | sed 's/^/    sha256 /'

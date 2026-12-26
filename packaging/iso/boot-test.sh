@@ -33,6 +33,14 @@ marker=$(grep -a -m1 "GRAPHITE-CAPCHECK" "$LOG" || true)
 
 if [ -z "$marker" ]; then
   echo "FAIL: no GRAPHITE-CAPCHECK marker within ${TIMEOUT}s" >&2
+  # Distinguish "never booted" from "booted but silent": the marker is written to
+  # /dev/console, so without console=ttyS0 on the kernel cmdline it lands on VGA and
+  # this gate sees nothing no matter how healthy the image is.
+  if grep -aq "Linux version" "$LOG"; then
+    echo "  kernel started but nothing reached the serial console (check console=ttyS0)" >&2
+  else
+    echo "  kernel never started (bootloader-level failure)" >&2
+  fi
   echo "--- last 40 lines ---" >&2
   tail -40 "$LOG" >&2
   exit 1
