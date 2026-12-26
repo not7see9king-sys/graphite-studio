@@ -32,7 +32,10 @@ if [ "$(basename "$ENGINE")" = "podman" ] &&
   ENGINE_CMD=(sudo -n podman)
 fi
 
-pkg_dirs=("$PKGSRC/graphite-pkg" "$PKGSRC/tier-practice")
+# The app package plus every tier package: the tiers form a dependency chain
+# (personal → pro → practice → team → enterprise), so a repo holding only the tier
+# named in the package list fails transaction prep with an unsatisfied dependency.
+pkg_dirs=("$PKGSRC/graphite-pkg" "$PKGSRC"/tier-*)
 ISOSRC="$PWD"
 
 # --- local repository -----------------------------------------------------------
@@ -83,7 +86,10 @@ mkdir -p "$OUT/iso"
 
 # --- build ----------------------------------------------------------------------
 echo "==> building $EDITION in $(basename "${ENGINE_CMD[-1]}")"
-"${ENGINE_CMD[@]}" run --rm --privileged \
+# --network=host: rootful podman on this host cannot set up netavark's nftables rules
+# ("nft did not return successfully"), and the build needs no container network of its
+# own - mkarchiso's pacman wants plain outbound HTTP, which the host already has.
+"${ENGINE_CMD[@]}" run --rm --privileged --network=host \
   -v "$ISOSRC:/src:ro" \
   -v "$WORK/profile:/profile:ro" \
   -v "$OUT/repo:/graphite-repo:ro" \
