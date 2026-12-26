@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Runs inside the image during the build. Must fail the build when the product is
+# missing: an ISO that boots into a desktop with no Graphite in it is the failure this
+# gate exists to catch, and it is cheaper to catch here than after a 2 GB download.
+set -euo pipefail
+
+# Desktop session
+systemctl enable sddm.service
+systemctl enable NetworkManager.service
+systemctl enable graphite-livecheck.service
+
+# Live user environment
+install -d -m 0755 /etc/skel/Desktop
+install -d -m 1777 /tmp
+
+# --- build-time capability gate ------------------------------------------------
+[ -x /usr/bin/graphite-studio ] || { echo "GRAPHITE BUILD GATE: graphite-studio binary missing" >&2; exit 1; }
+[ -f /usr/share/graphite/tier ] || { echo "GRAPHITE BUILD GATE: tier marker missing" >&2; exit 1; }
+[ -d /usr/share/graphite/packs ] || { echo "GRAPHITE BUILD GATE: no content packs installed" >&2; exit 1; }
+pack_count=$(find /usr/share/graphite/packs -maxdepth 1 -mindepth 1 -type d | wc -l)
+[ "$pack_count" -ge 3 ] || { echo "GRAPHITE BUILD GATE: expected at least 3 packs, found $pack_count" >&2; exit 1; }
+
+echo "GRAPHITE BUILD GATE: OK ($pack_count packs installed)" >&2

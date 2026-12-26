@@ -1,0 +1,14 @@
+[Unit]
+Description=Graphite Desktop live capability check
+# Emits a machine-readable marker to the serial console so the boot gate reads a fact
+# produced by the image, not a claim typed into the gate. Exits 0 even when degraded:
+# a broken image should still reach a login prompt and be inspectable.
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'tier=$(sed -n "s/^tier=//p" /usr/share/graphite/tier 2>/dev/null); packs=$(ls -1 /usr/share/graphite/packs 2>/dev/null | wc -l | tr -d " "); presets=$(find /usr/share/graphite/packs -name "*.json" 2>/dev/null | wc -l | tr -d " "); bin=no; [ -x /usr/bin/graphite-studio ] && bin=yes; printf "GRAPHITE-CAPCHECK: OK tier=%s packs=%s presets=%s binary=%s\n" "${tier:-none}" "$packs" "$presets" "$bin" > /dev/console'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

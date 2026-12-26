@@ -1,0 +1,22 @@
+# Graphite Desktop base. One desktop per edition file, never both in here.
+base
+linux
+linux-firmware
+mkinitcpio
+systemd
+systemd-sysvcompat
+sudo
+nano
+git
+networkmanager
+xdg-user-dirs
+# fonts: the theme system names these, and a live ISO with no fonts renders badly
+ttf-liberation
+noto-fonts
+# audio, for Read Aloud and the sound engine
+pipewire
+pipewire-pulse
+wireplumber
+# the product
+graphite-studio
+graphite-tier-practice
