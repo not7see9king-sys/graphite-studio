@@ -24,7 +24,7 @@ echo "==> booting $(basename "$ISO") with a display (log: $LOG)"
 qemu-system-x86_64 \
   -enable-kvm -m 4096 -smp 4 \
   -cdrom "$ISO" -boot d \
-  -display none -vga std \
+  -display none -vga virtio \
   -serial "file:$LOG" \
   -qmp "unix:$QMP,server,nowait" &
 QPID=$!
@@ -53,6 +53,13 @@ if [ -z "$marker" ]; then
   exit 1
 fi
 echo "MARKER: $marker"
+# Autologin is the thing being tested, so assert it: a greeter is a rendering success
+# and a product failure, and pixels alone cannot tell them apart.
+echo "$marker" | grep -qE "session=(x11|wayland)" ||
+  { echo "FAIL[gui]: display manager is up but no session started (greeter, not autologin)" >&2; exit 1; }
+echo "$marker" | grep -q "missing_libs=0" ||
+  { echo "FAIL[gui]: graphite-studio has unresolved shared libraries" >&2; exit 1; }
+
 
 # Give the session a moment to paint before the dump; the marker fires as soon as the
 # display manager is up, which can precede the first painted frame.

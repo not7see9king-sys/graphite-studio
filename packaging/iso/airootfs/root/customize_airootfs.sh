@@ -40,8 +40,14 @@ systemctl enable graphite-guicheck.service
 # rather than on a greeter. No password: it is a live session, nothing persists.
 if ! id graphite >/dev/null 2>&1; then
     useradd -m -G wheel,video,render,audio,input -s /bin/bash graphite
-    passwd -d graphite >/dev/null 2>&1 || true
+    # A real password rather than passwd -d: sddm's autologin goes through the
+    # sddm-autologin PAM stack, and an account with an empty password is rejected by
+    # parts of that stack, which fails autologin silently and drops back to a greeter.
+    # Public on purpose - it is a live session, nothing persists.
+    echo 'graphite:graphite' | chpasswd
 fi
+# Some sddm packaging gates autologin on group membership; harmless when absent.
+getent group autologin >/dev/null 2>&1 && usermod -aG autologin graphite
 install -d -m 0755 -o graphite -g graphite /home/graphite/.config/autostart
 cat > /home/graphite/.config/autostart/graphite-studio.desktop <<'AUTOSTART'
 [Desktop Entry]

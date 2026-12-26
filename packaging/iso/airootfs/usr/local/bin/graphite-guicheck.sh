@@ -33,10 +33,25 @@ done
 # notices because the file is present.
 missing=$(ldd /usr/bin/graphite-studio 2>/dev/null | grep -c 'not found' || true)
 
+# Render node is checked before the marker: /dev/dri appears once the GPU driver binds.
 render=software
 ls /dev/dri/renderD* >/dev/null 2>&1 && render=gpu
 
 printf 'GRAPHITE-GUICHECK: OK dm=%s session=%s render=%s missing_libs=%s\n' \
     "${dm:-none}" "$session" "$render" "${missing:-0}" > /dev/console
+
+# When no session started, the reason is only in the journal, and the gate cannot reach
+# into the guest. Emit it on the console: sddm's autologin failure and the compositor's
+# own error are different defects with different fixes, and neither is guessable from
+# outside.
+if [ "$session" = none ]; then
+    {
+        printf 'GRAPHITE-GUICHECK-DIAG: sddm=%s\n' "$(systemctl is-active sddm 2>/dev/null || echo unknown)"
+        journalctl -b --no-pager -u sddm -u 'plasma*' -u 'kwin*' -n 25 2>/dev/null |
+            sed 's/^/GRAPHITE-DIAG: /'
+        printf 'GRAPHITE-GUICHECK-DIAG: sessions=%s\n' \
+            "$(ls /usr/share/wayland-sessions /usr/share/xsessions 2>/dev/null | tr '\n' ' ')"
+    } > /dev/console 2>&1
+fi
 
 exit 0
