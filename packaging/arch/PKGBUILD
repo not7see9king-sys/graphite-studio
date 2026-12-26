@@ -62,6 +62,12 @@ build() {
   # is exercised against the full set.
   VITE_BUNDLE_TIER=personal npm run build
 
+  # The frontend is embedded by `tauri::generate_context!` at COMPILE time. Cargo's
+  # fingerprint does not include the contents of dist/, so a rebuild after only the
+  # frontend changed will relink the old assets into the binary. Touch the crate root
+  # so the new dist is actually expanded in.
+  touch src-tauri/src/lib.rs
+
   # Then the binary, with cargo directly rather than `tauri build`.
   # The Tauri CLI's orchestration re-linked this crate with rust-lld and failed on
   # unresolved ring_core_0_17_14__* symbols, while the identical `cargo build
