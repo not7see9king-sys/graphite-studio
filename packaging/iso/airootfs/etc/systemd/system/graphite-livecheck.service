@@ -7,7 +7,11 @@ After=local-fs.target
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'tier=none; for t in enterprise team practice pro personal; do [ -f /usr/share/graphite/tier/$t ] && { tier=$t; break; }; done; packs=$(ls -1 /usr/share/graphite/packs 2>/dev/null | wc -l | tr -d " "); presets=$(find /usr/share/graphite/packs -name "*.json" 2>/dev/null | wc -l | tr -d " "); bins=no; [ -x /usr/bin/graphite-studio ] && bins=yes; tiers=$(ls -1 /usr/share/graphite/tier 2>/dev/null | tr "\n" ","); printf "GRAPHITE-CAPCHECK: OK tier=%s tiers=%s packs=%s presets=%s binary=%s\n" "$tier" "${tiers%,}" "$packs" "$presets" "$bins" > /dev/console'
+# The work lives in a script, not in ExecStart. systemd expands % specifiers in a unit
+# file BEFORE the command runs, and %s means "the user's shell": an inline printf format
+# of 'tier=%s ...' reached printf as /bin/bash for every field, producing a marker full of
+# paths. Keeping the shell logic in a file means nobody has to remember to write %%s.
+ExecStart=/usr/local/bin/graphite-capcheck.sh
 RemainAfterExit=yes
 
 [Install]

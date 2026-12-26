@@ -20,4 +20,5 @@ file_permissions=(
   ["/etc/gshadow"]="0:0:400"
   ["/root"]="0:0:750"
   ["/root/customize_airootfs.sh"]="0:0:755"
+  ["/usr/local/bin/graphite-capcheck.sh"]="0:0:755"
 )

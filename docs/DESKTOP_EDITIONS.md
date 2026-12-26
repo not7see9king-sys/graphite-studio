@@ -86,6 +86,46 @@ for it. An ISO that was never booted is a hypothesis.
    reaches the capability marker and the app launches from the live session.
 4. Then, and only then, the remaining desktops.
 
+## Step 3 result: the ISO boots (verified 2026-12-26)
+
+`packaging/iso/` holds a complete archiso profile; `./build.sh kde <outdir>` produces
+`graphite-desktop-<date>-x86_64.iso` and refuses to report success for an image it did
+not produce. `./boot-test.sh <iso>` boots it headless on the serial console and reads a
+marker the image itself emits.
+
+```
+MARKER: GRAPHITE-CAPCHECK: OK tier=practice tiers=personal,practice,pro packs=7 presets=53 binary=yes
+PASS: image boots, tier and packs present, binary installed
+```
+
+Image: `graphite-desktop-2026.12.26-x86_64.iso`, 2.2 GB, sha256 `2a3dd5c6…dbcaf4`.
+
+Proven by that run: BIOS/syslinux boot, the archiso initramfs hook, squashfs mount,
+switch root, `multi-user.target`, tier markers for every installed tier, 7 pack
+directories, 53 presets, and the `graphite-studio` binary present in the image.
+
+**Not yet proven:** the graphical session (sddm → Plasma), UEFI boot, and the app
+actually opening its UI inside the live environment. Those are the next gates, not
+assumptions from this one.
+
+### What the profile cost to get right
+
+Each of these failed a build or a boot in a way that named the wrong cause:
+
+| Symptom | Actual cause |
+|---|---|
+| 3 validation errors before any download | bootmodes need their trees: `efiboot/loader/entries`, `syslinux/`, and the `syslinux` package |
+| `mount …/airootfs/dev: permission denied` | rootless podman cannot bind-mount into the chroot; escalate to rootful |
+| `netavark: nftables error` | rootful podman's network backend is broken here; use `--network=host` |
+| `failed to synchronize all databases` + 404 | no global `SigLevel`; needs `Required DatabaseOptional` |
+| `unable to satisfy graphite-tier-pro` | the local repo carried one tier, not the whole chain |
+| `conflicting files … /usr/share/graphite/tier` | tiers must own distinct marker paths |
+| serial log stops at the ISOLINUX banner | no `console=ttyS0` on the kernel cmdline |
+| `mounting '' on real root` | hook list without hook scripts: `mkinitcpio-archiso` missing from packages |
+| `Failed to start Switch Root` | hook scripts without the hook list: the profile must ship `mkinitcpio.conf.d/archiso.conf` |
+| `Please enter the new timezone` | `systemd-firstboot` prompts on the console and blocks `multi-user.target` |
+| `tier=/bin/bash …` in the marker | `%s` is a systemd specifier ("user's shell") expanded inside a unit file |
+
 ## Honest unknowns
 
 - **Text rendering on first boot**: a live ISO with no user fonts renders the canvas

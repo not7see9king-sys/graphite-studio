@@ -13,6 +13,23 @@ systemctl enable graphite-livecheck.service
 install -d -m 0755 /etc/skel/Desktop
 install -d -m 1777 /tmp
 
+# --- first boot must not stop and ask questions --------------------------------
+# A bare Arch image boots into systemd-firstboot, which prompts on the console for
+# timezone/keymap/root password. On a live ISO with no keyboard and no operator that
+# is a hang: multi-user.target is never reached, so a oneshot unit in its wants list
+# never runs. Answer everything statically and mask the service outright.
+echo 'GRAPHITE' > /etc/hostname
+echo 'LANG=en_US.UTF-8' > /etc/locale.conf
+ln -sf /usr/share/zoneinfo/UTC /etc/localtime
+systemctl mask systemd-firstboot.service >/dev/null 2>&1 || true
+
+# mkarchiso copies airootfs files with the modes from profiledef's file_permissions, so
+# an executable shipped in airootfs can arrive 0644 and then fail at ExecStart with
+# "Permission denied" - set and assert it here.
+chmod 0755 /usr/local/bin/graphite-capcheck.sh
+[ -x /usr/local/bin/graphite-capcheck.sh ] ||
+  { echo "GRAPHITE BUILD GATE: capcheck script is not executable" >&2; exit 1; }
+
 # --- build-time capability gate ------------------------------------------------
 [ -x /usr/bin/graphite-studio ] || { echo "GRAPHITE BUILD GATE: graphite-studio binary missing" >&2; exit 1; }
 [ -d /usr/share/graphite/tier ] || { echo "GRAPHITE BUILD GATE: no tier marker installed" >&2; exit 1; }
