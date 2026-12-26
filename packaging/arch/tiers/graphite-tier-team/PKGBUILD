@@ -15,5 +15,5 @@ provides=('graphite-tier')
 
 package() {
   printf 'tier=team\npacks=legal pm verticals nonfiction_pro pro worldbuilding scripts_games\n' > "$srcdir/tier"
-  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier"
+  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier/team"
 }

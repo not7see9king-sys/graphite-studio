@@ -15,7 +15,7 @@ provides=('graphite-tier')
 
 package() {
   printf 'tier=enterprise\npacks=legal pm verticals nonfiction_pro pro worldbuilding scripts_games\n' > "$srcdir/tier"
-  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier"
+  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier/enterprise"
 
   # No policy is installed by default: an absent file means "no policy", which is a
   # safe default. The example documents the keys an administrator can set.

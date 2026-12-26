@@ -16,5 +16,5 @@ provides=('graphite-tier')
 
 package() {
   printf 'tier=personal\npacks=\n' > "$srcdir/tier"
-  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier"
+  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier/personal"
 }

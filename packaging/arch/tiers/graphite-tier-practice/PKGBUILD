@@ -26,5 +26,5 @@ package() {
     install -m644 "src/presets/$d/"*.json "$pkgdir/usr/share/graphite/packs/$d/"
   done
   printf 'tier=practice\npacks=%s\n' "${packs[*]}" > "$srcdir/tier"
-  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier"
+  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier/practice"
 }

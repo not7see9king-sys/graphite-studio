@@ -15,9 +15,11 @@ install -d -m 1777 /tmp
 
 # --- build-time capability gate ------------------------------------------------
 [ -x /usr/bin/graphite-studio ] || { echo "GRAPHITE BUILD GATE: graphite-studio binary missing" >&2; exit 1; }
-[ -f /usr/share/graphite/tier ] || { echo "GRAPHITE BUILD GATE: tier marker missing" >&2; exit 1; }
+[ -d /usr/share/graphite/tier ] || { echo "GRAPHITE BUILD GATE: no tier marker installed" >&2; exit 1; }
+tier_count=$(find /usr/share/graphite/tier -type f | wc -l)
+[ "$tier_count" -ge 1 ] || { echo "GRAPHITE BUILD GATE: tier marker directory is empty" >&2; exit 1; }
 [ -d /usr/share/graphite/packs ] || { echo "GRAPHITE BUILD GATE: no content packs installed" >&2; exit 1; }
 pack_count=$(find /usr/share/graphite/packs -maxdepth 1 -mindepth 1 -type d | wc -l)
 [ "$pack_count" -ge 3 ] || { echo "GRAPHITE BUILD GATE: expected at least 3 packs, found $pack_count" >&2; exit 1; }
 
-echo "GRAPHITE BUILD GATE: OK ($pack_count packs installed)" >&2
+echo "GRAPHITE BUILD GATE: OK ($pack_count packs, $tier_count tier markers)" >&2
