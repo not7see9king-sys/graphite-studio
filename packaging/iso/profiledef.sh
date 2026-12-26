@@ -9,7 +9,13 @@ iso_application="Graphite Desktop live environment"
 iso_version="$(date +%Y.%m.%d)"
 install_dir="arch"
 buildmodes=('iso')
-bootmodes=('uefi.systemd-boot' 'bios.syslinux')
+# Order matters: xorriso's -eltorito-alt-boot starts a NEW catalog entry, so the BIOS
+# -eltorito-boot must be declared first and the EFI image second. With uefi listed first,
+# the BIOS options overwrite entry 1 and the finished ISO carries a single BIOS entry and
+# no EFI one - firmware then reports "No bootable option or device was found" even though
+# /EFI/BOOT/BOOTx64.EFI and the appended ESP are both present on the media.
+bootmodes=('bios.syslinux' 'uefi.systemd-boot')
+
 arch="x86_64"
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
