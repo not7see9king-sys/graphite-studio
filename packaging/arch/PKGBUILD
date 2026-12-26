@@ -1,35 +1,98 @@
 # Maintainer: Graphite Studio <support@sudobot.work>
+#
+# Built and verified from the pinned commit below. The previous revision pointed at
+# refs/tags/v$pkgver, and this repository has no tags at all, so the download 404'd and
+# the package could never build. Pinning the commit makes the source immutable now and
+# needs no release tag; when the first tag lands, swap $_commit for the tag and keep the
+# same hash discipline.
+#
+# Rust comes from rustup on the build host (cargo 1.100.0). It is deliberately NOT a
+# pacman makedepend: requiring `rust` from the repositories would install a second
+# toolchain beside rustup. Build with `makepkg --nodeps` unless the repo rust is present.
+
 pkgname=graphite-studio
-pkgver=0.9.0
+pkgver=0.9.0beta
 pkgrel=1
-pkgdesc="Visual node-based writing, research, legal, finance, and AI craft studio (Tauri v2)"
+pkgdesc="Visual node-based writing, research, legal, finance and multi-model AI craft studio (Tauri v2)"
 arch=('x86_64' 'aarch64')
 url="https://sudobot.work"
 license=('MIT')
-depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'openssl' 'librsvg')
-makedepends=('nodejs' 'npm' 'rust' 'cargo' 'git')
-source=("$pkgname-$pkgver.tar.gz::https://github.com/not7see9king-sys/graphite-studio/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'openssl' 'librsvg' 'hicolor-icon-theme')
+makedepends=('nodejs' 'npm' 'git')
+optdepends=(
+  'espeak-ng: native Read Aloud in the Zen editor'
+  'ollama: local GPU models without any cloud key'
+  'tesseract: OCR for scanned document import'
+)
+provides=('graphite-studio')
+conflicts=('graphite-studio-git' 'graphite-studio-bin')
+options=(!emptydirs)
+
+_commit=7a957c75808349d6f3044fbded2c8e13f95585df
+_srcname="graphite-studio-$_commit"
+
+source=("$pkgname-$pkgver.tar.gz::https://github.com/not7see9king-sys/graphite-studio/archive/$_commit.tar.gz")
+sha256sums=('1063cbd09325108da56854ba49eee0e91bd5662357b114731bff7e2aa05130a7')
 
 build() {
-  cd "$srcdir/$pkgname-$pkgver"
-  npm ci
-  npm run tauri build -- --bundles none
+  cd "$srcdir/$_srcname"
+
+  # lockfile-exact install; the frontend is compiled into the binary by `tauri build`
+  npm ci --no-audit --no-fund
+
+  # --no-bundle: we install the binary ourselves, so Tauri must not also produce
+  # AppImage/.deb/.rpm/pacman artefacts inside the package payload. (This CLI rejects
+  # `--bundles none`, which is what the previous revision asked for.)
+  npm run tauri build -- --no-bundle
+
+  # assert the artefact now: a silent change in Tauri's output path should fail here,
+  # not as a confusing "missing file" inside package()
+  [ -x src-tauri/target/release/graphite-studio ] || {
+    echo "graphite-studio binary was not produced at src-tauri/target/release/" >&2
+    ls -la src-tauri/target/release/ | head -20 >&2
+    return 1
+  }
+}
+
+check() {
+  cd "$srcdir/$_srcname"
+  npx vitest run
 }
 
 package() {
-  cd "$srcdir/$pkgname-$pkgver"
+  cd "$srcdir/$_srcname"
+
   install -Dm755 "src-tauri/target/release/graphite-studio" "$pkgdir/usr/bin/graphite-studio"
-  install -Dm644 "public/graphite-icon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/graphite-studio.svg"
-  install -Dm644 "src-tauri/icons/128x128.png" "$pkgdir/usr/share/icons/hicolor/128x128/apps/graphite-studio.png"
-  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/graphite-studio.desktop" << 'EOF'
+
+  install -Dm644 public/graphite-icon.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/graphite-studio.svg"
+  install -Dm644 src-tauri/icons/128x128.png \
+    "$pkgdir/usr/share/icons/hicolor/128x128/apps/graphite-studio.png"
+  install -Dm644 src-tauri/icons/32x32.png \
+    "$pkgdir/usr/share/icons/hicolor/32x32/apps/graphite-studio.png"
+  install -Dm644 src-tauri/icons/icon.png \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/graphite-studio.png"
+
+  install -dm755 "$pkgdir/usr/share/doc/$pkgname"
+  install -Dm644 README.md SECURITY.md LICENSE "$pkgdir/usr/share/doc/$pkgname/"
+  install -Dm644 docs/WRITING_WITH_GRAPHITE_FOR_DUMMIES.md "$pkgdir/usr/share/doc/$pkgname/"
+
+  # written to a file first: an install from /dev/stdin inside fakeroot is fragile
+  local desktop="$srcdir/$pkgname.desktop"
+  cat > "$desktop" << 'EOF'
 [Desktop Entry]
-Name=Graphite Studio
-Comment=Visual Node-Based Writing, Research & AI Studio
-Exec=graphite-studio
-Icon=graphite-studio
 Type=Application
-Categories=Office;Development;Utility;
+Name=Graphite Studio
+GenericName=Node Writing & Research Studio
+Comment=Wire prose, research and audits into one inspectable canvas
+Exec=graphite-studio %F
+Icon=graphite-studio
+Terminal=false
+Categories=Office;TextTools;Development;
+Keywords=writing;nodes;ai;research;legal;editor;
+MimeType=application/x-graphite-project;
 StartupWMClass=graphite-studio
+X-GNOME-UsesNotifications=true
 EOF
+  install -Dm644 "$desktop" "$pkgdir/usr/share/applications/graphite-studio.desktop"
 }

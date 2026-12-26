@@ -730,6 +730,13 @@ export function GraphWorkspace() {
         minZoom={0.2}
         maxZoom={1.75}
         deleteKeyCode={['Delete', 'Backspace']}
+        // Offscreen cards and wires leave the DOM entirely. Both card and edge components are
+        // already memoised, so this is the remaining structural cost on a large board: nodes
+        // scrolled far out of view were still mounting, laying out and animating. The minimap
+        // keeps showing them, because it reads the node list, not the DOM.
+        onlyRenderVisibleElements
+        // Selection must not restack the DOM; z-index churn on click is pure layout work.
+        elevateNodesOnSelect={false}
         proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color={effectiveTheme.tokens.canvasDot} />
