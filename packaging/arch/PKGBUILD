@@ -37,13 +37,31 @@ sha256sums=('1063cbd09325108da56854ba49eee0e91bd5662357b114731bff7e2aa05130a7')
 build() {
   cd "$srcdir/$_srcname"
 
-  # lockfile-exact install; the frontend is compiled into the binary by `tauri build`
+  # makepkg exports a hardened flag set into the build:
+  #   CFLAGS=-march=native -O3 -fno-plt ... LDFLAGS=-z pack-relative-relocs ...
+  #   RUSTFLAGS (from /etc/makepkg.conf.d/rust.conf) = -C opt-level=3 -C target-cpu=native
+  # ring's build script compiles its own core asm/C under those flags and then fails to
+  # contribute libring_core_0_17_14_.a, so the final link reports every ring_core symbol
+  # as undefined. Proven by inspection: the ring build dir from a makepkg run has no
+  # libring_core_*.a, while the same tree built outside makepkg has one and links.
+  # Neutralise the packaging flags for this crate graph; nothing here wants them, and
+  # -march=native would bind a distributable package to the CPU that built it anyway.
+  unset CFLAGS CXXFLAGS LDFLAGS RUSTFLAGS MAKEFLAGS
+
+  # lockfile-exact install
   npm ci --no-audit --no-fund
 
-  # --no-bundle: we install the binary ourselves, so Tauri must not also produce
-  # AppImage/.deb/.rpm/pacman artefacts inside the package payload. (This CLI rejects
-  # `--bundles none`, which is what the previous revision asked for.)
-  npm run tauri build -- --no-bundle
+  # Frontend first: tsc --noEmit && vite build, which `tauri::generate_context!` then
+  # embeds into the binary at compile time (Tauri v2 embeds frontendDist for release
+  # builds; this crate declares no custom-protocol feature).
+  npm run build
+
+  # Then the binary, with cargo directly rather than `tauri build`.
+  # The Tauri CLI's orchestration re-linked this crate with rust-lld and failed on
+  # unresolved ring_core_0_17_14__* symbols, while the identical `cargo build
+  # --release` in the same tree links and runs to GTK init. The CLI adds no bundling
+  # we want here (we package the binary ourselves), so it stays out of this path.
+  cargo build --release --locked --manifest-path src-tauri/Cargo.toml --bin graphite-studio
 
   # assert the artefact now: a silent change in Tauri's output path should fail here,
   # not as a confusing "missing file" inside package()
