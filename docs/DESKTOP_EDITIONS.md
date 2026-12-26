@@ -104,9 +104,41 @@ Proven by that run: BIOS/syslinux boot, the archiso initramfs hook, squashfs mou
 switch root, `multi-user.target`, tier markers for every installed tier, 7 pack
 directories, 53 presets, and the `graphite-studio` binary present in the image.
 
-**Not yet proven:** the graphical session (sddm → Plasma), UEFI boot, and the app
-actually opening its UI inside the live environment. Those are the next gates, not
-assumptions from this one.
+**Not yet proven:** UEFI boot and the graphical session were unproven in that first run; both
+are proven below.
+
+## Gates (final state, verified 2026-12-26)
+
+`packaging/iso/` holds a complete archiso profile. `./build.sh kde <outdir>` produces
+`graphite-desktop-<date>-x86_64.iso` and refuses to report success for an image it did not
+produce. Three gates then decide:
+
+| Gate | Command | Requires |
+|---|---|---|
+| A · BIOS | `boot-test.sh ISO 420 bios` | `GRAPHITE-CAPCHECK` with `binary=yes`, 20+ presets |
+| A · UEFI | `boot-test.sh ISO 420 uefi` | same marker, under OVMF |
+| B · GUI | `gui-test.sh ISO 600 out.ppm` | `GRAPHITE-GUICHECK` with a real session and `app=yes`, then a QMP screendump measured for colour and luma |
+
+Latest passing image: `graphite-desktop-2026.12.26-x86_64.iso`, 2.2 GB,
+sha256 `d19bb4c4…4bd7c3`.
+
+```
+PASS[bios]: image boots, tier and packs present, binary installed
+PASS[uefi]: image boots, tier and packs present, binary installed
+MARKER: GRAPHITE-GUICHECK: OK dm=sddm session=x11 app=yes render=gpu missing_libs=0
+PASS[gui]: image reached a desktop and rendered it
+```
+
+OCR of the resulting frame reads `[+] Graphite Studio` and nothing else of KDE: the live
+session autologins as `graphite`, starts Plasma, opens the product, and does not show the
+Welcome tour.
+
+**Open defect — the app, not the image.** The window opens onto
+`Could not connect to localhost: Connection refused`. The Agent Bridge binds
+`127.0.0.1:1429` in `src-tauri/src/commands/agent_bridge.rs`, so the likely cause is the
+frontend probing before the listener is up and treating the first failure as fatal. Fix is
+a retry-with-backoff on the client, or starting the bridge before the UI probes. It will
+reproduce on any desktop install.
 
 ### What the profile cost to get right
 
