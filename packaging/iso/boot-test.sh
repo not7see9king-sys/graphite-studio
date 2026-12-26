@@ -6,24 +6,54 @@
 # graphical boot shows nothing greppable, so -nographic -serial mon:stdio is the pair
 # that makes this verifiable at all.
 #
-#   ./boot-test.sh path/to/graphite-desktop-*.iso [timeout-seconds]
+#   ./boot-test.sh ISO [timeout-seconds] [bios|uefi]
+#
+# bios (default) exercises the syslinux path the same way a plain `qemu -cdrom` does.
+# uefi exercises the systemd-boot path under OVMF. They are different bootloaders,
+# different install media and different failure modes: a green BIOS gate says nothing
+# about UEFI, which is how most of these images will actually be started.
 set -euo pipefail
 
-ISO=${1:?usage: boot-test.sh ISO [timeout]}
+ISO=${1:?usage: boot-test.sh ISO [timeout] [bios|uefi]}
 TIMEOUT=${2:-420}
-LOG=$(mktemp /tmp/graphite-boot.XXXXXX.log)
+FLAVOR=${3:-bios}
+LOG=$(mktemp "/tmp/graphite-boot-${FLAVOR}.XXXXXX.log")
 
 [ -f "$ISO" ] || { echo "no such ISO: $ISO" >&2; exit 1; }
 [ -e /dev/kvm ] || { echo "no /dev/kvm: this gate needs KVM or it takes ten minutes an attempt" >&2; exit 1; }
 
-echo "==> booting $(basename "$ISO") headless (log: $LOG)"
+QEMU_ARGS=(-enable-kvm -m 4096 -smp 4 -cdrom "$ISO")
+
+case "$FLAVOR" in
+  bios)
+    QEMU_ARGS+=(-boot d)
+    ;;
+  uefi)
+    OVMF_CODE=/usr/share/edk2/x64/OVMF_CODE.4m.fd
+    OVMF_VARS=/usr/share/edk2/x64/OVMF_VARS.4m.fd
+    [ -f "$OVMF_CODE" ] && [ -f "$OVMF_VARS" ] ||
+      { echo "OVMF firmware missing (pacman -S edk2-ovmf)" >&2; exit 1; }
+    # NVRAM is writable per boot: reusing the shipped template copy avoids mutating it
+    # and lets the guest write its own boot entries.
+    VARS=$(mktemp /tmp/graphite-ovmf-vars.XXXXXX.fd)
+    cp -- "$OVMF_VARS" "$VARS"
+    QEMU_ARGS+=(
+      -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
+      -drive "if=pflash,format=raw,file=$VARS"
+      -boot order=d
+    )
+    ;;
+  *)
+    echo "unknown flavor: $FLAVOR (bios|uefi)" >&2
+    exit 1
+    ;;
+esac
+
+echo "==> booting $(basename "$ISO") headless [$FLAVOR] (log: $LOG)"
 
 set +e
-timeout "$TIMEOUT" qemu-system-x86_64 \
-  -enable-kvm -m 4096 -smp 4 \
-  -cdrom "$ISO" \
-  -nographic -serial mon:stdio \
-  -boot d >"$LOG" 2>&1
+timeout "$TIMEOUT" qemu-system-x86_64 "${QEMU_ARGS[@]}" \
+  -nographic -serial mon:stdio >"$LOG" 2>&1
 rc=$?
 set -e
 
@@ -32,7 +62,7 @@ set -e
 marker=$(grep -a -m1 "GRAPHITE-CAPCHECK" "$LOG" || true)
 
 if [ -z "$marker" ]; then
-  echo "FAIL: no GRAPHITE-CAPCHECK marker within ${TIMEOUT}s" >&2
+  echo "FAIL[$FLAVOR]: no GRAPHITE-CAPCHECK marker within ${TIMEOUT}s" >&2
   # Distinguish "never booted" from "booted but silent": the marker is written to
   # /dev/console, so without console=ttyS0 on the kernel cmdline it lands on VGA and
   # this gate sees nothing no matter how healthy the image is.
@@ -47,8 +77,8 @@ if [ -z "$marker" ]; then
 fi
 
 echo "MARKER: $marker"
-echo "$marker" | grep -q "binary=yes" || { echo "FAIL: graphite-studio binary missing in image" >&2; exit 1; }
+echo "$marker" | grep -q "binary=yes" || { echo "FAIL[$FLAVOR]: graphite-studio binary missing in image" >&2; exit 1; }
 presets=$(echo "$marker" | sed -n 's/.*presets=\([0-9]*\).*/\1/p')
-[ "${presets:-0}" -ge 20 ] || { echo "FAIL: only ${presets:-0} presets installed, expected 20+" >&2; exit 1; }
+[ "${presets:-0}" -ge 20 ] || { echo "FAIL[$FLAVOR]: only ${presets:-0} presets installed, expected 20+" >&2; exit 1; }
 
-echo "PASS: image boots, tier and packs present, binary installed (qemu rc=$rc)"
+echo "PASS[$FLAVOR]: image boots, tier and packs present, binary installed (qemu rc=$rc)"

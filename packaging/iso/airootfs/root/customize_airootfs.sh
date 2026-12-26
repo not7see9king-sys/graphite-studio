@@ -29,6 +29,32 @@ systemctl mask systemd-firstboot.service >/dev/null 2>&1 || true
 chmod 0755 /usr/local/bin/graphite-capcheck.sh
 [ -x /usr/local/bin/graphite-capcheck.sh ] ||
   { echo "GRAPHITE BUILD GATE: capcheck script is not executable" >&2; exit 1; }
+chmod 0755 /usr/local/bin/graphite-guicheck.sh
+[ -x /usr/local/bin/graphite-guicheck.sh ] ||
+  { echo "GRAPHITE BUILD GATE: guicheck script is not executable" >&2; exit 1; }
+systemctl enable graphite-guicheck.service
+
+# --- live session account ------------------------------------------------------
+# sddm autologins as this user (etc/sddm.conf.d/10-graphite-autologin.conf) and Plasma
+# starts the app from the autostart entry below, so the image lands on the product
+# rather than on a greeter. No password: it is a live session, nothing persists.
+if ! id graphite >/dev/null 2>&1; then
+    useradd -m -G wheel,video,render,audio,input -s /bin/bash graphite
+    passwd -d graphite >/dev/null 2>&1 || true
+fi
+install -d -m 0755 -o graphite -g graphite /home/graphite/.config/autostart
+cat > /home/graphite/.config/autostart/graphite-studio.desktop <<'AUTOSTART'
+[Desktop Entry]
+Type=Application
+Name=Graphite Studio
+Comment=Live session autostart for the Graphite Desktop image
+Exec=/usr/bin/graphite-studio
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel
+AUTOSTART
+chown graphite:graphite /home/graphite/.config/autostart/graphite-studio.desktop
+id graphite >/dev/null 2>&1 ||
+  { echo "GRAPHITE BUILD GATE: live account was not created" >&2; exit 1; }
 
 # --- build-time capability gate ------------------------------------------------
 [ -x /usr/bin/graphite-studio ] || { echo "GRAPHITE BUILD GATE: graphite-studio binary missing" >&2; exit 1; }

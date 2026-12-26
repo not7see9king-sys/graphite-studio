@@ -1,0 +1,16 @@
+[Unit]
+Description=Graphite Desktop graphical capability check
+# Wants rather than Requires: a missing display manager must not stop the probe from
+# running and reporting dm=none, which is the useful signal.
+Wants=display-manager.service
+After=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/graphite-guicheck.sh
+RemainAfterExit=yes
+# The greeter can take a while on a VM with software rendering.
+TimeoutStartSec=240
+
+[Install]
+WantedBy=graphical.target
