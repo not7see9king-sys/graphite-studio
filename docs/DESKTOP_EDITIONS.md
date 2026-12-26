@@ -1,6 +1,21 @@
 # Graphite Desktop — Arch-based editions, Personal to Enterprise
 
-Status: plan + first packaging decisions. Nothing here is built or booted yet.
+Status: steps 1 and 2 are built and verified. Step 3 (an ISO you can boot) is not started.
+
+## Built so far
+
+| Piece | Where | Verified by |
+|---|---|---|
+| App package | `packaging/arch/PKGBUILD` | `makepkg` → `graphite-studio-0.9.0beta-1-x86_64.pkg.tar.zst`, 3.9 MB, contents inspected with `pacman -Qlp`, extracted binary launches |
+| Tier packages | `packaging/arch/tiers/graphite-tier-{personal,pro,practice,team,enterprise}/PKGBUILD` | practice tier built: 8 legal + 8 PM + 12 vertical preset files under `/usr/share/graphite/packs/`, marker `tier=practice` |
+| Pack loader | `src/presets/packs.ts` | 7 unit tests; errors are pack-prefixed, bundled ids can never be shadowed |
+| Bundle split | `VITE_BUNDLE_TIER=personal` in the app PKGBUILD | with the var set the legal preset is absent from `dist/`; unset, present — so the packaged binary really is the Personal set |
+
+The Personal tier ships 12 presets compiled in (core, audit, fiction). Pro adds
+`nonfiction_pro pro worldbuilding scripts_games` as packs; Practice adds
+`legal pm verticals`. Development, tests and CI leave the variable unset and compile
+all 67, so the loader is exercised against the full set.
+
 
 ## The shape of the problem
 

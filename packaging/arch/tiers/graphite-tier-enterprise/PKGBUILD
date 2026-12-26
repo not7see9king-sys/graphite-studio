@@ -1,0 +1,32 @@
+# Maintainer: Graphite Studio <support@sudobot.work>
+#
+# Enterprise ships the policy surface that Team does not: a policy file the app reads
+# if present, an example to copy from, and the tier marker. SSO/fleet/audit services
+# remain server-side; the package only declares the local contract they configure.
+pkgname=graphite-tier-enterprise
+pkgver=0.9.0beta
+pkgrel=1
+pkgdesc="Graphite Studio, Enterprise tier (policy file, SSO/fleet hooks; content from Team)"
+arch=('any')
+url="https://sudobot.work"
+license=('MIT')
+depends=('graphite-tier-team')
+provides=('graphite-tier')
+
+package() {
+  printf 'tier=enterprise\npacks=legal pm verticals nonfiction_pro pro worldbuilding scripts_games\n' > "$srcdir/tier"
+  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier"
+
+  # No policy is installed by default: an absent file means "no policy", which is a
+  # safe default. The example documents the keys an administrator can set.
+  install -dm755 "$pkgdir/usr/share/graphite"
+  printf '%s\n' \
+    '{' \
+    '  "sso": { "enabled": false, "issuer": "", "clientId": "" },' \
+    '  "auditLog": { "enabled": false, "path": "/var/log/graphite/audit.jsonl" },' \
+    '  "updateChannel": "stable",' \
+    '  "allowProviderKeys": true,' \
+    '  "contentPacks": ["legal", "pm", "verticals", "nonfiction_pro", "pro", "worldbuilding", "scripts_games"]' \
+    '}' > "$srcdir/policy.example.json"
+  install -Dm644 "$srcdir/policy.example.json" "$pkgdir/usr/share/graphite/policy.example.json"
+}

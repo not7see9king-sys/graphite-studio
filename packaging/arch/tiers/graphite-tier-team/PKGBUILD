@@ -1,0 +1,19 @@
+# Maintainer: Graphite Studio <support@sudobot.work>
+#
+# Team adds no content: its value is server-side (shared memory banks, shared preset
+# library, seats, billing). The package records the tier so provisioning and support
+# can read it, and pulls in everything below it.
+pkgname=graphite-tier-team
+pkgver=0.9.0beta
+pkgrel=1
+pkgdesc="Graphite Studio, Team tier (seats and shared libraries; content from Practice)"
+arch=('any')
+url="https://sudobot.work"
+license=('MIT')
+depends=('graphite-tier-practice')
+provides=('graphite-tier')
+
+package() {
+  printf 'tier=team\npacks=legal pm verticals nonfiction_pro pro worldbuilding scripts_games\n' > "$srcdir/tier"
+  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier"
+}

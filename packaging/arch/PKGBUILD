@@ -54,7 +54,13 @@ build() {
   # Frontend first: tsc --noEmit && vite build, which `tauri::generate_context!` then
   # embeds into the binary at compile time (Tauri v2 embeds frontendDist for release
   # builds; this crate declares no custom-protocol feature).
-  npm run build
+  #
+  # VITE_BUNDLE_TIER=personal: this binary ships the Personal preset set only. Pro,
+  # Practice and their vertical packs arrive as content packs from graphite-tier-*
+  # metapackages and are read at runtime from /usr/share/graphite/packs. Development,
+  # tests and CI leave the variable unset and compile every preset, so the pack loader
+  # is exercised against the full set.
+  VITE_BUNDLE_TIER=personal npm run build
 
   # Then the binary, with cargo directly rather than `tauri build`.
   # The Tauri CLI's orchestration re-linked this crate with rust-lld and failed on

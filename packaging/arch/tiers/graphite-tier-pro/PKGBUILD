@@ -1,0 +1,32 @@
+# Maintainer: Graphite Studio <support@sudobot.work>
+#
+# Pro installs the creator/publishing content as packs. The application binary ships
+# the Personal set only (built with VITE_BUNDLE_TIER=personal), so these preset files
+# reach the gallery through src/presets/packs.ts at /usr/share/graphite/packs/<dir>/.
+#
+# The directory list here must match TIER_PRESET_DIRS.pro in src/presets/index.ts.
+pkgname=graphite-tier-pro
+pkgver=0.9.0beta
+pkgrel=1
+pkgdesc="Graphite Studio, Pro tier content packs (publishing, series, RAG desk, screenwriting)"
+arch=('any')
+url="https://sudobot.work"
+license=('MIT')
+depends=('graphite-tier-personal')
+provides=('graphite-tier')
+
+_packcommit=7a957c75808349d6f3044fbded2c8e13f95585df
+_srcname="graphite-studio-$_packcommit"
+source=("$pkgname-$pkgver.tar.gz::https://github.com/not7see9king-sys/graphite-studio/archive/$_packcommit.tar.gz")
+sha256sums=('1063cbd09325108da56854ba49eee0e91bd5662357b114731bff7e2aa05130a7')
+
+package() {
+  cd "$srcdir/$_srcname"
+  local packs=(nonfiction_pro pro worldbuilding scripts_games)
+  for d in "${packs[@]}"; do
+    install -dm755 "$pkgdir/usr/share/graphite/packs/$d"
+    install -m644 "src/presets/$d/"*.json "$pkgdir/usr/share/graphite/packs/$d/"
+  done
+  printf 'tier=pro\npacks=%s\n' "${packs[*]}" > "$srcdir/tier"
+  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier"
+}

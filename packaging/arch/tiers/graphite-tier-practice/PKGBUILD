@@ -1,0 +1,30 @@
+# Maintainer: Graphite Studio <support@sudobot.work>
+#
+# Practice installs the vertical packs: legal, project management, and the vertical
+# business presets. Directory list must match TIER_PRESET_DIRS.practice in
+# src/presets/index.ts.
+pkgname=graphite-tier-practice
+pkgver=0.9.0beta
+pkgrel=1
+pkgdesc="Graphite Studio, Practice tier content packs (legal, project management, verticals)"
+arch=('any')
+url="https://sudobot.work"
+license=('MIT')
+depends=('graphite-tier-pro')
+provides=('graphite-tier')
+
+_packcommit=7a957c75808349d6f3044fbded2c8e13f95585df
+_srcname="graphite-studio-$_packcommit"
+source=("$pkgname-$pkgver.tar.gz::https://github.com/not7see9king-sys/graphite-studio/archive/$_packcommit.tar.gz")
+sha256sums=('1063cbd09325108da56854ba49eee0e91bd5662357b114731bff7e2aa05130a7')
+
+package() {
+  cd "$srcdir/$_srcname"
+  local packs=(legal pm verticals)
+  for d in "${packs[@]}"; do
+    install -dm755 "$pkgdir/usr/share/graphite/packs/$d"
+    install -m644 "src/presets/$d/"*.json "$pkgdir/usr/share/graphite/packs/$d/"
+  done
+  printf 'tier=practice\npacks=%s\n' "${packs[*]}" > "$srcdir/tier"
+  install -Dm644 "$srcdir/tier" "$pkgdir/usr/share/graphite/tier"
+}
