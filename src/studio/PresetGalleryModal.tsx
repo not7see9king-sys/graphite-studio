@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Bot, Check, Layers, Search, Sparkles, X } from 'lucide-react';
 import { ALL_PRESETS, PRESET_CATEGORIES } from '@/presets';
+import { loadInstalledPacks, mergePresets } from '@/presets/packs';
+import { getPlatformAdapter } from '@/adapters';
 import type { PresetDefinition } from '@/presets/schema';
 import { useStudioStore } from '@/store/useStudioStore';
 
@@ -21,9 +23,33 @@ export function PresetGalleryModal() {
   const [query, setQuery] = useState('');
   const [chatPreference, setChatPreference] = useState<'default' | 'with' | 'without'>('default');
 
+  // Installed content packs (tier metapackages) extend this gallery without a new
+  // binary. A pack may add presets; it can never shadow one the app ships.
+  const [installedPresets, setInstalledPresets] = useState<PresetDefinition[]>([]);
+  const allPresets = useMemo(() => [...ALL_PRESETS, ...installedPresets], [installedPresets]);
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const packs = await loadInstalledPacks(getPlatformAdapter());
+        const merged = mergePresets(ALL_PRESETS, packs);
+        if (!alive) return;
+        setInstalledPresets(
+          merged.presets.filter((p) => !ALL_PRESETS.some((bundled) => bundled.id === p.id))
+        );
+      } catch {
+        // no packs, or a browser build with no filesystem: bundled presets only
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ALL_PRESETS.filter((p) => {
+    return allPresets.filter((p) => {
       if (selectedCategory !== 'All' && p.category !== selectedCategory) return false;
       if (!q) return true;
       return (
@@ -34,7 +60,7 @@ export function PresetGalleryModal() {
         p.nodes.some((n) => n.title.toLowerCase().includes(q) || n.nodeType.toLowerCase().includes(q))
       );
     });
-  }, [selectedCategory, query]);
+  }, [selectedCategory, query, allPresets]);
 
   const handleSelect = (preset: PresetDefinition, overrideChat?: boolean) => {
     const includeChat =
@@ -60,7 +86,7 @@ export function PresetGalleryModal() {
             <Layers className="h-5 w-5 text-sky-400" />
             <div>
               <h2 className="text-base font-semibold text-slate-100">
-                Preset Pipeline Gallery ({ALL_PRESETS.length})
+                Preset Pipeline Gallery ({allPresets.length})
               </h2>
               <p className="text-xs text-slate-400">
                 Pre-wired, schema-validated DAGs spanning anti-slop fiction, worldbuilding, D&amp;D, comics, and research.
@@ -86,7 +112,7 @@ export function PresetGalleryModal() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Search all ${ALL_PRESETS.length} presets by title, workflow, or node type...`}
+                placeholder={`Search all ${allPresets.length} presets by title, workflow, or node type...`}
                 className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2 pl-9 pr-4 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
               />
             </div>
@@ -129,10 +155,10 @@ export function PresetGalleryModal() {
                   : 'border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800'
               }`}
             >
-              All ({ALL_PRESETS.length})
+              All ({allPresets.length})
             </button>
             {PRESET_CATEGORIES.map((cat) => {
-              const count = ALL_PRESETS.filter((p) => p.category === cat).length;
+              const count = allPresets.filter((p) => p.category === cat).length;
               return (
                 <button
                   key={cat}
