@@ -507,3 +507,81 @@ export function routeAllEdges(
 
   return results;
 }
+
+/**
+ * FNV-1a over the exact routing input, positions rounded to whole pixels so a
+ * sub-pixel drag jitter is not a cache miss. Any real geometry change is a miss.
+ */
+function routeInputHash(rects: NodeRect[], specs: EdgeEndpointSpec[]): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  const feed = (text: string) => {
+    for (let i = 0; i < text.length; i += 1) {
+      const c = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619);
+      h2 = Math.imul(h2 ^ c, 2246822519);
+    }
+  };
+  feed(`r${rects.length}`);
+  for (const r of rects) {
+    feed(`${r.id}|${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)};`);
+  }
+  feed(`e${specs.length}`);
+  for (const e of specs) {
+    feed(
+      `${e.id}|${e.source},${e.sourceHandle},${e.target},${e.targetHandle},` +
+        `${Math.round(e.sourceX)},${Math.round(e.sourceY)},${Math.round(e.targetX)},${Math.round(e.targetY)};`
+    );
+  }
+  return `${h1.toString(16)}:${h2.toString(16)}`;
+}
+
+export interface RouteCacheStats {
+  hits: number;
+  misses: number;
+  /** Wall time of the most recent real routing pass, in milliseconds. */
+  lastMs: number;
+}
+
+export interface RouteCache {
+  readonly stats: RouteCacheStats;
+  route(rects: NodeRect[], specs: EdgeEndpointSpec[]): Map<string, RoutedEdgeResult>;
+  clear(): void;
+}
+
+/**
+ * Memoises a routing pass against the whole input.
+ *
+ * Routing is obstacle-aware, so any rectangle can affect any wire: this is an
+ * all-or-nothing cache by design, not a heuristic. Its job is the very common case
+ * where nothing about the geometry changed but the canvas re-rendered anyway -
+ * hover, streaming chat, run progress, a theme swap - each of which used to pay
+ * the full 300-550 ms pass on a 100-node board.
+ */
+export function createRouteCache(): RouteCache {
+  let lastHash: string | null = null;
+  let lastResult = new Map<string, RoutedEdgeResult>();
+  const stats: RouteCacheStats = { hits: 0, misses: 0, lastMs: 0 };
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+  return {
+    stats,
+    route(rects, specs) {
+      const hash = routeInputHash(rects, specs);
+      if (hash === lastHash) {
+        stats.hits += 1;
+        return lastResult;
+      }
+      const started = now();
+      lastResult = routeAllEdges(rects, specs);
+      stats.lastMs = now() - started;
+      lastHash = hash;
+      stats.misses += 1;
+      return lastResult;
+    },
+    clear() {
+      lastHash = null;
+      lastResult = new Map();
+    },
+  };
+}

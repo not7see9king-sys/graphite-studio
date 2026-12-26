@@ -21,7 +21,7 @@ import { formatTimerClock } from '@/engine/billingEngine';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
 import { parseProjectBundle } from '@/engine/projectFile';
 import { extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
-import { routeAllEdges, type EdgeEndpointSpec, type NodeRect } from '@/engine/edgeRouter';
+import { createRouteCache, type EdgeEndpointSpec, type NodeRect } from '@/engine/edgeRouter';
 import { estimateNodeSize, layoutNodesNoOverlap } from '@/engine/layoutGraph';
 import { isPortCompatible, PORT_COLORS } from '@/engine/portRules';
 import type { NodeTypeId, StudioEdge, StudioNode } from '@/engine/types';
@@ -77,6 +77,7 @@ export function GraphWorkspace() {
   const showToast = useStudioStore((s) => s.showToast);
 
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const routeCacheRef = useRef(createRouteCache());
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [isDraggingNode, setIsDraggingNode] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
@@ -159,8 +160,12 @@ export function GraphWorkspace() {
       });
     }
 
-    // While actively dragging a node, skip heavy A* obstacle routing to eliminate 60fps stutter on large graphs
-    const routedMap = isDraggingNode ? new Map<string, { points: Array<{ x: number; y: number }>; svgPath: string }>() : routeAllEdges(rects, specs);
+    // While actively dragging a node, skip heavy A* obstacle routing to eliminate 60fps stutter on large graphs.
+    // Otherwise route through the cache: hover, chat streaming, run progress and theme swaps all
+    // re-render this memo without moving a single node, and used to pay the full pass every time.
+    const routedMap = isDraggingNode
+      ? new Map<string, { points: Array<{ x: number; y: number }>; svgPath: string }>()
+      : routeCacheRef.current.route(rects, specs);
     const wireStyle = effectiveStyle.tokens;
 
     return edges.map((e) => {
