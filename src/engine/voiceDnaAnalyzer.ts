@@ -1,7 +1,29 @@
 import type { VoiceDnaMetrics } from './types';
 
+/**
+ * Strips Markdown non-prose syntax (fenced code blocks, headings, pipe tables, horizontal
+ * rules, blockquote markers) so Voice DNA measures real prose rhythm instead of table cells.
+ */
+function extractVoiceProse(text: string): string {
+  const withoutCode = text.replace(/\[\[\/?LOCK\]\]/g, '').replace(/```[\s\S]*?```/g, '');
+  const kept: string[] = [];
+  for (const line of withoutCode.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      kept.push('');
+      continue;
+    }
+    if (/^#{1,6}\s+/.test(trimmed)) continue;
+    if (trimmed.startsWith('|')) continue;
+    if (/^[\s*#~_=\-—–·•.]{3,}$/.test(trimmed)) continue;
+    if (trimmed.startsWith('>')) continue;
+    kept.push(line);
+  }
+  return kept.join('\n').trim();
+}
+
 export function splitSentences(text: string): string[] {
-  const cleaned = text.replace(/\[\[\/?LOCK\]\]/g, '').replace(/\s+/g, ' ').trim();
+  const cleaned = extractVoiceProse(text).replace(/\s+/g, ' ').trim();
   if (!cleaned) return [];
   const raw = cleaned.match(/[^.!?\n]+[.!?]*/g) ?? [];
   return raw.map((s) => s.trim()).filter((s) => s.length > 0 && /[a-zA-Z0-9]/.test(s));
@@ -13,8 +35,9 @@ export function countWords(text: string): number {
 }
 
 export function analyzeVoiceDna(sample: string): VoiceDnaMetrics {
+  const proseOnly = extractVoiceProse(sample);
   const sentences = splitSentences(sample);
-  const wordCount = countWords(sample);
+  const wordCount = countWords(proseOnly);
 
   if (sentences.length === 0 || wordCount === 0) {
     return {
@@ -38,7 +61,7 @@ export function analyzeVoiceDna(sample: string): VoiceDnaMetrics {
   const shortCount = lengths.filter((n) => n <= 9).length;
   const shortPct = Math.round((shortCount / lengths.length) * 100);
 
-  const quotedMatches = sample.match(/["“][^"”]+["”]/g) ?? [];
+  const quotedMatches = proseOnly.match(/["“][^"”]+["”]/g) ?? [];
   const dialogueWords = quotedMatches.reduce((acc, q) => acc + countWords(q), 0);
   const dialoguePct = Math.min(100, Math.round((dialogueWords / wordCount) * 100));
 

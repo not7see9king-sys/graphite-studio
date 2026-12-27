@@ -247,6 +247,20 @@ const DINKUS = /^[\s*#~_=\-—–·•.]{3,}$/;
 const HEADING = /^#{1,6}\s+\S/;
 const DIALOGUE_OPEN = /^["'“”‘’—–]/;
 
+function isTableBlock(block: string): boolean {
+  const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+  return lines.length > 0 && lines.every((l) => l.startsWith('|'));
+}
+
+function isBlockquoteBlock(block: string): boolean {
+  const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+  return lines.length > 0 && lines.every((l) => l.startsWith('>'));
+}
+
+function isCodeFenceBlock(block: string): boolean {
+  return block.trimStart().startsWith('```');
+}
+
 function wordCount(s: string): number {
   return s.split(/\s+/).filter(Boolean).length;
 }
@@ -261,14 +275,24 @@ function wordCount(s: string): number {
  * choice and the gate has no business overruling it.
  */
 export function analyzeShape(text: string): ShapeStats {
-  const clean = text.replace(/\[\[\/?LOCK\]\]/g, ' ');
+  const clean = text
+    .replace(/\[\[\/?LOCK\]\]/g, ' ')
+    .replace(/```[\s\S]*?```/g, '');
   const blocks = clean.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
-  const paragraphs = blocks.filter((b) => !DINKUS.test(b) && !HEADING.test(b));
+  const paragraphs = blocks.filter(
+    (b) =>
+      !DINKUS.test(b) &&
+      !HEADING.test(b) &&
+      !isTableBlock(b) &&
+      !isBlockquoteBlock(b) &&
+      !isCodeFenceBlock(b)
+  );
   const paraWordCounts = paragraphs.map(wordCount);
   const longest = paraWordCounts.length ? Math.max(...paraWordCounts) : 0;
   const paraTotal = paraWordCounts.reduce((a, b) => a + b, 0);
   const dialogue = paragraphs.filter((p) => DIALOGUE_OPEN.test(p)).length;
-  const sentences = clean
+  const proseOnly = paragraphs.join('\n\n');
+  const sentences = proseOnly
     .split(/(?<=[.!?])\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
@@ -281,7 +305,7 @@ export function analyzeShape(text: string): ShapeStats {
     dialogueShare: paragraphs.length ? Math.round((dialogue / paragraphs.length) * 100) / 100 : 0,
     headings: blocks.filter((b) => HEADING.test(b)).length,
     sentences: sentences.length,
-    avgSentenceWords: sentences.length ? Math.round(wordCount(clean) / sentences.length) : 0,
+    avgSentenceWords: sentences.length ? Math.round(paraTotal / sentences.length) : 0,
   };
 }
 
@@ -469,11 +493,11 @@ export function evaluateWritingStandards(
   text: string,
   options: WritingStandardsOptions = {}
 ): WritingStandardsReport {
-  const prose = runSlopGate(text, options);
   const declared = String(options.form ?? 'unspecified').trim();
   // An unknown form (stale preset, hand-edited JSON) abstains instead of throwing: the gate
   // must not break a pipeline because a string it does not recognise arrived.
   const structure = isArtifactForm(declared) ? evaluateStructure(text, declared) : null;
+  const prose = runSlopGate(text, { ...options, form: structure?.form ?? declared });
   const structureFailed =
     !!structure && (structure.verdict === 'far-below-form' || structure.verdict === 'above-form');
 

@@ -5,6 +5,10 @@ export interface SlopGateOptions {
   threshold?: number; // Default 30 (score <= threshold passes)
   customBlacklist?: string[];
   voiceTarget?: VoiceDnaMetrics | null;
+  /** Optional declared artifact form (scopes inline-bold, pivot, and orthography checks). */
+  form?: string;
+  /** Optional upstream canon/source-lock text used to exempt literal canon inventories from tricolon flags. */
+  canonContext?: string;
 }
 
 const LEXICAL_CLICHES: Array<{ pattern: RegExp; label: string; weight: number }> = [
@@ -62,6 +66,61 @@ const FILTER_VERBS = /\b(?:felt|saw|heard|noticed|realized|seemed|appeared|wonde
 const HEDGE_WORDS = /\b(?:suddenly|just|somewhat|almost|slightly|quietly|softly|gently|merely|nearly)\b/gi;
 const LY_ADVERBS = /\b[a-z]{4,}ly\b/gi;
 const SAFE_LY_WORDS = new Set(['only', 'early', 'family', 'belly', 'daily', 'rally', 'reply', 'supply', 'apply', 'holy', 'ugly', 'jelly', 'folly', 'ally', 'rely', 'italy', 'silly', 'bully']);
+
+const TRICOLON_PATTERN = /\bthe ([a-z]+),\s*the ([a-z]+),\s*and the ([a-z]+)\b/gi;
+const LECTURER_PIVOT_PATTERN =
+  /(?:^|(?<=[.!?]\s))(?:Watch\s+(?:how|the)|Look\s+at\b|Observe\s+(?:how|the|what|that)|Notice\s+(?:how|the|what|that|why|too)|Read\s+those\b|Compare\s+(?:each|the|how)|Strip\s+[a-z]+\s+from\b|Pause\s+on\b|Run\s+that\s+[a-z]+\s+against\b)/g;
+const CONTRASTIVE_NEVER_PATTERN = /,\s*never\s+(?:a|an|the)\s+[a-z][a-z\s-]{2,35}[.;!?]/gi;
+
+const NONFICTION_PIVOT_FORMS = new Set(['nonfiction-chapter', 'essay', 'longform-article', 'op-ed']);
+const BOOK_PROSE_FORMS = new Set(['novel-chapter', 'nonfiction-chapter', 'essay', 'longform-article']);
+
+const SPELLING_PAIRS: Array<[RegExp, RegExp, string]> = [
+  [/\brecognis(?:e|es|ed|ing)\b/i, /\brecogniz(?:e|es|ed|ing)\b/i, 'recognise/recognize'],
+  [/\bmoralis(?:e|es|ed|ing)\b/i, /\bmoraliz(?:e|es|ed|ing)\b/i, 'moralise/moralize'],
+  [/\bauthoris(?:e|es|ed|ing)\b/i, /\bauthoriz(?:e|es|ed|ing)\b/i, 'authorise/authorize'],
+  [/\banalys(?:e|es|ed|ing)\b/i, /\banalyz(?:e|es|ed|ing)\b/i, 'analyse/analyze'],
+  [/\borganis(?:e|es|ed|ing)\b/i, /\borganiz(?:e|es|ed|ing)\b/i, 'organise/organize'],
+  [/\bcolours?\b/i, /\bcolors?\b/i, 'colour/color'],
+  [/\bfavours?\b/i, /\bfavors?\b/i, 'favour/favor'],
+  [/\bhumours?\b/i, /\bhumors?\b/i, 'humour/humor'],
+  [/\btowards\b/i, /\btoward\b/i, 'towards/toward'],
+];
+
+/**
+ * Strips Markdown non-prose syntax (fenced code blocks, headings, pipe tables, blockquote
+ * prefixes) so sentence-opener, cadence, and paragraph scans judge prose instead of markup.
+ */
+function extractProseForScan(text: string): string {
+  const withoutCode = text.replace(/```[\s\S]*?```/g, '');
+  const lines = withoutCode.split('\n');
+  const kept: string[] = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      kept.push('');
+      continue;
+    }
+    if (/^#{1,6}\s+/.test(trimmed)) continue;
+    if (trimmed.startsWith('|')) continue;
+    if (/^[\s*#~_=\-—–·•.]{3,}$/.test(trimmed)) continue;
+    if (trimmed.startsWith('>')) continue;
+    kept.push(line);
+  }
+  return kept.join('\n').trim();
+}
+
+function isCanonInventoryTricolon(match: string, canonLower: string): boolean {
+  if (!canonLower) return false;
+  const parts = match.match(/\bthe ([a-z]+),\s*the ([a-z]+),\s*and the ([a-z]+)\b/i);
+  if (!parts) return false;
+  const [, a, b, c] = parts;
+  return (
+    new RegExp(`\\b${a.toLowerCase()}s?\\b`).test(canonLower) &&
+    new RegExp(`\\b${b.toLowerCase()}s?\\b`).test(canonLower) &&
+    new RegExp(`\\b${c.toLowerCase()}s?\\b`).test(canonLower)
+  );
+}
 
 /**
  * 100% Deterministic Zero-AI Structural Slop Gate.
@@ -132,10 +191,17 @@ export function runSlopGate(text: string, options: SlopGateOptions = {}): SlopGa
   clichePts = Math.min(25, clichePts);
 
   // Tier 2: Structural AI Crutches (max 30 pts)
+  const proseScan = extractProseForScan(cleanText);
+  const canonLower = (options.canonContext ?? '').toLowerCase();
+  const declaredForm = String(options.form ?? '').trim();
+
   for (const item of STRUCTURAL_CRUTCHES) {
-    const matches = cleanText.match(item.pattern);
+    const matches = proseScan.match(item.pattern);
     if (matches) {
       for (const m of matches) {
+        if (item.label.includes('Rule-of-three') && isCanonInventoryTricolon(m, canonLower)) {
+          continue;
+        }
         crutchPts += item.weight;
         violations.push({
           tier: 'structural-crutch',
@@ -146,6 +212,36 @@ export function runSlopGate(text: string, options: SlopGateOptions = {}): SlopGa
         });
       }
     }
+  }
+
+  // Imperative lecturer pivots ("Notice how...", "Compare each...", "Pause on...")
+  const pivotMatches = proseScan.match(LECTURER_PIVOT_PATTERN) ?? [];
+  const pivotCap = NONFICTION_PIVOT_FORMS.has(declaredForm) ? 1 : 2;
+  if (pivotMatches.length > pivotCap) {
+    const excess = pivotMatches.length - pivotCap;
+    const pts = Math.min(14, excess * 6);
+    crutchPts += pts;
+    violations.push({
+      tier: 'structural-crutch',
+      rule: `Imperative lecturer pivots (${pivotMatches.length} hits; cap ${pivotCap})`,
+      excerpt: pivotMatches.slice(0, 4).join(', '),
+      weight: pts,
+      suggestion: 'State the finding directly instead of directing the reader ("Notice...", "Compare...", "Pause on...").',
+    });
+  }
+
+  // Contrastive ", never a/an/the X." negation crutches
+  const neverNegMatches = proseScan.match(CONTRASTIVE_NEVER_PATTERN) ?? [];
+  if (neverNegMatches.length >= 3) {
+    const pts = Math.min(12, (neverNegMatches.length - 2) * 5);
+    crutchPts += pts;
+    violations.push({
+      tier: 'structural-crutch',
+      rule: `Contrastive negation crutches (", never a/the ..." x${neverNegMatches.length})`,
+      excerpt: (neverNegMatches[0] ?? '').trim().slice(0, 90),
+      weight: pts,
+      suggestion: 'Trim repeated "X, never Y" contrasts and state the positive fact directly.',
+    });
   }
   crutchPts = Math.min(30, crutchPts);
 
@@ -195,7 +291,7 @@ export function runSlopGate(text: string, options: SlopGateOptions = {}): SlopGa
   filterPts = Math.min(20, filterPts);
 
   // Tier 4: Cadence & Rhythm Flatness + Voice DNA Drift (max 15 pts)
-  const sentences = splitSentences(cleanText);
+  const sentences = splitSentences(proseScan || cleanText);
   if (sentences.length >= 4) {
     const lengths = sentences.map((s) => countWords(s)).filter((n) => n > 0);
     const avg = lengths.reduce((a, b) => a + b, 0) / lengths.length;
@@ -261,7 +357,7 @@ export function runSlopGate(text: string, options: SlopGateOptions = {}): SlopGa
     });
   }
 
-  const questions = (cleanText.match(/\?/g) ?? []).length;
+  const questions = (proseScan.match(/\?/g) ?? []).length;
   if (sentences.length >= 4 && questions / sentences.length > 0.35) {
     punctPts += 5;
     violations.push({
@@ -271,6 +367,48 @@ export function runSlopGate(text: string, options: SlopGateOptions = {}): SlopGa
       weight: 5,
       suggestion: 'Convert rhetorical questions into concrete statements.',
     });
+  }
+
+  // Book/essay form-scoped checks (never applied to newsletters, blog posts, or unspecified)
+  if (BOOK_PROSE_FORMS.has(declaredForm)) {
+    const bodyParagraphs = proseScan
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter((p) => p && !/^([-*]|\d+\.)\s/.test(p));
+    let inlineBoldCount = 0;
+    for (const para of bodyParagraphs) {
+      // Allow a single structured lead-in bold label at the very start of a paragraph
+      const afterLeadIn = para.replace(/^\*\*[^*\n]{1,60}\*\*[.:]?\s+/, '');
+      const matches = afterLeadIn.match(/\*\*[^*\n]{1,60}\*\*/g);
+      if (matches) inlineBoldCount += matches.length;
+    }
+    if (inlineBoldCount >= 5) {
+      punctPts += 6;
+      violations.push({
+        tier: 'punctuation',
+        rule: `Inline bold clutter in body prose (${inlineBoldCount} mid-paragraph spans)`,
+        excerpt: 'Repeated **bold** emphasis inside prose paragraphs',
+        weight: 6,
+        suggestion: 'Remove study-guide inline bolding from body paragraphs; reserve bold for headings, lists, and tables.',
+      });
+    }
+
+    const mixedPairs: string[] = [];
+    for (const [ukRe, usRe, label] of SPELLING_PAIRS) {
+      if (ukRe.test(proseScan) && usRe.test(proseScan)) {
+        mixedPairs.push(label);
+      }
+    }
+    if (mixedPairs.length > 0) {
+      punctPts += 4;
+      violations.push({
+        tier: 'punctuation',
+        rule: `Mixed US/UK spelling drift (${mixedPairs.slice(0, 3).join(', ')})`,
+        excerpt: mixedPairs.join(', '),
+        weight: 4,
+        suggestion: 'Pick one regional orthography (UK/SA or US) and apply it consistently across the chapter.',
+      });
+    }
   }
   punctPts = Math.min(10, punctPts);
 

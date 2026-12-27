@@ -181,6 +181,61 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
     },
   },
 
+  authorStyleProfile: {
+    type: 'authorStyleProfile',
+    label: 'Author Style Blueprint',
+    category: 'craft',
+    accent: 'purple',
+    craftTip:
+      'Pick a target author craft profile (Stephen King, Cormac McCarthy, Raymond Chandler, Jane Austen, Terry Pratchett, Ernest Hemingway, Agatha Christie, William Shakespeare) or paste any custom author sample. Emits a craft-first Voice Blueprint plus an automatic Anti-Caricature Blacklist.',
+    inputs: [],
+    outputs: [
+      { id: 'out-voice', label: 'Author Voice Blueprint', type: 'VOICE' },
+      { id: 'out-negative', label: 'Anti-Caricature Blacklist', type: 'NEGATIVE' },
+    ],
+    fields: [
+      {
+        key: 'profileId',
+        label: 'Target Author Format',
+        kind: 'select',
+        options: [
+          'stephen-king',
+          'cormac-mccarthy',
+          'raymond-chandler',
+          'jane-austen',
+          'terry-pratchett',
+          'ernest-hemingway',
+          'agatha-christie',
+          'william-shakespeare',
+          'custom-sample',
+        ],
+      },
+      { key: 'customAuthorName', label: 'Custom Author Name (for custom-sample)', kind: 'text', placeholder: 'e.g. Ursula K. Le Guin' },
+      {
+        key: 'intensity',
+        label: 'Transposition Intensity',
+        kind: 'select',
+        options: ['Subtle Cadence', 'Full Author Format', 'Radical Structural Transpose'],
+      },
+      { key: 'keepWorldIntact', label: 'Keep Source World & Names Intact', kind: 'select', options: ['yes', 'no'] },
+      {
+        key: 'customSample',
+        label: 'Optional Target Author Sample (200-800 words)',
+        kind: 'textarea',
+        placeholder: 'Optional excerpt to measure exact sentence cadence via Voice DNA...',
+      },
+      { key: 'extraNotes', label: 'Craft Notes / Overrides', kind: 'textarea', placeholder: 'Optional focus notes (e.g. lean into creeping dread and numbered scene breaks)...' },
+    ],
+    defaultFields: {
+      profileId: 'stephen-king',
+      customAuthorName: '',
+      intensity: 'Full Author Format',
+      keepWorldIntact: 'yes',
+      customSample: '',
+      extraNotes: '',
+    },
+  },
+
   antiSlopBlacklist: {
     type: 'antiSlopBlacklist',
     label: 'Anti-Slop Blacklist',
@@ -1114,6 +1169,38 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
       { key: 'manualManuscript', label: 'Manual Multi-Chapter Input (if unwired)', kind: 'textarea', placeholder: '# Chapter 1\n...\n\n# Chapter 2\n...' },
     ],
     defaultFields: { maxAllowedScore: 22, manualManuscript: '' },
+  },
+
+  bookStyleTransposer: {
+    type: 'bookStyleTransposer',
+    label: 'Book Style Transposer',
+    category: 'execution',
+    pack: 'pro',
+    accent: 'indigo',
+    craftTip:
+      'Rewrites a single chapter or an entire multi-chapter book into another author’s format while locking plot events, characters, and world canon. Runs rolling continuity across chapters and verifies plot-entity retention + anti-caricature rules deterministically.',
+    inputs: [
+      { id: 'in-prose', label: 'Source Book / Chapters', type: 'PROSE', multiple: true },
+      { id: 'in-voice', label: 'Author Style Blueprint', type: 'VOICE', multiple: true },
+      { id: 'in-canon', label: 'Locked World / Plot Bible', type: 'CANON', multiple: true },
+      { id: 'in-negative', label: 'Anti-Caricature / Blacklist', type: 'NEGATIVE', multiple: true },
+    ],
+    outputs: [
+      { id: 'out-prose', label: 'Transposed Book', type: 'PROSE' },
+      { id: 'out-audit', label: 'Plot-Fidelity & Voice Report', type: 'AUDIT' },
+    ],
+    fields: [
+      { key: 'chapterRange', label: 'Chapter Range (e.g. all, 1-3, 2)', kind: 'text', placeholder: 'all' },
+      { key: 'reformatChapters', label: 'Reformat Scene Breaks to Target Author', kind: 'select', options: ['yes', 'no'] },
+      { key: 'minRetentionPct', label: 'Min Plot-Entity Retention (%)', kind: 'number', placeholder: '75' },
+      { key: 'manualSourceBook', label: 'Manual Source Manuscript (if unwired)', kind: 'textarea', placeholder: '# Chapter 1\n...' },
+    ],
+    defaultFields: {
+      chapterRange: 'all',
+      reformatChapters: 'yes',
+      minRetentionPct: 75,
+      manualSourceBook: '',
+    },
   },
 
   vectorVaultSearch: {

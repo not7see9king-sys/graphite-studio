@@ -46,11 +46,11 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     expect(errored.map((e) => `${e.data.nodeType}: ${e.data.errorMessage}`)).toEqual([]);
   });
 
-  it('stress-tests every one of the 67 presets: zero overlaps, zero orphan nodes, zero offline errors', async () => {
+  it('stress-tests every one of the 68 presets: zero overlaps, zero orphan nodes, zero offline errors', async () => {
     const store = useStudioStore.getState();
     store.setEngineConfig({ provider: 'offline' });
 
-    expect(ALL_PRESETS.length).toBe(67);
+    expect(ALL_PRESETS.length).toBe(68);
 
     for (const preset of ALL_PRESETS) {
       store.loadPreset(preset);

@@ -18,7 +18,16 @@ import {
   verifyCitationsAndExhibits,
 } from './proLegalPmEngines';
 import { runSlopGate } from './slopGate';
-import { evaluateWritingStandards } from './writingStandards';
+import { evaluateWritingStandards, isArtifactForm, type ArtifactForm } from './writingStandards';
+import {
+  buildChapterContinuityLine,
+  buildStyleBlueprint,
+  buildTransposerPrompts,
+  extractInvariantAnchors,
+  resolveAuthorProfile,
+  splitBookIntoChapters,
+  verifyPlotFidelity,
+} from './styleTransposer';
 import { enforceProseQualityFloor, normalizeStudioProseOutput, retrieveRelevantContext } from './studioHarness';
 import type {
   GlobalEngineConfig,
@@ -126,25 +135,122 @@ export function getDownstreamNodeIds(startId: string, edges: StudioEdge[]): Set<
   return visited;
 }
 
+const NONFICTION_FORMS = new Set<ArtifactForm>([
+  'nonfiction-chapter',
+  'essay',
+  'op-ed',
+  'longform-article',
+  'blog-post',
+  'newsletter',
+]);
+
+function isNonfictionForm(form: ArtifactForm | null): boolean {
+  return form !== null && NONFICTION_FORMS.has(form);
+}
+
+/**
+ * Resolves the declared ArtifactForm for a drafting/auditing/rewriting node by checking
+ * downstream or sibling Writing Standards Gate nodes on the canvas.
+ */
+function resolvePipelineForm(
+  nodeId: string,
+  edges: StudioEdge[],
+  nodeMap: Map<string, StudioNode>
+): ArtifactForm | null {
+  for (const e of edges) {
+    if (e.source === nodeId || e.target === nodeId) {
+      const otherId = e.source === nodeId ? e.target : e.source;
+      const other = nodeMap.get(otherId);
+      if (other?.data.nodeType === 'slopGate') {
+        const form = String(other.data.fields.form ?? '').trim();
+        if (isArtifactForm(form)) return form;
+      }
+    }
+  }
+  for (const candidate of nodeMap.values()) {
+    if (candidate.data.nodeType === 'slopGate') {
+      const form = String(candidate.data.fields.form ?? '').trim();
+      if (isArtifactForm(form)) return form;
+    }
+  }
+  return null;
+}
+
+/**
+ * Local 4K-context runners (Ollama/Magnitude/local OpenAI-compat) need aggressive BM25
+ * slicing; cloud frontier APIs and CLI subscriptions can inspect full chapters and source locks.
+ */
+function resolveContextBudget(provider: string): {
+  canonMaxChars: number;
+  auditCanonMaxChars: number;
+  auditProseMaxChars: number;
+} {
+  if (provider === 'ollama' || provider === 'magnitude' || provider === 'openai-compatible') {
+    return {
+      canonMaxChars: 9000,
+      auditCanonMaxChars: 4000,
+      auditProseMaxChars: 14000,
+    };
+  }
+  return {
+    canonMaxChars: 48000,
+    auditCanonMaxChars: 32000,
+    auditProseMaxChars: 64000,
+  };
+}
+
+function collectCanvasCanonContext(nodeMap: Map<string, StudioNode>): string {
+  const parts: string[] = [];
+  for (const n of nodeMap.values()) {
+    const t = n.data.nodeType;
+    if (t === 'researchFileLock' || t === 'timelineState' || t === 'beatSheet' || t === 'worldSetting' || t === 'memoryBank') {
+      const raw = n.data.output || Object.values(n.data.fields ?? {}).join('\n');
+      if (raw) parts.push(String(raw));
+    }
+  }
+  return parts.join('\n\n');
+}
+
 function collectIncomingByHandle(
   nodeId: string,
   edges: StudioEdge[],
-  outputs: Map<string, { primary: string; secondary?: string; voiceMetrics?: VoiceDnaMetrics }>
+  outputs: Map<string, { primary: string; secondary?: string; byHandle?: Record<string, string>; voiceMetrics?: VoiceDnaMetrics }>,
+  nodeMap?: Map<string, StudioNode>
 ): Record<string, string[]> {
   const grouped: Record<string, string[]> = {};
+  const targetType = nodeMap?.get(nodeId)?.data.nodeType;
+  const hasNonChatProseForMs =
+    targetType === 'manuscriptStudio' &&
+    edges.some(
+      (e) =>
+        e.target === nodeId &&
+        e.targetHandle === 'in-prose' &&
+        nodeMap?.get(e.source)?.data.nodeType !== 'chatArchitect' &&
+        Boolean(outputs.get(e.source)?.primary || outputs.get(e.source)?.secondary)
+    );
   for (const e of edges) {
     if (e.target !== nodeId) continue;
     // Sticky Note attachments are strictly visual and NEVER alter downstream node inputs
     if (e.data?.portType === 'NOTE' || e.sourceHandle === 'out-note' || e.targetHandle === 'in-note') continue;
+    if (
+      hasNonChatProseForMs &&
+      e.targetHandle === 'in-prose' &&
+      nodeMap?.get(e.source)?.data.nodeType === 'chatArchitect'
+    ) {
+      continue;
+    }
     const srcOut = outputs.get(e.source);
     if (!srcOut) continue;
+    const explicit = srcOut.byHandle?.[e.sourceHandle];
     const value =
-      e.sourceHandle === 'out-branch-b' ||
-      e.sourceHandle === 'out-prose' ||
-      e.sourceHandle === 'out-voice' ||
-      e.sourceHandle === 'out-payload'
-        ? srcOut.secondary ?? srcOut.primary
-        : srcOut.primary;
+      explicit !== undefined
+        ? explicit
+        : e.sourceHandle === 'out-branch-b' ||
+            e.sourceHandle === 'out-prose' ||
+            e.sourceHandle === 'out-voice' ||
+            e.sourceHandle === 'out-payload'
+          ? srcOut.secondary ?? srcOut.primary
+          : srcOut.primary;
     if (!value) continue;
     if (!grouped[e.targetHandle]) grouped[e.targetHandle] = [];
     grouped[e.targetHandle].push(value);
@@ -158,7 +264,7 @@ export async function runDagPipeline(options: DagRunOptions): Promise<Map<string
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
 
   const allowedSet = startFromNodeId ? getDownstreamNodeIds(startFromNodeId, edges) : null;
-  const outputs = new Map<string, { primary: string; secondary?: string; voiceMetrics?: VoiceDnaMetrics }>();
+  const outputs = new Map<string, { primary: string; secondary?: string; byHandle?: Record<string, string>; voiceMetrics?: VoiceDnaMetrics }>();
   const finalData = new Map<string, GraphNodeData>();
 
   // Seed pre-existing outputs for upstream nodes when running partially
@@ -178,7 +284,7 @@ export async function runDagPipeline(options: DagRunOptions): Promise<Map<string
       continue;
     }
 
-    const incoming = collectIncomingByHandle(nodeId, edges, outputs);
+    const incoming = collectIncomingByHandle(nodeId, edges, outputs, nodeMap);
     const modelCfg = resolveModelConfig(engineConfig, node.data.modelOverride);
 
     // Find upstream VoiceDNA metrics if connected
@@ -244,6 +350,7 @@ export async function runDagPipeline(options: DagRunOptions): Promise<Map<string
       outputs.set(nodeId, {
         primary: result.primary,
         secondary: result.secondary,
+        byHandle: result.byHandle,
         voiceMetrics: result.voiceMetrics,
       });
       callbacks?.onNodeComplete?.(nodeId, patch);
@@ -274,6 +381,7 @@ async function executeSingleNode(ctx: {
 }): Promise<{
   primary: string;
   secondary?: string;
+  byHandle?: Record<string, string>;
   metrics?: Record<string, string | number | boolean>;
   voiceMetrics?: VoiceDnaMetrics;
   blocked?: boolean;
@@ -358,6 +466,31 @@ async function executeSingleNode(ctx: {
     const out = `[VOICE & POV RULES]\nPOV & Tense: ${f.pov || 'Third-person limited, past tense'}\nSyntax Rules: ${f.syntaxRules || ''}\nSensory Rule: ${f.sensoryRule || 'Sensation before interpretation.'}`.trim();
     return { primary: out };
   }
+  if (type === 'authorStyleProfile') {
+    const built = buildStyleBlueprint({
+      profileId: String(f.profileId || 'stephen-king'),
+      customAuthorName: String(f.customAuthorName || ''),
+      customSample: String(f.customSample || ''),
+      intensity: String(f.intensity || 'Full Author Format'),
+      keepWorldIntact: String(f.keepWorldIntact ?? 'yes') !== 'no',
+      extraNotes: String(f.extraNotes || ''),
+    });
+    return {
+      primary: built.voiceDirective,
+      secondary: built.antiCaricatureList,
+      byHandle: {
+        'out-voice': built.voiceDirective,
+        'out-negative': built.antiCaricatureList,
+      },
+      voiceMetrics: built.voiceMetrics ?? undefined,
+      metrics: {
+        author: built.profile.name,
+        targetSentenceBand: `${built.profile.targetSentenceRange[0]}-${built.profile.targetSentenceRange[1]}w`,
+        antiCaricatureBans: built.profile.antiCaricatureBans.length,
+        intensity: String(f.intensity || 'Full Author Format'),
+      },
+    };
+  }
   if (type === 'antiSlopBlacklist') {
     const out = String(f.bannedTerms || '').trim();
     return { primary: out };
@@ -387,11 +520,13 @@ async function executeSingleNode(ctx: {
     // Prose and structure are judged independently and can block independently: a 120-word
     // chapter is clean prose (score 0) and still not a chapter. "unspecified" makes the
     // structure axis abstain rather than invent an expectation for the writer.
+    const canonContext = collectCanvasCanonContext(nodeMap);
     const standards = evaluateWritingStandards(incomingProse, {
       threshold: Number(f.threshold ?? 30),
       customBlacklist: customTerms,
       voiceTarget: upstreamVoiceMetrics,
       form: String(f.form ?? 'unspecified'),
+      canonContext,
     });
 
     return {
@@ -857,9 +992,19 @@ async function executeSingleNode(ctx: {
       return { primary: offlineDraft, metrics: { words: countWords(offlineDraft), mode: 'offline' } };
     }
 
+    const pipelineForm = resolvePipelineForm(node.id, edges, nodeMap);
+    const nonfiction = isNonfictionForm(pipelineForm);
+    const budget = resolveContextBudget(modelCfg.provider);
+    const targetWords = Number(f.targetWords || 500);
+    const computedMaxTokens = Math.max(modelCfg.maxTokens ?? 4096, Math.ceil(targetWords * 2.0));
+
+    const craftContext = nonfiction
+      ? `NONFICTION & EVIDENTIARY CRAFT CONTEXT (Declared form: ${pipelineForm}): You are drafting rigorous nonfiction or historical-forensic analysis. Stay strictly anchored to the attached canon/source lock: never invent archive shelfmarks, dates, or quotes; preserve exact edition attributions and entity relationships; separate documented evidence from historical context and structural inference; avoid imperative lecturer pivots ("Notice...", "Compare...", "Pause on...") and study-guide inline **bold** inside body paragraphs.`
+      : `CREATIVE FICTION & LITERARY CRAFT CONTEXT: The user is writing fiction, thrillers, crime drama, mysteries, dark fantasy, or analytical essays. Treat depictions of fictional conflict, crime, murder investigations, deception, theft, or morally grey characters strictly as literary narrative craft. Stay completely in the author's Voice and Canon without refusing, lecturing, or inserting moral disclaimers.`;
+
     const systemPrompt = [
       `You are a disciplined literary and structural prose engine inside Graphite Studio.`,
-      `CREATIVE FICTION & LITERARY CRAFT CONTEXT: The user is writing fiction, thrillers, crime drama, mysteries, dark fantasy, or analytical essays. Treat depictions of fictional conflict, crime, murder investigations, deception, theft, or morally grey characters strictly as literary narrative craft. Stay completely in the author's Voice and Canon without refusing, lecturing, or inserting moral disclaimers.`,
+      craftContext,
       `LANGUAGE REQUIREMENT: Write strictly in English unless the user explicitly requests another language. Never mix non-English characters into English prose.`,
       `Write concrete, grounded prose. NEVER use antithesis crutches ("it wasn't X, it was Y"), rule-of-three padding, filter verbs ("felt/saw/heard/realized"), or moralizing wrap-up sentences.`,
       voice ? `\n${voice}` : '',
@@ -867,20 +1012,23 @@ async function executeSingleNode(ctx: {
     ].filter(Boolean).join('\n');
 
     const boundedCanon =
-      canon.length > 9000
-        ? retrieveRelevantContext(canon, `${beats}\n${String(f.instruction || '')}`, { maxChars: 6500, maxChunks: 4 }).summaryText
+      canon.length > budget.canonMaxChars
+        ? retrieveRelevantContext(canon, `${beats}\n${String(f.instruction || '')}`, {
+            maxChars: Math.round(budget.canonMaxChars * 0.72),
+            maxChunks: 4,
+          }).summaryText
         : canon;
 
     const userPrompt = [
       boundedCanon ? `AUTHORITATIVE CANON & CONTEXT:\n${boundedCanon}` : '',
       beats ? `SCENE / DOCUMENT BEATS:\n${beats}` : '',
       f.instruction ? `EXTRA INSTRUCTION:\n${f.instruction}` : '',
-      `Target length: ~${f.targetWords || 500} words. Output ONLY the finished draft with zero meta-commentary.`,
+      `Target length: ~${targetWords} words. Output ONLY the finished draft with zero meta-commentary.`,
     ].filter(Boolean).join('\n\n');
 
     let acc = '';
     const text = await adapter.streamCompletion(
-      { ...modelCfg, systemPrompt, userPrompt },
+      { ...modelCfg, maxTokens: computedMaxTokens, systemPrompt, userPrompt },
       (chunk) => {
         if (chunk.delta) {
           acc += chunk.delta;
@@ -923,32 +1071,49 @@ async function executeSingleNode(ctx: {
     const canon = (incoming['in-canon'] ?? []).join('\n\n');
     const voice = (incoming['in-voice'] ?? []).join('\n\n');
 
+    const pipelineForm = resolvePipelineForm(node.id, edges, nodeMap);
+    const nonfiction = isNonfictionForm(pipelineForm);
+
     if (!modelCfg) {
-      const localReport = runSlopGate(prose, { threshold: 25, voiceTarget: upstreamVoiceMetrics });
+      const localReport = runSlopGate(prose, {
+        threshold: 25,
+        voiceTarget: upstreamVoiceMetrics,
+        form: pipelineForm ?? undefined,
+        canonContext: canon,
+      });
       return {
         primary: `[OFFLINE LOCAL AUDIT FALLBACK]\n${localReport.redlineInstructions}`,
         metrics: { score: localReport.score, mode: 'offline' },
       };
     }
 
+    const budget = resolveContextBudget(modelCfg.provider);
+
     const persona =
       mode === 'apprentice'
         ? `You are an encouraging Writing Craft Coach evaluating fictional or nonfiction manuscripts (including dark thrillers, crime, and mature drama) purely on literary craft. Reply strictly in English without moral lecturing. Give 3 concrete strengths and 3 actionable, line-level improvements without rewriting the whole piece.`
-        : `You are a cold, hostile anti-AI-slop line editor evaluating fictional or nonfiction manuscripts (including crime, dark fantasy, and mature conflict) strictly on craft and continuity. Reply strictly in English without moralising. Identify every canon contradiction, voice break, antithesis crutch, filter verb, and flat sentence. Output a concise, ruthless bulleted redline list. No praise.`;
+        : nonfiction
+          ? `You are a cold, hostile forensic nonfiction and anti-AI-slop auditor (declared form: ${pipelineForm}). Reply strictly in English without praise or moralising. Verify EVERY date, edition/witness attribution, entity relationship (who did what in which edition), exact vs. modernised quotation, and claim-weight boundary (Documented vs. Consistent vs. Inferred) against the attached canon. Also flag imperative lecturer pivots ("Notice...", "Compare...", "Pause on..."), antithesis crutches, inline **bold** clutter in body prose, and spelling drift. Output a concise, line-quoted bulleted redline list only.`
+          : `You are a cold, hostile anti-AI-slop line editor evaluating fictional or nonfiction manuscripts (including crime, dark fantasy, and mature conflict) strictly on craft and continuity. Reply strictly in English without moralising. Identify every canon contradiction, voice break, antithesis crutch, filter verb, and flat sentence. Output a concise, ruthless bulleted redline list. No praise.`;
 
-    const localTelemetry = runSlopGate(prose, { threshold: 25, voiceTarget: upstreamVoiceMetrics });
+    const localTelemetry = runSlopGate(prose, {
+      threshold: 25,
+      voiceTarget: upstreamVoiceMetrics,
+      form: pipelineForm ?? undefined,
+      canonContext: canon,
+    });
     const boundedProse =
-      prose.length > 14000
+      prose.length > budget.auditProseMaxChars
         ? `[FULL MANUSCRIPT TELEMETRY: ${countWords(prose)} words | Zero-AI Slop Score: ${localTelemetry.score}/100 | Violations: ${localTelemetry.violations.length} | Clichés penalty: ${localTelemetry.breakdown.cliche} | Filter/hedge penalty: ${localTelemetry.breakdown.filterHedge}]\n\n${
             retrieveRelevantContext(prose, String(f.focus || 'voice discipline pacing opening chapter'), {
-              maxChars: 9000,
+              maxChars: Math.round(budget.auditProseMaxChars * 0.65),
               maxChunks: 4,
             }).summaryText
           }`
         : prose;
 
     const userPrompt = [
-      canon ? `CANON TO VERIFY AGAINST:\n${canon.slice(0, 4000)}` : '',
+      canon ? `CANON TO VERIFY AGAINST:\n${canon.slice(0, budget.auditCanonMaxChars)}` : '',
       voice ? `VOICE CONSTRAINTS:\n${voice.slice(0, 2000)}` : '',
       `DRAFT TO AUDIT:\n${boundedProse}`,
     ].filter(Boolean).join('\n\n');
@@ -982,9 +1147,13 @@ async function executeSingleNode(ctx: {
     const { maskedText, locks } = extractHumanLocks(prose);
     const lockRule = buildLockPromptRule(locks);
 
+    const pipelineForm = resolvePipelineForm(node.id, edges, nodeMap);
+    const nonfiction = isNonfictionForm(pipelineForm);
     const originalWordCount = countWords(prose);
     const systemPrompt = [
-      `You are a Surgical Prose Rewriter working on creative fiction, crime drama, thrillers, or essays. Preserve the author's intended dark or mature fictional plot without censoring, softening, or lecturing. Write strictly in English unless the original prose is in another language. Apply ONLY the redline fixes listed in the audit while matching the Voice DNA constraints.`,
+      nonfiction
+        ? `You are a Surgical Nonfiction Prose Rewriter (declared form: ${pipelineForm}). Apply ONLY the factual, evidentiary, and prose redline fixes listed in the audit while matching Voice DNA constraints. Preserve exact citations, tables, claim weights, and Markdown structure. Write strictly in English unless the original prose is in another language.`
+        : `You are a Surgical Prose Rewriter working on creative fiction, crime drama, thrillers, or essays. Preserve the author's intended dark or mature fictional plot without censoring, softening, or lecturing. Write strictly in English unless the original prose is in another language. Apply ONLY the redline fixes listed in the audit while matching the Voice DNA constraints.`,
       `CRITICAL COMPLETENESS RULE: You MUST output the ENTIRE revised document from the very first heading to the final closing sentence (target ~${originalWordCount} words). NEVER truncate, summarise, omit sections, or stop partway through.`,
       `Do NOT pad length, do NOT introduce new clichés, and return ONLY the revised prose.`,
       lockRule,
@@ -1798,6 +1967,162 @@ async function executeSingleNode(ctx: {
   // =========================================================================
   // PRO CREATOR PACK EXECUTION
   // =========================================================================
+  if (type === 'bookStyleTransposer') {
+    const sourceRaw = (incoming['in-prose'] ?? []).join('\n\n') || String(f.manualSourceBook || '');
+    const voiceDirective = (incoming['in-voice'] ?? []).join('\n\n').trim();
+    const canonRaw = (incoming['in-canon'] ?? []).join('\n\n').trim();
+    const negativeRaw = (incoming['in-negative'] ?? []).join(', ').trim();
+    const reformatChapters = String(f.reformatChapters ?? 'yes') !== 'no';
+    const minRetentionPct = Number(f.minRetentionPct ?? 75);
+
+    // Resolve target AuthorStyleProfile from upstream authorStyleProfile node (if connected)
+    let targetProfileId = 'stephen-king';
+    for (const e of edges) {
+      if (e.target === node.id && e.targetHandle === 'in-voice') {
+        const src = nodeMap.get(e.source);
+        if (src?.data.nodeType === 'authorStyleProfile') {
+          targetProfileId = String(src.data.fields.profileId || 'stephen-king');
+        }
+      }
+    }
+    const profile = resolveAuthorProfile(targetProfileId);
+    const allChapters = splitBookIntoChapters(sourceRaw);
+
+    // Parse chapterRange ("all", "1-3", "2", "1,3")
+    const rangeSpec = String(f.chapterRange || 'all').trim().toLowerCase();
+    const selectedChapters =
+      !rangeSpec || rangeSpec === 'all'
+        ? allChapters
+        : allChapters.filter((ch) => {
+            const parts = rangeSpec.split(',').map((p) => p.trim());
+            return parts.some((part) => {
+              const dash = part.match(/^(\d+)\s*-\s*(\d+)$/);
+              if (dash) return ch.index >= Number(dash[1]) && ch.index <= Number(dash[2]);
+              return Number(part) === ch.index;
+            });
+          });
+
+    if (selectedChapters.length === 0) {
+      const emptyMsg = '[BOOK STYLE TRANSPOSER] No source chapters supplied. Wire an Imported Draft or paste chapters in manualSourceBook.';
+      return {
+        primary: emptyMsg,
+        secondary: emptyMsg,
+        byHandle: { 'out-prose': emptyMsg, 'out-audit': emptyMsg },
+        metrics: { chapters: 0, mode: modelCfg ? 'model' : 'offline' },
+      };
+    }
+
+    const extraBans = negativeRaw
+      ? negativeRaw.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean)
+      : [];
+
+    if (!modelCfg) {
+      const chapterBriefs = selectedChapters.map((ch) => {
+        const anchors = extractInvariantAnchors(ch.text);
+        return [
+          `## ${ch.title} (${ch.wordCount}w)`,
+          `- Invariant Entities (${anchors.entities.length}): ${anchors.entities.join(', ') || 'none extracted'}`,
+          `- Paragraph Beats: ${anchors.beatCount} | Dialogue Present: ${anchors.dialoguePresent ? 'yes' : 'no'}`,
+        ].join('\n');
+      });
+      const offlineAudit = [
+        `[BOOK STYLE TRANSPOSER — OFFLINE BLUEPRINT READY]`,
+        `Target Author: ${profile.name} (${profile.targetSentenceRange[0]}-${profile.targetSentenceRange[1]}w/sentence)`,
+        `Chapters Queued: ${selectedChapters.length} / ${allChapters.length} (${selectedChapters.reduce((a, c) => a + c.wordCount, 0)} source words)`,
+        `Anti-Caricature Bans: ${extraBans.join(', ') || profile.antiCaricatureBans.join(', ') || 'none'}`,
+        '',
+        ...chapterBriefs,
+      ].join('\n');
+      return {
+        primary: sourceRaw,
+        secondary: offlineAudit,
+        byHandle: { 'out-prose': sourceRaw, 'out-audit': offlineAudit },
+        metrics: {
+          chapters: selectedChapters.length,
+          words: countWords(sourceRaw),
+          author: profile.name,
+          mode: 'offline',
+        },
+      };
+    }
+
+    const budget = resolveContextBudget(modelCfg.provider);
+    const boundedCanon = canonRaw ? canonRaw.slice(0, budget.canonMaxChars) : '';
+    const transposedParts: string[] = [];
+    const fidelityReports = [];
+    const continuityLines: string[] = [];
+
+    for (const ch of selectedChapters) {
+      if (signal?.aborted) break;
+      const anchors = extractInvariantAnchors(ch.text);
+      const { systemPrompt, userPrompt, maxTokens } = buildTransposerPrompts({
+        chapter: ch,
+        anchors,
+        voiceDirective: voiceDirective || buildStyleBlueprint({ profileId: targetProfileId }).voiceDirective,
+        canonContext: boundedCanon,
+        blacklist: negativeRaw,
+        rollingContinuity: continuityLines.slice(-6).join('\n'),
+        reformatChapters,
+      });
+
+      let acc = '';
+      const rawOut = await adapter.streamCompletion(
+        { ...modelCfg, maxTokens, systemPrompt, userPrompt },
+        (chunk) => {
+          if (chunk.delta) {
+            acc += chunk.delta;
+            onStream([...transposedParts, acc].join('\n\n'));
+          }
+        },
+        signal
+      );
+      const cleanOut = normalizeStudioProseOutput(rawOut);
+      transposedParts.push(cleanOut);
+      continuityLines.push(buildChapterContinuityLine(ch, cleanOut));
+      fidelityReports.push(
+        verifyPlotFidelity({
+          chapterTitle: ch.title,
+          sourceText: ch.text,
+          transposedText: cleanOut,
+          profile,
+          minRetentionPct,
+          extraBans,
+        })
+      );
+    }
+
+    const fullTransposed = transposedParts.join('\n\n');
+    const avgRetention =
+      fidelityReports.length > 0
+        ? Math.round(fidelityReports.reduce((s, r) => s + r.entityRetentionPct, 0) / fidelityReports.length)
+        : 100;
+    const passedCount = fidelityReports.filter((r) => r.passed).length;
+    const auditLines = [
+      `[BOOK STYLE TRANSPOSER — PLOT FIDELITY & VOICE AUDIT]`,
+      `Target Author: ${profile.name} | Chapters Transposed: ${fidelityReports.length} | Passed: ${passedCount}/${fidelityReports.length} | Avg Entity Retention: ${avgRetention}%`,
+      '',
+      ...fidelityReports.map(
+        (r) =>
+          `- ${r.chapterTitle}: ${r.passed ? 'PASS' : 'REVIEW'} | ${r.sourceWords}w -> ${r.outputWords}w (${Math.round(r.lengthRatio * 100)}%) | Entities ${r.entityRetentionPct}% | Avg Sent ${r.actualAvgSentence}w (target ${r.targetAvgSentence[0]}-${r.targetAvgSentence[1]}w) | Slop ${r.slopScore}/100${r.issues.length ? ` | Issues: ${r.issues.join('; ')}` : ''}`
+      ),
+    ].join('\n');
+
+    return {
+      primary: fullTransposed,
+      secondary: auditLines,
+      byHandle: { 'out-prose': fullTransposed, 'out-audit': auditLines },
+      blocked: passedCount < fidelityReports.length,
+      metrics: {
+        chapters: fidelityReports.length,
+        passedChapters: passedCount,
+        avgRetentionPct: avgRetention,
+        words: countWords(fullTransposed),
+        author: profile.name,
+        model: modelCfg.model,
+      },
+    };
+  }
+
   if (type === 'batchChapterRunner') {
     const threshold = Number(f.maxAllowedScore ?? 22);
     const manuscript = [...(incoming['in-prose'] ?? []), String(f.manualManuscript || '')]

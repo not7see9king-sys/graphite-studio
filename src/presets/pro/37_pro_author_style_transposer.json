@@ -1,0 +1,113 @@
+{
+  "id": "37-pro-author-style-transposer",
+  "name": "Book Style Transposer (Rewrite in Another Author's Format)",
+  "category": "Pro Creator & Publishing",
+  "difficulty": "Intermediate",
+  "tagline": "Import a chapter or full book, lock plot entities and world canon, pick a target author craft profile (e.g. Stephen King), and transpose chapter-by-chapter with deterministic plot-fidelity and anti-caricature checks.",
+  "recommendedMode": "architect",
+  "nodes": [
+    {
+      "id": "book",
+      "nodeType": "importedDraft",
+      "title": "Source Book / Chapters (.md/.docx/.txt)",
+      "position": { "x": 40, "y": 40 },
+      "fields": {
+        "title": "The Road East of the Shire (Sample Chapter)",
+        "sourceFile": "source_book.md",
+        "workType": "Novel Chapter",
+        "draftText": "# Chapter 1: A Shadow on the Hedge\n\nFrodo Baggins stood by the garden gate of Bag End as autumn mist settled over Hobbiton. Inside his waistcoat pocket lay the plain gold ring Bilbo had left behind on the mantelpiece, heavier tonight than brass. Down the lane, Samwise Gamgee paused with his shears and squinted towards the far hill where a black rider on a gaunt horse waited motionless beside the willow.\n\n\"Did you see him, Mr. Frodo?\" Sam whispered, gripping the iron latch until his knuckles paled. \"That horse didn't make a sound on the gravel.\"\n\nFrodo did not answer. He touched the ring through the wool of his pocket, feeling a sudden cold draught rise from the garden soil as the rider turned its hooded head straight towards Bag End."
+      }
+    },
+    {
+      "id": "style",
+      "nodeType": "authorStyleProfile",
+      "title": "Target Author Format (Stephen King)",
+      "position": { "x": 40, "y": 420 },
+      "fields": {
+        "profileId": "stephen-king",
+        "customAuthorName": "",
+        "intensity": "Full Author Format",
+        "keepWorldIntact": "yes",
+        "customSample": "",
+        "extraNotes": "Keep Middle-earth names, geography, and plot beats 100% intact. Use deep vernacular interiority, italicised intrusive thoughts, mundane physical dread, and ominous chapter hooks."
+      }
+    },
+    {
+      "id": "canon",
+      "nodeType": "researchFileLock",
+      "title": "Locked World & Character Bible",
+      "position": { "x": 40, "y": 800 },
+      "fields": {
+        "label": "Invariant Story Canon",
+        "content": "World: Middle-earth (Hobbiton, Bag End). Characters: Frodo Baggins, Samwise Gamgee, Bilbo Baggins, Black Rider. Artefact: plain gold ring left on the mantelpiece. Do NOT relocate the story out of Middle-earth."
+      }
+    },
+    {
+      "id": "transpose",
+      "nodeType": "bookStyleTransposer",
+      "title": "Chapter-by-Chapter Style Transposer",
+      "position": { "x": 480, "y": 260 },
+      "fields": {
+        "chapterRange": "all",
+        "reformatChapters": "yes",
+        "minRetentionPct": 75,
+        "manualSourceBook": ""
+      }
+    },
+    {
+      "id": "gate",
+      "nodeType": "slopGate",
+      "title": "Writing Standards Gate",
+      "position": { "x": 920, "y": 60 },
+      "fields": {
+        "threshold": 22,
+        "form": "unspecified"
+      }
+    },
+    {
+      "id": "audit",
+      "nodeType": "hostileAuditor",
+      "title": "Plot-Fidelity & Anti-Parody Auditor",
+      "position": { "x": 920, "y": 420 },
+      "fields": {
+        "focus": "Flag any dropped plot beats, missing characters, cheap parody clichés, or voice drift away from the target author blueprint."
+      }
+    },
+    {
+      "id": "rewrite",
+      "nodeType": "surgicalRewriter",
+      "title": "Surgical Polish (Lock-Safe)",
+      "position": { "x": 1360, "y": 240 },
+      "fields": {
+        "strictness": "Match Voice DNA"
+      }
+    },
+    {
+      "id": "ms",
+      "nodeType": "manuscriptStudio",
+      "title": "Transposed Book Manuscript",
+      "position": { "x": 1800, "y": 240 },
+      "fields": {
+        "title": "Transposed Book (Author Format)",
+        "author": "Graphite Studio Transposer"
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e_book_transpose", "source": "book", "sourceHandle": "out-prose", "target": "transpose", "targetHandle": "in-prose", "portType": "PROSE" },
+    { "id": "e_style_voice_transpose", "source": "style", "sourceHandle": "out-voice", "target": "transpose", "targetHandle": "in-voice", "portType": "VOICE" },
+    { "id": "e_style_neg_transpose", "source": "style", "sourceHandle": "out-negative", "target": "transpose", "targetHandle": "in-negative", "portType": "NEGATIVE" },
+    { "id": "e_canon_transpose", "source": "canon", "sourceHandle": "out-canon", "target": "transpose", "targetHandle": "in-canon", "portType": "CANON" },
+    { "id": "e_transpose_gate", "source": "transpose", "sourceHandle": "out-prose", "target": "gate", "targetHandle": "in-prose", "portType": "PROSE" },
+    { "id": "e_style_neg_gate", "source": "style", "sourceHandle": "out-negative", "target": "gate", "targetHandle": "in-negative", "portType": "NEGATIVE" },
+    { "id": "e_transpose_audit_prose", "source": "transpose", "sourceHandle": "out-prose", "target": "audit", "targetHandle": "in-prose", "portType": "PROSE" },
+    { "id": "e_canon_audit", "source": "canon", "sourceHandle": "out-canon", "target": "audit", "targetHandle": "in-canon", "portType": "CANON" },
+    { "id": "e_style_audit", "source": "style", "sourceHandle": "out-voice", "target": "audit", "targetHandle": "in-voice", "portType": "VOICE" },
+    { "id": "e_transpose_rewrite_prose", "source": "transpose", "sourceHandle": "out-prose", "target": "rewrite", "targetHandle": "in-prose", "portType": "PROSE" },
+    { "id": "e_transpose_rewrite_audit", "source": "transpose", "sourceHandle": "out-audit", "target": "rewrite", "targetHandle": "in-audit", "portType": "AUDIT" },
+    { "id": "e_gate_rewrite_audit", "source": "gate", "sourceHandle": "out-audit", "target": "rewrite", "targetHandle": "in-audit", "portType": "AUDIT" },
+    { "id": "e_audit_rewrite_audit", "source": "audit", "sourceHandle": "out-audit", "target": "rewrite", "targetHandle": "in-audit", "portType": "AUDIT" },
+    { "id": "e_style_rewrite_voice", "source": "style", "sourceHandle": "out-voice", "target": "rewrite", "targetHandle": "in-voice", "portType": "VOICE" },
+    { "id": "e_rewrite_ms", "source": "rewrite", "sourceHandle": "out-prose", "target": "ms", "targetHandle": "in-prose", "portType": "PROSE" }
+  ]
+}
