@@ -561,6 +561,10 @@ export function buildTransposerPrompts(options: {
       ? `MANDATORY INVARIANT ENTITIES TO RETAIN IN THIS CHAPTER:\n${options.anchors.entities.join(', ')}`
       : '',
     `SOURCE CHAPTER TO TRANSPOSE (${options.chapter.title} — ${options.chapter.wordCount} words):\n${options.chapter.text}`,
+    // Small models ignore a length note buried mid-list. Restating the floor at the end of the
+    // prompt, after the source text, is what actually stops them compressing a chapter into a
+    // summary - the fidelity gate then blocks the short result and the writer loses the run.
+    `LENGTH CONTRACT: write at least ${Math.round(options.chapter.wordCount * 0.85)} words (source chapter: ${options.chapter.wordCount} words). A shorter answer is a failed transposition. Do not summarise, compress, or skip scenes to finish early.`,
   ]
     .filter(Boolean)
     .join('\n\n');

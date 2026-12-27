@@ -4,6 +4,7 @@ import type { AIRequestPayload, PlatformAdapter } from '@/adapters/types';
 import { runDagPipeline } from '@/engine/dagRunner';
 import {
   buildStyleBlueprint,
+  buildTransposerPrompts,
   extractInvariantAnchors,
   resolveAuthorProfile,
   splitBookIntoChapters,
@@ -35,6 +36,23 @@ describe('Markdown-safe Voice DNA analyzer', () => {
 });
 
 describe('Author Style Transposer engine', () => {
+  it('ends the prompt with a hard length floor, so small models cannot summarise a chapter', () => {
+    const built = buildTransposerPrompts({
+      chapter: {
+        index: 1,
+        title: 'Bag End',
+        text: 'Frodo waited at Bag End while Samwise watched the hedge.',
+        wordCount: 400,
+      } as never,
+      anchors: extractInvariantAnchors('Frodo waited at Bag End while Samwise watched the hedge.'),
+      voiceDirective: 'King cadence.',
+      reformatChapters: true,
+    });
+    // the contract is the last thing the model reads, after the source text
+    expect(built.userPrompt.trimEnd().endsWith('finish early.')).toBe(true);
+    expect(built.userPrompt).toContain('LENGTH CONTRACT: write at least 340 words');
+    expect(built.userPrompt).toContain('source chapter: 400 words');
+  });
   it('compiles a craft-first Stephen King blueprint with anti-caricature bans and world-lock', () => {
     const built = buildStyleBlueprint({
       profileId: 'stephen-king',
