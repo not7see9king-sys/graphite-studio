@@ -15,10 +15,10 @@ license=('MIT')
 depends=('graphite-tier-personal')
 provides=('graphite-tier')
 
-_packcommit=114cf440d5ea47154e7386b0f8584e14543aad49
+_packcommit=21303cd07d6d3f897b022308fd939fd92becbaf3
 _srcname="graphite-studio-$_packcommit"
 source=("$pkgname-$pkgver.tar.gz::https://github.com/not7see9king-sys/graphite-studio/archive/$_packcommit.tar.gz")
-sha256sums=('0de55baa03f4f89495f39e8aa374e59da66701b532eac886cd5fb5ec8a144f81')
+sha256sums=('e4a3d9d61f2726baf2b1830d66c0579d3f808192e4b41ad167a73b4f1ccc3227')
 
 package() {
   cd "$srcdir/$_srcname"
