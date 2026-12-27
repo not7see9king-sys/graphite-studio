@@ -1,6 +1,6 @@
 import type { AIProviderId, ReasoningEffort } from '@/adapters/types';
 
-export type PortType = 'CANON' | 'VOICE' | 'NEGATIVE' | 'BEAT' | 'PROSE' | 'AUDIT' | 'PAYLOAD' | 'NOTE';
+export type PortType = 'CANON' | 'VOICE' | 'NEGATIVE' | 'BEAT' | 'PROSE' | 'CODE' | 'AUDIT' | 'PAYLOAD' | 'NOTE';
 
 export type NodeCategory = 'context' | 'craft' | 'execution' | 'office' | 'output';
 
@@ -9,6 +9,8 @@ export type WorkspacePackId = 'core' | 'pro' | 'legal' | 'pm';
 export type StudioMode = 'apprentice' | 'architect';
 
 export type NodeTypeId =
+  | 'codeForge'
+  | 'codeAudit'
   | 'worldSetting'
   | 'deepCharacter'
   | 'loreHistory'

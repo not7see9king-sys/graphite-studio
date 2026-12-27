@@ -6,6 +6,7 @@ import { computeWordDiff } from '@/engine/diffEngine';
 import { exportFountain, exportMarkdown, exportPlainText } from '@/engine/exporters';
 import { isPortCompatible } from '@/engine/portRules';
 import { runSlopGate } from '@/engine/slopGate';
+import { NODE_LIST } from '@/nodes/registry';
 import { ALL_PRESETS, getDefaultPreset, getPresetById } from '@/presets';
 import { useStudioStore } from '@/store/useStudioStore';
 import { App } from '@/App';
@@ -94,7 +95,7 @@ describe('Graphite Studio End-to-End UI & Store Flow', () => {
     const appHtml = renderToStaticMarkup(createElement(App));
     for (const label of [
       'Presets (67)',
-      'Nodes (48)',
+      `Nodes (${NODE_LIST.length})`,
       '+ Chat',
       'Apprentice',
       'Graph',
@@ -106,7 +107,7 @@ describe('Graphite Studio End-to-End UI & Store Flow', () => {
       expect(appHtml).toContain(label);
     }
 
-    expect(renderToStaticMarkup(createElement(NodePaletteDrawer))).toContain('Node Palette (48/48)');
+    expect(renderToStaticMarkup(createElement(NodePaletteDrawer))).toContain(`Node Palette (${NODE_LIST.length}/${NODE_LIST.length})`);
     expect(renderToStaticMarkup(createElement(PresetGalleryModal))).toContain('Preset Pipeline Gallery (67)');
     expect(renderToStaticMarkup(createElement(CustomGraphWizardModal))).toContain('Custom Graph Starter Wizard');
     expect(renderToStaticMarkup(createElement(EngineSettingsModal))).toContain('Offline Zero-AI');

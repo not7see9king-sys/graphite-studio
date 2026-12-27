@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { WebAdapter } from '@/adapters/webAdapter';
 import { BUILT_IN_SKILLS, detectSkillForMessage } from '@/engine/builtInSkills';
+import { NODE_LIST } from '@/nodes/registry';
 import { analyzeCraftDiagnostics, normalizeManuscriptText } from '@/engine/craftDiagnostics';
 import {
   extractChoiceGroupsFromReply,
@@ -496,7 +497,7 @@ describe('Graphite High-Leverage Features', () => {
         onDeleteNode: () => {},
       })
     );
-    expect(ctxHtml).toContain('Add Node (48)');
+    expect(ctxHtml).toContain(`Add Node (${NODE_LIST.length})`);
     expect(ctxHtml).toContain('Add Sticky Note');
     expect(ctxHtml).toContain('Quick Add: Web Browser');
     // Destructive actions must be reachable from the right-click menu, not only the Studio menu.

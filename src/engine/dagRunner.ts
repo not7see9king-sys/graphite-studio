@@ -29,6 +29,7 @@ import type {
   VoiceDnaMetrics,
 } from './types';
 import { analyzeVoiceDna, countWords } from './voiceDnaAnalyzer';
+import { reviewCode, type CodeLanguage } from './codeReview';
 
 export interface DagRunCallbacks {
   onNodeStart?: (nodeId: string) => void;
@@ -452,6 +453,90 @@ async function executeSingleNode(ctx: {
     return {
       primary: `[HTTP ${resp.status}]\n${resp.body}`,
       metrics: { status: resp.status },
+    };
+  }
+
+  // --- CODER LANE (forge writes code, audit reviews it deterministically) ---
+  if (type === 'codeAudit') {
+    const code = (incoming['in-code'] ?? []).join('\n\n') || String(f.manualCode || '');
+    const language = String(f.language || 'typescript') as CodeLanguage;
+    const report = reviewCode(code, {
+      language,
+      blockOnWarnings: String(f.blockOnWarnings) === 'yes',
+    });
+    return {
+      primary: report.summary,
+      secondary: code,
+      blocked: report.blocked,
+      metrics: {
+        language: report.language,
+        lines: report.codeLines,
+        comments: report.commentLines,
+        errors: report.errors,
+        warnings: report.warnings,
+        notes: report.notes,
+        score: report.score,
+      },
+    };
+  }
+
+  if (type === 'codeForge') {
+    const spec = (incoming['in-spec'] ?? []).join('\n\n');
+    const repo = (incoming['in-canon'] ?? []).join('\n\n');
+    const existing = (incoming['in-code'] ?? []).join('\n\n');
+    const language = String(f.language || 'typescript');
+    const task = String(f.task || '').trim() || spec;
+    const constraints = String(f.constraints || '').trim();
+
+    if (!modelCfg) {
+      // Offline hands back a scaffold rather than an apology: the contract and the shape of
+      // the answer, with the bodies left to the human. Cheaper than waiting for a model.
+      const scaffold = String(f.offlineScaffold || '').trim() || offlineScaffold(language, task, constraints);
+      return {
+        primary: scaffold,
+        metrics: { language, lines: scaffold.split('\n').length, mode: 'offline' },
+      };
+    }
+
+    const systemPrompt = [
+      `You are a senior engineer writing production code inside Graphite Studio.`,
+      `Output ONLY code in ${language}. No prose before or after, no markdown fence, no explanation.`,
+      `Rules: no hard-coded secrets (read from env); never use eval or shell strings built from variables;`,
+      `handle errors explicitly instead of swallowing them; no TODOs or placeholder bodies left behind;`,
+      `keep lines under 160 characters. Prefer the standard library over new dependencies.`,
+      constraints ? `\nPROJECT CONSTRAINTS:\n${constraints}` : '',
+    ].filter(Boolean).join('\n');
+
+    const userPrompt = [
+      repo ? `REPO CONTEXT:\n${repo.slice(0, 8000)}` : '',
+      existing ? `EXISTING CODE TO EXTEND OR FIX:\n${existing.slice(0, 12000)}` : '',
+      `TASK:\n${task}`,
+      `Write the ${language} implementation. Include tests when the task implies behaviour that can be tested.`,
+    ].filter(Boolean).join('\n\n');
+
+    let acc = '';
+    const text = await adapter.streamCompletion(
+      { ...modelCfg, systemPrompt, userPrompt },
+      (chunk) => {
+        if (chunk.delta) {
+          acc += chunk.delta;
+          onStream(acc);
+        }
+      },
+      signal
+    );
+    const code = stripCodeFence(text);
+    if (!code.trim()) {
+      throw new Error(`Model ${modelCfg.model} returned empty code. Lower Effort or check the model.`);
+    }
+    return {
+      primary: code,
+      metrics: {
+        language,
+        lines: code.split('\n').length,
+        model: modelCfg.model,
+        mode: 'model',
+      },
     };
   }
 
@@ -1702,4 +1787,79 @@ async function executeSingleNode(ctx: {
   }
 
   return { primary: '' };
+}
+
+/**
+ * Models wrap code in fences even when told not to. Strip a single fence layer rather than
+ * refusing the output - losing a good answer to formatting is worse than a two-line repair.
+ */
+function stripCodeFence(text: string): string {
+  const trimmed = text.trim();
+  const fenced = trimmed.match(/^```[a-zA-Z0-9+#-]*\n([\s\S]*?)\n?```$/);
+  return fenced ? fenced[1] : trimmed;
+}
+
+/**
+ * The Offline Code Forge. Not an apology string: the task restated as a header, the contract
+ * spelled out, and language-appropriate stubs, so the human starts from structure instead of
+ * an empty buffer.
+ */
+function offlineScaffold(language: string, task: string, constraints: string): string {
+  const safeTask = task || 'Describe the task in the What to Build field.';
+  const comment = language === 'python' || language === 'bash' ? '#' : '//';
+  const header = [
+    `${comment} ZERO-AI SCAFFOLD - bodies are yours to write`,
+    ...safeTask.split('\n').map((l) => `${comment} ${l}`),
+  ];
+  if (constraints) {
+    header.push(`${comment}`, ...constraints.split('\n').map((l) => `${comment} ${l}`));
+  }
+
+  const body: string[] = [];
+  switch (language) {
+    case 'python':
+      body.push(
+        'def run(payload: dict) -> dict:',
+        '    """Implement the task above. Raise on failure; never return a silent None."""',
+        '    raise NotImplementedError("run() not implemented")'
+      );
+      break;
+    case 'bash':
+      body.push('set -euo pipefail', '', 'main() {', '  :', '}', '', 'main "$@"');
+      break;
+    case 'sql':
+      body.push('-- implement the query above', 'SELECT 1;');
+      break;
+    case 'rust':
+      body.push(
+        '#[derive(Debug)]',
+        'pub struct Payload {}',
+        '',
+        'pub fn run(payload: Payload) -> Result<(), Box<dyn std::error::Error>> {',
+        '    todo!()',
+        '}'
+      );
+      break;
+    case 'go':
+      body.push(
+        'package main',
+        '',
+        'func Run(payload map[string]any) error {',
+        '\treturn nil',
+        '}'
+      );
+      break;
+    default:
+      body.push(
+        'export interface Payload {',
+        '  [key: string]: unknown;',
+        '}',
+        '',
+        'export function run(payload: Payload): Payload {',
+        '  throw new Error("run() not implemented");',
+        '}'
+      );
+  }
+
+  return [...header, '', ...body].join('\n');
 }

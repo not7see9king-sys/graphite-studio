@@ -317,6 +317,62 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
     defaultFields: { form: 'unspecified', threshold: 25, manualText: '' },
   },
 
+  codeForge: {
+    type: 'codeForge',
+    label: 'Code Forge (Writer)',
+    category: 'execution',
+    accent: 'emerald',
+    craftTip: 'Writes code from a spec. In Offline mode it hands you a scaffold with the contract filled in and the bodies left to you - which is often faster than prompting.',
+    inputs: [
+      { id: 'in-spec', label: 'Spec / Task', type: 'NOTE', multiple: true },
+      { id: 'in-canon', label: 'Repo Context', type: 'CANON', multiple: true },
+      { id: 'in-code', label: 'Existing Code', type: 'CODE', multiple: true },
+    ],
+    outputs: [{ id: 'out-code', label: 'Generated Code', type: 'CODE' }],
+    fields: [
+      {
+        key: 'language',
+        label: 'Language',
+        kind: 'select',
+        options: ['typescript', 'javascript', 'python', 'rust', 'go', 'bash', 'sql'],
+      },
+      { key: 'task', label: 'What to Build', kind: 'textarea', placeholder: 'Function, module or fix. Be specific about inputs and outputs...' },
+      { key: 'constraints', label: 'Constraints', kind: 'textarea' },
+      { key: 'offlineScaffold', label: 'Manual Code (Zero-AI Mode)', kind: 'textarea', placeholder: 'Write the code here when running offline...' },
+    ],
+    defaultFields: {
+      language: 'typescript',
+      task: '',
+      constraints: 'No new dependencies unless required. Handle errors explicitly. No TODOs left behind.',
+      offlineScaffold: '',
+    },
+    supportsModelOverride: true,
+  },
+
+  codeAudit: {
+    type: 'codeAudit',
+    label: 'Code Auditor (Zero-AI)',
+    category: 'execution',
+    accent: 'emerald',
+    craftTip: '100% deterministic. Caught: hard-coded secrets, eval, shell injection, swallowed exceptions, unwraps, TODOs, debug prints, 160-char lines. No model, no cost, identical answer every run.',
+    inputs: [{ id: 'in-code', label: 'Code', type: 'CODE', multiple: true }],
+    outputs: [
+      { id: 'out-audit', label: 'Review Report', type: 'AUDIT' },
+      { id: 'out-code', label: 'Pass-Through Code', type: 'CODE' },
+    ],
+    fields: [
+      {
+        key: 'language',
+        label: 'Language',
+        kind: 'select',
+        options: ['typescript', 'javascript', 'python', 'rust', 'go', 'bash', 'sql', 'unknown'],
+      },
+      { key: 'blockOnWarnings', label: 'Also Block On Warnings', kind: 'select', options: ['no', 'yes'] },
+      { key: 'manualCode', label: 'Manual Paste Fallback (if unwired)', kind: 'textarea', placeholder: 'Paste code here to review it locally...' },
+    ],
+    defaultFields: { language: 'typescript', blockOnWarnings: 'no', manualCode: '' },
+  },
+
   hostileAuditor: {
     type: 'hostileAuditor',
     label: 'Craft Coach / Hostile Auditor',
