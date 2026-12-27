@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Graphite OS
+Comment=Graphite Studio as the desktop - one canvas, everything in a node
+Exec=/usr/local/bin/graphite-shell
+Type=Application
+DesktopNames=Graphite
+X-Graphite-Host-Mode=shell

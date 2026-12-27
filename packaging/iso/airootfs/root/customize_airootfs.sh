@@ -32,6 +32,11 @@ chmod 0755 /usr/local/bin/graphite-capcheck.sh
 chmod 0755 /usr/local/bin/graphite-guicheck.sh
 [ -x /usr/local/bin/graphite-guicheck.sh ] ||
   { echo "GRAPHITE BUILD GATE: guicheck script is not executable" >&2; exit 1; }
+chmod 0755 /usr/local/bin/graphite-shell
+[ -x /usr/local/bin/graphite-shell ] ||
+  { echo "GRAPHITE BUILD GATE: shell session script is not executable" >&2; exit 1; }
+[ -f /usr/share/wayland-sessions/graphite.desktop ] ||
+  { echo "GRAPHITE BUILD GATE: graphite.desktop session file missing" >&2; exit 1; }
 systemctl enable graphite-guicheck.service
 
 # --- live session account ------------------------------------------------------

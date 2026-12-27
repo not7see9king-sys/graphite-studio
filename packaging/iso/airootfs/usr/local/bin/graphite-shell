@@ -1,0 +1,21 @@
+#!/bin/sh
+# Graphite OS session: the app IS the desktop.
+#
+# cage is a kiosk Wayland compositor - it runs one client, fullscreen, with no panel, no
+# launcher and nothing to alt-tab to. That is the whole point: the only layer a person sees
+# is Graphite's canvas.
+#
+# This is a session rather than an init replacement on purpose. sddm autologins into it, and
+# Plasma stays installed as another session in the greeter - so if the canvas ever fails to
+# start on real hardware, the machine falls back to a working desktop instead of a brick.
+set -u
+
+export GRAPHITE_HOST_MODE=shell
+# Steam and other X11 applications arrive later via Xwayland nodes; keeping it enabled here
+# means the session does not need rewriting when they do.
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Graphite
+
+# cage takes the seats it needs from systemd-logind; -s runs the client immediately instead
+# of waiting for a pointer, which matters on a machine whose touchpad is not up yet.
+exec cage -s -- /usr/bin/graphite-studio

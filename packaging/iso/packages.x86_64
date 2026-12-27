@@ -27,6 +27,11 @@ wireplumber
 # silence and the image dies before root is mounted.
 syslinux
 mkinitcpio-archiso
+# cage: kiosk Wayland compositor that runs exactly one client fullscreen. The Graphite OS
+# session is cage + graphite-studio, which is why Plasma is still installed but no longer
+# what a person sees.
+cage
+xorg-xwayland
 # the product
 graphite-studio
 graphite-tier-practice

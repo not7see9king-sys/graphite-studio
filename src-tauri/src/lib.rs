@@ -52,6 +52,7 @@ pub fn run() {
             commands::webhook_bridge::dispatch_webhook,
             commands::secrets::get_secret,
             commands::secrets::set_secret,
+            commands::host::host_mode,
             commands::local_bridges::list_provider_models,
             commands::local_bridges::detect_local_environment,
             commands::local_bridges::import_github_cli_token,

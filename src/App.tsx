@@ -29,7 +29,8 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import { getPlatformAdapter, pickStudioFile } from '@/adapters';
+import { getPlatformAdapter, isTauriRuntime, pickStudioFile } from '@/adapters';
+import { applyHostModeToDocument, resolveHostMode, type HostMode } from '@/engine/hostMode';
 import { initAgentBridgeClient } from '@/adapters/agentBridgeClient';
 import { GraphWorkspace } from '@/canvas/GraphWorkspace';
 import { MobileStackView } from '@/canvas/MobileStackView';
@@ -375,10 +376,35 @@ export function App() {
       : `${PROVIDER_DEFAULTS[engineConfig.provider].shortLabel} (${engineConfig.model})`;
   const engineDot = engineConfig.provider === 'offline' ? 'bg-emerald-400' : 'bg-sky-400';
 
+  // Host mode, resolved once at startup: URL first, then whatever the OS session exported
+  // (read through the shell), otherwise desktop. One binary serves both hosts; nothing else
+  // forks between "the app" and "Graphite OS".
+  const [hostMode, setHostMode] = useState<HostMode>('desktop');
+  useEffect(() => {
+    let cancelled = false;
+    const applyMode = (mode: HostMode) => {
+      if (cancelled) return;
+      setHostMode(mode);
+      applyHostModeToDocument(mode);
+    };
+    applyMode(resolveHostMode(window.location.search));
+    if (isTauriRuntime()) {
+      void import('@tauri-apps/api/core')
+        .then(({ invoke }) => invoke<string>('host_mode'))
+        .then((envMode) => applyMode(resolveHostMode(window.location.search, envMode)))
+        .catch(() => {
+          // Command absent (older shell): stay desktop rather than assume a kiosk.
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
       {/* Responsive Wrap-Friendly Top Navigation Bar (never clips on shrunk windows) */}
-      <header className="z-40 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-slate-800 bg-slate-900 px-2.5 py-1.5 shadow-sm">
+      <header className={`${hostMode === 'shell' ? 'hidden ' : ''}z-40 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-slate-800 bg-slate-900 px-2.5 py-1.5 shadow-sm`}>
         {/* Left: Brand + Inline-Editable Project Title + Core Creation */}
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <div className="mr-1 flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 hover:border-sky-500/40">
