@@ -199,6 +199,46 @@ fn should_retry_ollama_stream(received_chars: usize, attempt: usize, max_attempt
     received_chars == 0 && attempt < max_attempts
 }
 
+/// Make sure the model is resident before the real request, because a request that arrives while
+/// Ollama is still loading a multi-gigabyte model can be reset mid-stream - the writer sees
+/// "error decoding response body" for a request that would have succeeded a few seconds later.
+/// The warm-up call absorbs that reset (its result is discarded), then we wait for residency.
+async fn ensure_ollama_model_resident(client: &reqwest::Client, base_url: &str, model: &str) {
+    let base = base_url.trim_end_matches('/');
+    let resident = |body: &str| body.contains(&format!("\"{}\"", model));
+
+    if let Ok(resp) = client.get(format!("{}/api/ps", base)).send().await {
+        if let Ok(text) = resp.text().await {
+            if resident(&text) {
+                return; // already loaded: no warm-up needed
+            }
+        }
+    }
+
+    // Trigger the load. This call is allowed to fail; all we want is the load started.
+    let _ = client
+        .post(format!("{}/api/generate", base))
+        .json(&serde_json::json!({
+            "model": model,
+            "prompt": "",
+            "stream": false,
+            "options": { "num_predict": 1 }
+        }))
+        .send()
+        .await;
+
+    for _ in 0..40 {
+        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        if let Ok(resp) = client.get(format!("{}/api/ps", base)).send().await {
+            if let Ok(text) = resp.text().await {
+                if resident(&text) {
+                    return;
+                }
+            }
+        }
+    }
+}
+
 #[tauri::command]
 pub async fn stream_ai_completion(
     app: AppHandle,
@@ -355,13 +395,25 @@ pub async fn stream_ai_completion(
         // the UI as "error decoding response body" - the writer sees a failure for a request that
         // would have succeeded seconds later. Retry once, but ONLY while nothing has streamed:
         // retrying after tokens have arrived would duplicate text in the caller's buffer.
+        // A total-request timeout is wrong for a stream: a slow local model that is still
+        // emitting tokens is not a failure, but the shared 180s wall clock kills it mid-sentence
+        // ("stream interrupted after 28 characters"). Streaming uses an inactivity timeout
+        // instead - no chunk for two minutes means genuinely dead, progress means keep going.
+        let stream_client = reqwest::Client::builder()
+            .read_timeout(std::time::Duration::from_secs(120))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
+
+        // Wait for the model to be resident before streaming, so a cold load cannot reset us.
+        ensure_ollama_model_resident(&stream_client, &payload.base_url, &payload.model).await;
+
         const MAX_ATTEMPTS: usize = 2;
         let mut thinking_fallback = String::new();
         let mut attempt = 0usize;
 
         while attempt < MAX_ATTEMPTS {
             attempt += 1;
-            let resp = match client.post(&url).json(&body).send().await {
+            let resp = match stream_client.post(&url).json(&body).send().await {
                 Ok(resp) => resp,
                 Err(e) => {
                     let msg = format!("Ollama connection error ({}): {}", url, e);
