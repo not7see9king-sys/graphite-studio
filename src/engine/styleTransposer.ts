@@ -490,8 +490,14 @@ export function verifyPlotFidelity(options: {
   const minRet = options.minRetentionPct ?? 75;
 
   const issues: string[] = [];
-  if (entityRetentionPct < minRet) {
-    issues.push(`Plot-entity retention ${entityRetentionPct}% < ${minRet}% (missing: ${missing.join(', ')})`);
+  // Owner's rule: losing a character is a failure, full stop. A percentage threshold would let a
+  // single dropped entity pass on a chapter with many of them (19 of 20 retained is still 95%),
+  // so retention is reported as a number but the verdict is absolute - every invariant entity
+  // in the source must survive into the transposition.
+  if (missing.length > 0) {
+    issues.push(
+      `Dropped ${missing.length} invariant ${missing.length === 1 ? 'entity' : 'entities'} (${entityRetentionPct}% retained, target ${minRet}%): ${missing.join(', ')}. Losing a character is a failure.`
+    );
   }
   if (caricatureHits.length > 0) {
     issues.push(`Parody caricature cliché(s) injected: ${caricatureHits.join(', ')}`);

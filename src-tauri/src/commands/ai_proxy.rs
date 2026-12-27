@@ -191,6 +191,14 @@ async fn run_cli_subscription(payload: &AIProxyPayload) -> Result<(String, Strin
     Ok((clean_content, think_text, activity_lines))
 }
 
+
+/// Retry policy for the Ollama stream: only while nothing has been received, and only once.
+/// A retry after tokens have arrived would duplicate text the caller has already seen streamed,
+/// which is worse than an honest failure - so the check is on content, not on attempt alone.
+fn should_retry_ollama_stream(received_chars: usize, attempt: usize, max_attempts: usize) -> bool {
+    received_chars == 0 && attempt < max_attempts
+}
+
 #[tauri::command]
 pub async fn stream_ai_completion(
     app: AppHandle,
@@ -343,64 +351,104 @@ pub async fn stream_ai_completion(
             ]
         });
 
-        let resp = client
-            .post(&url)
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| format!("Ollama connection error ({}): {}", url, e))?;
-
-        if !resp.status().is_success() {
-            let err = resp.text().await.unwrap_or_default();
-            return Err(format!("Ollama error: {}", err));
-        }
-
-        let mut stream = resp.bytes_stream();
-        let mut buf = String::new();
+        // A cold model load can reset the connection before the first byte arrives, which reaches
+        // the UI as "error decoding response body" - the writer sees a failure for a request that
+        // would have succeeded seconds later. Retry once, but ONLY while nothing has streamed:
+        // retrying after tokens have arrived would duplicate text in the caller's buffer.
+        const MAX_ATTEMPTS: usize = 2;
         let mut thinking_fallback = String::new();
-        while let Some(chunk) = stream.next().await {
-            let bytes = chunk.map_err(|e| e.to_string())?;
-            buf.push_str(&String::from_utf8_lossy(&bytes));
-            while let Some(idx) = buf.find('\n') {
-                let line = buf[..idx].trim().to_string();
-                buf.drain(..=idx);
-                if line.is_empty() {
+        let mut attempt = 0usize;
+
+        while attempt < MAX_ATTEMPTS {
+            attempt += 1;
+            let resp = match client.post(&url).json(&body).send().await {
+                Ok(resp) => resp,
+                Err(e) => {
+                    let msg = format!("Ollama connection error ({}): {}", url, e);
+                    if !should_retry_ollama_stream(full_text.trim().chars().count(), attempt, MAX_ATTEMPTS) {
+                        return Err(msg);
+                    }
+                    tokio::time::sleep(std::time::Duration::from_millis(800)).await;
                     continue;
                 }
-                if let Ok(val) = serde_json::from_str::<Value>(&line) {
-                    if let Some(think_delta) = val["message"]["thinking"].as_str() {
-                        if !think_delta.is_empty() {
-                            thinking_fallback.push_str(think_delta);
-                            let _ = app.emit(
-                                "ai-stream-chunk",
-                                StreamChunkEvent {
-                                    stream_id: payload.stream_id.clone(),
-                                    delta: String::new(),
-                                    done: false,
-                                    thinking_delta: Some(think_delta.to_string()),
-                                    activity: None,
-                                },
-                            );
-                        }
+            };
+
+            if !resp.status().is_success() {
+                let err = resp.text().await.unwrap_or_default();
+                return Err(format!("Ollama error: {}", err));
+            }
+
+            let mut stream = resp.bytes_stream();
+            let mut buf = String::new();
+            let mut read_error: Option<String> = None;
+
+            while let Some(chunk) = stream.next().await {
+                let bytes = match chunk {
+                    Ok(bytes) => bytes,
+                    Err(e) => {
+                        read_error = Some(e.to_string());
+                        break;
                     }
-                    if let Some(delta) = val["message"]["content"].as_str() {
-                        if !delta.is_empty() {
-                            full_text.push_str(delta);
-                            let _ = app.emit(
-                                "ai-stream-chunk",
-                                StreamChunkEvent {
-                                    stream_id: payload.stream_id.clone(),
-                                    delta: delta.to_string(),
-                                    done: false,
-                                    thinking_delta: None,
-                                    activity: None,
-                                },
-                            );
+                };
+                buf.push_str(&String::from_utf8_lossy(&bytes));
+                while let Some(idx) = buf.find('\n') {
+                    let line = buf[..idx].trim().to_string();
+                    buf.drain(..=idx);
+                    if line.is_empty() {
+                        continue;
+                    }
+                    if let Ok(val) = serde_json::from_str::<Value>(&line) {
+                        if let Some(think_delta) = val["message"]["thinking"].as_str() {
+                            if !think_delta.is_empty() {
+                                thinking_fallback.push_str(think_delta);
+                                let _ = app.emit(
+                                    "ai-stream-chunk",
+                                    StreamChunkEvent {
+                                        stream_id: payload.stream_id.clone(),
+                                        delta: String::new(),
+                                        done: false,
+                                        thinking_delta: Some(think_delta.to_string()),
+                                        activity: None,
+                                    },
+                                );
+                            }
+                        }
+                        if let Some(delta) = val["message"]["content"].as_str() {
+                            if !delta.is_empty() {
+                                full_text.push_str(delta);
+                                let _ = app.emit(
+                                    "ai-stream-chunk",
+                                    StreamChunkEvent {
+                                        stream_id: payload.stream_id.clone(),
+                                        delta: delta.to_string(),
+                                        done: false,
+                                        thinking_delta: None,
+                                        activity: None,
+                                    },
+                                );
+                            }
                         }
                     }
                 }
             }
+
+            match read_error {
+                None => break, // clean end of stream
+                Some(e) => {
+                    let seen = full_text.trim().chars().count();
+                    if should_retry_ollama_stream(seen, attempt, MAX_ATTEMPTS) {
+                        // nothing arrived: safe to re-issue the whole request
+                        tokio::time::sleep(std::time::Duration::from_millis(800)).await;
+                        continue;
+                    }
+                    return Err(format!(
+                        "Ollama stream interrupted after {} characters: {}. The partial text is kept.",
+                        seen, e
+                    ));
+                }
+            }
         }
+
         if full_text.trim().is_empty() && !thinking_fallback.trim().is_empty() {
             return Err(
                 "Ollama model spent its token budget inside internal thinking with empty final content. Switch Effort to Low/Medium or increase max tokens."
@@ -614,4 +662,27 @@ pub async fn stream_ai_completion(
         },
     );
     Ok(full_text)
+}
+
+#[cfg(test)]
+mod retry_policy_tests {
+    use super::should_retry_ollama_stream;
+
+    #[test]
+    fn a_cold_load_reset_before_the_first_token_is_retried() {
+        // nothing streamed yet, first attempt, one retry allowed
+        assert!(should_retry_ollama_stream(0, 1, 2));
+    }
+
+    #[test]
+    fn a_stream_that_already_delivered_text_is_never_replayed() {
+        // retrying here would duplicate prose the writer has already seen
+        assert!(!should_retry_ollama_stream(1, 1, 2));
+        assert!(!should_retry_ollama_stream(4096, 1, 2));
+    }
+
+    #[test]
+    fn the_retry_happens_once_not_in_a_loop() {
+        assert!(!should_retry_ollama_stream(0, 2, 2));
+    }
 }

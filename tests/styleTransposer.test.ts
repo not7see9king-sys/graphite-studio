@@ -53,6 +53,29 @@ describe('Author Style Transposer engine', () => {
     expect(built.userPrompt).toContain('LENGTH CONTRACT: write at least 340 words');
     expect(built.userPrompt).toContain('source chapter: 400 words');
   });
+  it('fails when a single character is dropped, even though the percentage stays high', () => {
+    // ten names, all mid-sentence so the extractor weights them properly
+    const source =
+      'At the council sat Frodo Baggins, Samwise Gamgee, Meriadoc Brandybuck, Peregrin Took, Gandalf, Aragorn, Legolas, Gimli, Boromir and Elrond, all silent in the cold hall.';
+    const output =
+      'At the council sat Frodo Baggins, Samwise Gamgee, Meriadoc Brandybuck, Peregrin Took, Gandalf, Aragorn, Legolas, Gimli and Boromir, all silent in the cold hall.';
+
+    const report = verifyPlotFidelity({
+      chapterTitle: 'The Council',
+      sourceText: source,
+      transposedText: output,
+      profile: resolveAuthorProfile('stephen-king'),
+      minRetentionPct: 75,
+    });
+
+    // the percentage alone would wave this through (9 of 10 = 90%)...
+    expect(report.missingEntities).toEqual(['Elrond']);
+    expect(report.entityRetentionPct).toBeGreaterThanOrEqual(90);
+    // ...but the owner's rule is absolute: losing a character is a failure
+    expect(report.passed).toBe(false);
+    expect(report.issues.join(' ')).toContain('Losing a character is a failure');
+  });
+
   it('compiles a craft-first Stephen King blueprint with anti-caricature bans and world-lock', () => {
     const built = buildStyleBlueprint({
       profileId: 'stephen-king',
