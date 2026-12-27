@@ -31,7 +31,7 @@ export const PLAN_CATALOG: PlanDefinition[] = [
     tagline: 'Full creative writing & local AI canvas forever.',
     highlights: [
       'Unlimited canvas nodes, local Ollama/llama-server & BYO API keys',
-      'Zero-AI Slop Gate, Voice DNA, Zen Editor (.md/.docx/.pdf/.fountain)',
+      'Writing Standards Gate, Voice DNA, Zen Editor (.md/.docx/.pdf/.fountain)',
       'Reusable Memory Banks, Zero-AI Folder Learning & D&D Live DM Table',
       'Built-in Themes, Reactive Styles, Ribbons & free community packages',
     ],

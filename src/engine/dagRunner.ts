@@ -18,6 +18,7 @@ import {
   verifyCitationsAndExhibits,
 } from './proLegalPmEngines';
 import { runSlopGate } from './slopGate';
+import { evaluateWritingStandards } from './writingStandards';
 import { enforceProseQualityFloor, normalizeStudioProseOutput, retrieveRelevantContext } from './studioHarness';
 import type {
   GlobalEngineConfig,
@@ -372,7 +373,7 @@ async function executeSingleNode(ctx: {
     return { primary: out };
   }
 
-  // --- ZERO-AI STRUCTURAL SLOP GATE ---
+  // --- WRITING STANDARDS GATE (zero-AI, two axes) ---
   if (type === 'slopGate') {
     const incomingProse = (incoming['in-prose'] ?? []).join('\n\n') || String(f.manualText || '');
     const customTerms = (incoming['in-negative'] ?? [])
@@ -380,23 +381,22 @@ async function executeSingleNode(ctx: {
       .split(/[,\n]+/)
       .map((s) => s.trim())
       .filter(Boolean);
-    const threshold = Number(f.threshold ?? 30);
-    const report = runSlopGate(incomingProse, {
-      threshold,
+
+    // Prose and structure are judged independently and can block independently: a 120-word
+    // chapter is clean prose (score 0) and still not a chapter. "unspecified" makes the
+    // structure axis abstain rather than invent an expectation for the writer.
+    const standards = evaluateWritingStandards(incomingProse, {
+      threshold: Number(f.threshold ?? 30),
       customBlacklist: customTerms,
       voiceTarget: upstreamVoiceMetrics,
+      form: String(f.form ?? 'unspecified'),
     });
+
     return {
-      primary: report.redlineInstructions,
+      primary: standards.redline,
       secondary: incomingProse,
-      blocked: !report.passed,
-      metrics: {
-        score: report.score,
-        threshold: report.threshold,
-        passed: report.passed,
-        violations: report.violations.length,
-        wordCount: report.wordCount,
-      },
+      blocked: standards.blocked,
+      metrics: standards.metrics,
     };
   }
 
@@ -504,7 +504,7 @@ async function executeSingleNode(ctx: {
       throw new Error(`Model ${modelCfg.model} returned empty output. Lower Effort to Low/Medium or check Ollama.`);
     }
 
-    // Model-agnostic Studio Harness: normalize formatting + auto-repair if Zero-AI Slop Gate > 25
+    // Model-agnostic Studio Harness: normalize formatting + auto-repair if Writing Standards Gate > 25
     const customBlacklist = negative
       ? negative.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean)
       : undefined;

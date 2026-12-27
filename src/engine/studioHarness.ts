@@ -319,7 +319,7 @@ export interface QualityFloorResult {
 
 /**
  * Model-agnostic deterministic quality floor:
- * Runs Zero-AI Slop Gate on generated prose; if the draft scores above the threshold,
+ * Runs Writing Standards Gate on generated prose; if the draft scores above the threshold,
  * executes 1 surgical repair pass using the exact mechanical redline list and keeps
  * whichever draft scores cleaner.
  */

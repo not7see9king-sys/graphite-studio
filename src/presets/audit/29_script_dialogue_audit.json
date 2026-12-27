@@ -10,7 +10,10 @@
       "id": "draft",
       "nodeType": "importedDraft",
       "title": "Imported Script Scene",
-      "position": { "x": 40, "y": 140 },
+      "position": {
+        "x": 40,
+        "y": 140
+      },
       "fields": {
         "title": "INT. EVIDENCE LOCKER - NIGHT",
         "sourceFile": "scene_14.fountain",
@@ -22,7 +25,10 @@
       "id": "rules",
       "nodeType": "voiceRules",
       "title": "Screenplay Discipline Rules",
-      "position": { "x": 40, "y": 460 },
+      "position": {
+        "x": 40,
+        "y": 460
+      },
       "fields": {
         "pov": "Present tense, strictly external camera-only action",
         "syntaxRules": "Short action lines (max 3 lines per block). Dialogue must carry subtext, never direct explanation.",
@@ -33,39 +39,117 @@
       "id": "gate",
       "nodeType": "slopGate",
       "title": "Zero-AI Slop Gate",
-      "position": { "x": 440, "y": 100 },
-      "fields": { "threshold": 20 }
+      "position": {
+        "x": 440,
+        "y": 100
+      },
+      "fields": {
+        "threshold": 20,
+        "form": "screenplay-scene"
+      }
     },
     {
       "id": "audit",
       "nodeType": "hostileAuditor",
       "title": "Script Doctor Auditor",
-      "position": { "x": 440, "y": 380 },
-      "fields": { "focus": "Flag unfilmable interior thoughts, on-the-nose dialogue, and dead beats" }
+      "position": {
+        "x": 440,
+        "y": 380
+      },
+      "fields": {
+        "focus": "Flag unfilmable interior thoughts, on-the-nose dialogue, and dead beats"
+      }
     },
     {
       "id": "rewrite",
       "nodeType": "surgicalRewriter",
       "title": "Dialogue Punch-Up Rewriter",
-      "position": { "x": 860, "y": 240 },
-      "fields": { "strictness": "Surgical (Minimal)" }
+      "position": {
+        "x": 860,
+        "y": 240
+      },
+      "fields": {
+        "strictness": "Surgical (Minimal)"
+      }
     },
     {
       "id": "ms",
       "nodeType": "manuscriptStudio",
       "title": "Polished Script Output",
-      "position": { "x": 1240, "y": 240 },
-      "fields": { "title": "Scene 14 (Revised)", "author": "" }
+      "position": {
+        "x": 1240,
+        "y": 240
+      },
+      "fields": {
+        "title": "Scene 14 (Revised)",
+        "author": ""
+      }
     }
   ],
   "edges": [
-    { "id": "e_draft_gate", "source": "draft", "sourceHandle": "out-prose", "target": "gate", "targetHandle": "in-prose", "portType": "PROSE" },
-    { "id": "e_draft_audit", "source": "draft", "sourceHandle": "out-prose", "target": "audit", "targetHandle": "in-prose", "portType": "PROSE" },
-    { "id": "e_rules_audit", "source": "rules", "sourceHandle": "out-voice", "target": "audit", "targetHandle": "in-voice", "portType": "VOICE" },
-    { "id": "e_draft_rewrite", "source": "draft", "sourceHandle": "out-prose", "target": "rewrite", "targetHandle": "in-prose", "portType": "PROSE" },
-    { "id": "e_gate_rewrite", "source": "gate", "sourceHandle": "out-audit", "target": "rewrite", "targetHandle": "in-audit", "portType": "AUDIT" },
-    { "id": "e_audit_rewrite", "source": "audit", "sourceHandle": "out-audit", "target": "rewrite", "targetHandle": "in-audit", "portType": "AUDIT" },
-    { "id": "e_rules_rewrite", "source": "rules", "sourceHandle": "out-voice", "target": "rewrite", "targetHandle": "in-voice", "portType": "VOICE" },
-    { "id": "e_rewrite_ms", "source": "rewrite", "sourceHandle": "out-prose", "target": "ms", "targetHandle": "in-prose", "portType": "PROSE" }
+    {
+      "id": "e_draft_gate",
+      "source": "draft",
+      "sourceHandle": "out-prose",
+      "target": "gate",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_draft_audit",
+      "source": "draft",
+      "sourceHandle": "out-prose",
+      "target": "audit",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_rules_audit",
+      "source": "rules",
+      "sourceHandle": "out-voice",
+      "target": "audit",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_draft_rewrite",
+      "source": "draft",
+      "sourceHandle": "out-prose",
+      "target": "rewrite",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_gate_rewrite",
+      "source": "gate",
+      "sourceHandle": "out-audit",
+      "target": "rewrite",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e_audit_rewrite",
+      "source": "audit",
+      "sourceHandle": "out-audit",
+      "target": "rewrite",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e_rules_rewrite",
+      "source": "rules",
+      "sourceHandle": "out-voice",
+      "target": "rewrite",
+      "targetHandle": "in-voice",
+      "portType": "VOICE"
+    },
+    {
+      "id": "e_rewrite_ms",
+      "source": "rewrite",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
   ]
 }

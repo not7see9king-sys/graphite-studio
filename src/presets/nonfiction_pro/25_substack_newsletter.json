@@ -66,7 +66,8 @@
         "y": 280
       },
       "fields": {
-        "threshold": 22
+        "threshold": 22,
+        "form": "newsletter"
       }
     },
     {

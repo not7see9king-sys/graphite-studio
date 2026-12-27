@@ -55,7 +55,8 @@
         "y": 0
       },
       "fields": {
-        "threshold": 20
+        "threshold": 20,
+        "form": "unspecified"
       }
     },
     {

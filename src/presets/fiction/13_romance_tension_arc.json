@@ -71,7 +71,8 @@
         "y": 320
       },
       "fields": {
-        "threshold": 22
+        "threshold": 22,
+        "form": "novel-chapter"
       }
     },
     {

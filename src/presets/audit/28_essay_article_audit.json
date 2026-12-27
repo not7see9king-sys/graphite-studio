@@ -10,7 +10,10 @@
       "id": "draft",
       "nodeType": "importedDraft",
       "title": "Imported Essay Draft",
-      "position": { "x": 40, "y": 140 },
+      "position": {
+        "x": 40,
+        "y": 140
+      },
       "fields": {
         "title": "Why Verification Costs Outlive Automation",
         "sourceFile": "essay_draft.md",
@@ -22,7 +25,10 @@
       "id": "research",
       "nodeType": "researchFileLock",
       "title": "Locked Citations & Facts",
-      "position": { "x": 40, "y": 460 },
+      "position": {
+        "x": 40,
+        "y": 460
+      },
       "fields": {
         "label": "Verified Evidence",
         "content": "Noy & Zhang (Science, 2023): N=453 college-educated professionals, 40% reduction in task time (11 min faster), +18% quality rating, no fact-checking rubric applied."
@@ -32,38 +38,109 @@
       "id": "gate",
       "nodeType": "slopGate",
       "title": "Zero-AI Slop Gate",
-      "position": { "x": 440, "y": 100 },
-      "fields": { "threshold": 20 }
+      "position": {
+        "x": 440,
+        "y": 100
+      },
+      "fields": {
+        "threshold": 20,
+        "form": "essay"
+      }
     },
     {
       "id": "audit",
       "nodeType": "hostileAuditor",
       "title": "Fact & Logic Auditor",
-      "position": { "x": 440, "y": 380 },
-      "fields": { "focus": "Flag unsupported claims, citation mismatches, hedging words, and weak transitions" }
+      "position": {
+        "x": 440,
+        "y": 380
+      },
+      "fields": {
+        "focus": "Flag unsupported claims, citation mismatches, hedging words, and weak transitions"
+      }
     },
     {
       "id": "rewrite",
       "nodeType": "surgicalRewriter",
       "title": "Tighten & Sharpen Pass",
-      "position": { "x": 860, "y": 240 },
-      "fields": { "strictness": "Tighten Cadence" }
+      "position": {
+        "x": 860,
+        "y": 240
+      },
+      "fields": {
+        "strictness": "Tighten Cadence"
+      }
     },
     {
       "id": "ms",
       "nodeType": "manuscriptStudio",
       "title": "Final Publication Draft",
-      "position": { "x": 1240, "y": 240 },
-      "fields": { "title": "Final Essay", "author": "" }
+      "position": {
+        "x": 1240,
+        "y": 240
+      },
+      "fields": {
+        "title": "Final Essay",
+        "author": ""
+      }
     }
   ],
   "edges": [
-    { "id": "e_draft_gate", "source": "draft", "sourceHandle": "out-prose", "target": "gate", "targetHandle": "in-prose", "portType": "PROSE" },
-    { "id": "e_draft_audit", "source": "draft", "sourceHandle": "out-prose", "target": "audit", "targetHandle": "in-prose", "portType": "PROSE" },
-    { "id": "e_res_audit", "source": "research", "sourceHandle": "out-canon", "target": "audit", "targetHandle": "in-canon", "portType": "CANON" },
-    { "id": "e_draft_rewrite", "source": "draft", "sourceHandle": "out-prose", "target": "rewrite", "targetHandle": "in-prose", "portType": "PROSE" },
-    { "id": "e_gate_rewrite", "source": "gate", "sourceHandle": "out-audit", "target": "rewrite", "targetHandle": "in-audit", "portType": "AUDIT" },
-    { "id": "e_audit_rewrite", "source": "audit", "sourceHandle": "out-audit", "target": "rewrite", "targetHandle": "in-audit", "portType": "AUDIT" },
-    { "id": "e_rewrite_ms", "source": "rewrite", "sourceHandle": "out-prose", "target": "ms", "targetHandle": "in-prose", "portType": "PROSE" }
+    {
+      "id": "e_draft_gate",
+      "source": "draft",
+      "sourceHandle": "out-prose",
+      "target": "gate",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_draft_audit",
+      "source": "draft",
+      "sourceHandle": "out-prose",
+      "target": "audit",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_res_audit",
+      "source": "research",
+      "sourceHandle": "out-canon",
+      "target": "audit",
+      "targetHandle": "in-canon",
+      "portType": "CANON"
+    },
+    {
+      "id": "e_draft_rewrite",
+      "source": "draft",
+      "sourceHandle": "out-prose",
+      "target": "rewrite",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    },
+    {
+      "id": "e_gate_rewrite",
+      "source": "gate",
+      "sourceHandle": "out-audit",
+      "target": "rewrite",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e_audit_rewrite",
+      "source": "audit",
+      "sourceHandle": "out-audit",
+      "target": "rewrite",
+      "targetHandle": "in-audit",
+      "portType": "AUDIT"
+    },
+    {
+      "id": "e_rewrite_ms",
+      "source": "rewrite",
+      "sourceHandle": "out-prose",
+      "target": "ms",
+      "targetHandle": "in-prose",
+      "portType": "PROSE"
+    }
   ]
 }

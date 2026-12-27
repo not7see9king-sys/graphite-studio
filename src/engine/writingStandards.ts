@@ -16,6 +16,9 @@
  * A gate that invents a standard is worse than no gate: it teaches the writer to satisfy it.
  */
 
+import { runSlopGate, type SlopGateOptions } from './slopGate';
+import type { SlopGateReport } from './types';
+
 export type ArtifactForm =
   | 'novel-chapter'
   | 'short-story'
@@ -297,4 +300,70 @@ export function runStructureGate(
   const passed =
     structure.verdict === 'pass' || (structure.verdict === 'below-form' && !strict);
   return { structure, passed };
+}
+
+// --- both axes, as one decision -------------------------------------------------------
+
+export interface WritingStandardsOptions extends SlopGateOptions {
+  /** 'unspecified' (or absent) makes the structure axis abstain rather than guess. */
+  form?: string;
+}
+
+export interface WritingStandardsReport {
+  /** null when no form was declared: the axis abstains, it does not pass or fail. */
+  structure: StructureReport | null;
+  prose: SlopGateReport;
+  blocked: boolean;
+  redline: string;
+  metrics: Record<string, string | number | boolean>;
+}
+
+/**
+ * The gate as a node sees it: prose and structure judged independently, then combined.
+ *
+ * They are kept separate because they fail for different reasons. Clean prose at the wrong
+ * length is a structural defect (relabel or write more); clean prose at the right length
+ * with crutches in it is a prose defect. Collapsing both into one score hides which one the
+ * writer has to fix.
+ */
+export function evaluateWritingStandards(
+  text: string,
+  options: WritingStandardsOptions = {}
+): WritingStandardsReport {
+  const prose = runSlopGate(text, options);
+  const declared = String(options.form ?? 'unspecified').trim();
+  const structure = declared === 'unspecified' ? null : evaluateStructure(text, declared as ArtifactForm);
+  const structureFailed =
+    !!structure && (structure.verdict === 'far-below-form' || structure.verdict === 'above-form');
+
+  const structureLines = (structure?.issues ?? []).map(
+    (issue) => `[STRUCTURE: ${issue.severity.toUpperCase()}] ${issue.message}`
+  );
+  const redline = [
+    ...structureLines,
+    structureLines.length > 0 && prose.redlineInstructions
+      ? '\n[PROSE]\n' + prose.redlineInstructions
+      : prose.redlineInstructions,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return {
+    structure,
+    prose,
+    blocked: !prose.passed || structureFailed,
+    redline,
+    metrics: {
+      score: prose.score,
+      threshold: prose.threshold,
+      passed: prose.passed,
+      violations: prose.violations.length,
+      wordCount: prose.wordCount,
+      form: structure?.form ?? 'unspecified',
+      band: structure ? structure.band.join('-') : 'n/a',
+      structureVerdict: structure?.verdict ?? 'not-declared',
+      structureScore: structure?.score ?? 0,
+      structurePassed: !structureFailed,
+    },
+  };
 }

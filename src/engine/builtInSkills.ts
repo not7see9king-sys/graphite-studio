@@ -81,7 +81,7 @@ export const BUILT_IN_SKILLS: BuiltInSkill[] = [
     triggerKeywords: ['story', 'novel', 'chapter', 'scene', 'plot', 'book', 'fiction', 'mystery', 'romance', 'horror', 'short story'],
     recommendedNodes: ['worldSetting', 'deepCharacter', 'beatSheet', 'voiceDna', 'aiSynthesizer', 'slopGate', 'manuscriptStudio'],
     systemDirective:
-      'Help the writer build a complete anti-slop story pipeline: anchor the world and lead character, nail 4-6 physical beats, lock Voice DNA, draft with restraint, and run the Zero-AI Slop Gate before polishing in Manuscript Studio.',
+      'Help the writer build a complete anti-slop story pipeline: anchor the world and lead character, nail 4-6 physical beats, lock Voice DNA, draft with restraint, and run the Writing Standards Gate before polishing in Manuscript Studio.',
     workflowStages: [
       {
         stage: 'Premise & Scene Goal',
@@ -93,13 +93,13 @@ export const BUILT_IN_SKILLS: BuiltInSkill[] = [
         stage: 'Voice DNA & Anti-Slop Guardrails',
         nodeType: 'voiceDna',
         question: 'Paste 2-3 paragraphs of your own prose (or describe your preferred sentence rhythm) so we can anchor Voice DNA.',
-        nextPrompt: 'Wire AI Synthesizer -> Zero-AI Slop Gate -> Manuscript Studio to draft and audit',
+        nextPrompt: 'Wire AI Synthesizer -> Writing Standards Gate -> Manuscript Studio to draft and audit',
       },
       {
         stage: 'Draft, Audit & Polish',
         nodeType: 'aiSynthesizer',
         question: 'Ready to run Queue Graph, inspect the Slop Gate score, and polish in Zen Focus Editor?',
-        nextPrompt: 'Run Zero-AI Slop Gate and open Zen Focus Editor',
+        nextPrompt: 'Run Writing Standards Gate and open Zen Focus Editor',
       },
     ],
   },
@@ -115,7 +115,7 @@ export const BUILT_IN_SKILLS: BuiltInSkill[] = [
       {
         stage: 'Deterministic Slop Scan',
         nodeType: 'slopGate',
-        question: 'Paste or wire your draft into the Zero-AI Slop Gate to get an exact 0-100 structural score.',
+        question: 'Paste or wire your draft into the Writing Standards Gate to get an exact 0-100 structural score.',
         nextPrompt: 'Add a Hostile Auditor + Surgical Rewriter to apply surgical redlines',
       },
     ],
@@ -213,7 +213,7 @@ export const BUILT_IN_SKILLS: BuiltInSkill[] = [
         stage: 'Source & Citation Lock',
         nodeType: 'researchFileLock',
         question: 'What core research question and verified primary sources define your literature scope?',
-        nextPrompt: 'Build a structured Methods & Argument Beat Sheet wired to the Zero-AI Slop Gate',
+        nextPrompt: 'Build a structured Methods & Argument Beat Sheet wired to the Writing Standards Gate',
       },
     ],
   },

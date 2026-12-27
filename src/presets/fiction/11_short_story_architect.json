@@ -68,7 +68,8 @@
         "y": 300
       },
       "fields": {
-        "threshold": 22
+        "threshold": 22,
+        "form": "short-story"
       }
     },
     {

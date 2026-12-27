@@ -277,10 +277,10 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
 
   slopGate: {
     type: 'slopGate',
-    label: 'Zero-AI Slop Gate',
+    label: 'Writing Standards Gate',
     category: 'execution',
     accent: 'orange',
-    craftTip: '100% deterministic local code (zero AI). Catches AI clichés, "it wasn\'t X; it was Y" crutches, filter verbs, and flat cadence.',
+    craftTip: '100% deterministic local code (zero AI). Two axes: STRUCTURE asks whether this is the form it claims to be (a chapter is not 120 words) and PROSE asks whether the writing is clean (clichés, "it wasn\'t X; it was Y" crutches, filter verbs, flat cadence).',
     inputs: [
       { id: 'in-prose', label: 'Prose to Inspect', type: 'PROSE' },
       { id: 'in-negative', label: 'Extra Blacklist', type: 'NEGATIVE', multiple: true },
@@ -291,10 +291,30 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
       { id: 'out-prose', label: 'Pass-Through Prose', type: 'PROSE' },
     ],
     fields: [
-      { key: 'threshold', label: 'Max Allowed Slop Score (0-100)', kind: 'number' },
+      {
+        key: 'form',
+        label: 'Declared Form (structure is judged against this)',
+        kind: 'select',
+        options: [
+          'unspecified',
+          'novel-chapter',
+          'nonfiction-chapter',
+          'short-story',
+          'flash-fiction',
+          'novelette',
+          'novella',
+          'essay',
+          'op-ed',
+          'longform-article',
+          'blog-post',
+          'newsletter',
+          'screenplay-scene',
+        ],
+      },
+      { key: 'threshold', label: 'Max Allowed Prose Slop Score (0-100)', kind: 'number' },
       { key: 'manualText', label: 'Manual Paste Fallback (if unwired)', kind: 'textarea', placeholder: 'Optionally paste any text here to score it locally...' },
     ],
-    defaultFields: { threshold: 25, manualText: '' },
+    defaultFields: { form: 'unspecified', threshold: 25, manualText: '' },
   },
 
   hostileAuditor: {
