@@ -2051,6 +2051,8 @@ async function executeSingleNode(ctx: {
     const transposedParts: string[] = [];
     const fidelityReports = [];
     const continuityLines: string[] = [];
+    const chapterFailures: { chapter: string; reason: string }[] = [];
+    let failuresMessage = '';
 
     for (const ch of selectedChapters) {
       if (signal?.aborted) break;
@@ -2065,30 +2067,58 @@ async function executeSingleNode(ctx: {
         reformatChapters,
       });
 
-      let acc = '';
-      const rawOut = await adapter.streamCompletion(
-        { ...modelCfg, maxTokens, systemPrompt, userPrompt },
-        (chunk) => {
-          if (chunk.delta) {
-            acc += chunk.delta;
-            onStream([...transposedParts, acc].join('\n\n'));
-          }
-        },
-        signal
-      );
-      const cleanOut = normalizeStudioProseOutput(rawOut);
-      transposedParts.push(cleanOut);
-      continuityLines.push(buildChapterContinuityLine(ch, cleanOut));
-      fidelityReports.push(
-        verifyPlotFidelity({
-          chapterTitle: ch.title,
-          sourceText: ch.text,
-          transposedText: cleanOut,
-          profile,
-          minRetentionPct,
-          extraBans,
-        })
-      );
+      try {
+        let acc = '';
+        const rawOut = await adapter.streamCompletion(
+          { ...modelCfg, maxTokens, systemPrompt, userPrompt },
+          (chunk) => {
+            if (chunk.delta) {
+              acc += chunk.delta;
+              onStream([...transposedParts, acc].join('\n\n'));
+            }
+          },
+          signal
+        );
+        const cleanOut = normalizeStudioProseOutput(rawOut);
+        transposedParts.push(cleanOut);
+        continuityLines.push(buildChapterContinuityLine(ch, cleanOut));
+        fidelityReports.push(
+          verifyPlotFidelity({
+            chapterTitle: ch.title,
+            sourceText: ch.text,
+            transposedText: cleanOut,
+            profile,
+            minRetentionPct,
+            extraBans,
+          })
+        );
+      } catch (err) {
+        // A provider timeout on chapter 9 must not destroy chapters 1-8. Record why this chapter
+        // failed, keep what was already transposed, and stop rather than emitting a bare "error".
+        const reason = err instanceof Error ? err.message : String(err);
+        chapterFailures.push({ chapter: ch.title, reason });
+        failuresMessage = [
+          `[BOOK STYLE TRANSPOSER — FAILED AT ${ch.title}]`,
+          `Reason: ${reason}`,
+          `Completed: ${transposedParts.length}/${selectedChapters.length} chapters before the failure.`,
+          `Model: ${modelCfg.model} (${modelCfg.provider}). Retry once the provider recovers; finished chapters are kept.`,
+        ].join('\n');
+        if (transposedParts.length === 0) {
+          return {
+            primary: failuresMessage,
+            secondary: failuresMessage,
+            byHandle: { 'out-prose': failuresMessage, 'out-audit': failuresMessage },
+            blocked: true,
+            metrics: {
+              chapters: 0,
+              failedChapter: ch.title,
+              error: reason,
+              model: modelCfg.model,
+            },
+          };
+        }
+        break;
+      }
     }
 
     const fullTransposed = transposedParts.join('\n\n');
@@ -2105,13 +2135,22 @@ async function executeSingleNode(ctx: {
         (r) =>
           `- ${r.chapterTitle}: ${r.passed ? 'PASS' : 'REVIEW'} | ${r.sourceWords}w -> ${r.outputWords}w (${Math.round(r.lengthRatio * 100)}%) | Entities ${r.entityRetentionPct}% | Avg Sent ${r.actualAvgSentence}w (target ${r.targetAvgSentence[0]}-${r.targetAvgSentence[1]}w) | Slop ${r.slopScore}/100${r.issues.length ? ` | Issues: ${r.issues.join('; ')}` : ''}`
       ),
+      ...(chapterFailures.length
+        ? [
+            '',
+            `STOPPED EARLY: ${chapterFailures.length} chapter(s) not transposed — ${chapterFailures
+              .map((f) => `${f.chapter}: ${f.reason}`)
+              .join('; ')}`,
+            'Chapters listed above are complete and safe to keep. Re-run to resume from the failure.',
+          ]
+        : []),
     ].join('\n');
 
     return {
       primary: fullTransposed,
       secondary: auditLines,
       byHandle: { 'out-prose': fullTransposed, 'out-audit': auditLines },
-      blocked: passedCount < fidelityReports.length,
+      blocked: passedCount < fidelityReports.length || chapterFailures.length > 0,
       metrics: {
         chapters: fidelityReports.length,
         passedChapters: passedCount,
@@ -2119,6 +2158,7 @@ async function executeSingleNode(ctx: {
         words: countWords(fullTransposed),
         author: profile.name,
         model: modelCfg.model,
+        ...(chapterFailures.length ? { error: chapterFailures[0].reason, failedChapters: chapterFailures.length } : {}),
       },
     };
   }

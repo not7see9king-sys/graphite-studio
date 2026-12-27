@@ -159,4 +159,73 @@ describe('Author Style Transposer engine', () => {
     expect(transNode.metrics?.passedChapters).toBe(2);
     expect(transNode.secondaryOutput).toContain('PLOT FIDELITY & VOICE AUDIT');
   });
+
+  const twoChapterBook = [
+    '# Chapter 1: Bag End',
+    'Frodo Baggins waited at Bag End in Hobbiton while Samwise Gamgee watched a Black Rider near the hedge.',
+    '',
+    '# Chapter 2: The Ferry',
+    'Frodo Baggins and Samwise Gamgee fled through the woods toward Bucklebury Ferry ahead of the Black Rider.',
+  ].join('\n');
+
+  async function runTransposerWith(streamImpl: (payload: AIRequestPayload) => Promise<string>) {
+    const preset = getPresetById('37-pro-author-style-transposer')!;
+    const store = useStudioStore.getState();
+    store.loadPreset(preset);
+    store.updateNodeField('book', 'draftText', twoChapterBook);
+    const baseAdapter = getPlatformAdapter();
+    const adapter: PlatformAdapter = {
+      ...baseAdapter,
+      streamCompletion: async (payload) => streamImpl(payload),
+    };
+    const state = useStudioStore.getState();
+    return runDagPipeline({
+      nodes: state.nodes,
+      edges: state.edges,
+      mode: 'architect',
+      engineConfig: {
+        provider: 'gemini',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+        model: 'gemini-2.5-pro',
+        temperature: 0.65,
+        apiKeyRef: 'gemini_api_key',
+      },
+      adapter,
+      forceRerun: true,
+    });
+  }
+
+  const isTransposerCall = (p: AIRequestPayload) => p.systemPrompt.includes('Book Style Transposer');
+
+  it('reports why a chapter failed instead of emitting a bare error', async () => {
+    const out = await runTransposerWith(async (payload) => {
+      if (!isTransposerCall(payload)) return 'OK';
+      throw new Error('Ollama request timed out after 180s');
+    });
+    const trans = out.get('transpose')!;
+    expect(trans.output).toContain('[BOOK STYLE TRANSPOSER — FAILED AT Chapter 1: Bag End]');
+    expect(trans.output).toContain('Ollama request timed out after 180s');
+    expect(trans.output).toContain('Completed: 0/2 chapters');
+    expect(trans.metrics?.error).toContain('timed out');
+  });
+
+  it('keeps the chapters that finished when a later chapter fails', async () => {
+    const out = await runTransposerWith(async (payload) => {
+      if (!isTransposerCall(payload)) return 'OK';
+      if (payload.userPrompt.includes('SOURCE CHAPTER TO TRANSPOSE (Chapter 1: Bag End')) {
+        return '# Chapter 1: Bag End\n\nFrodo Baggins gripped the cold latch of Bag End as damp mist rolled over Hobbiton. Samwise Gamgee stared past the hedge at a motionless Black Rider.';
+      }
+      throw new Error('provider closed the stream mid-chapter');
+    });
+    const trans = out.get('transpose')!;
+    // chapter 1 survives in the prose output...
+    expect(trans.output).toContain('gripped the cold latch');
+    expect(trans.output).not.toContain('FAILED AT');
+    // ...the audit says the run stopped early and why...
+    expect(trans.secondaryOutput).toContain('STOPPED EARLY: 1 chapter(s) not transposed');
+    expect(trans.secondaryOutput).toContain('provider closed the stream mid-chapter');
+    // ...and the node reports the shortfall rather than looking complete
+    expect(trans.metrics?.chapters).toBe(1);
+    expect(trans.metrics?.failedChapters).toBe(1);
+  });
 });
