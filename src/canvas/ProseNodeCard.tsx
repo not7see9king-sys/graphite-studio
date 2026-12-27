@@ -461,7 +461,7 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
           <button
             type="button"
             onClick={() => togglePinNode(id)}
-            title={data.pinned ? 'Unpin cached output' : 'Pin output cache'}
+            title={data.pinned ? 'Unlock output (pipeline may recompute)' : 'Lock output (reuse cached result)'}
             className={`nodrag inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
               data.pinned
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
@@ -469,7 +469,7 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
             }`}
           >
             <Pin className="h-3 w-3" />
-            {data.pinned ? 'Pinned' : 'Pin'}
+            {data.pinned ? 'Locked' : 'Lock'}
           </button>
         </div>
 

@@ -184,6 +184,8 @@ interface StudioState {
   updateNodeField: (nodeId: string, key: string, value: string | number | boolean) => void;
   updateNodeData: (nodeId: string, patch: Partial<GraphNodeData>) => void;
   togglePinNode: (nodeId: string) => void;
+  /** Position lock: excluded from Tidy so a hand-placed node stays put. */
+  toggleLayoutPin: (nodeId: string) => void;
   setNodes: (nodes: StudioNode[]) => void;
   setEdges: (edges: StudioEdge[]) => void;
   connectEdge: (edge: { source: string; sourceHandle: string; target: string; targetHandle: string; portType: PortType }) => void;
@@ -894,7 +896,13 @@ export const useStudioStore = create<StudioState>()(
         });
         if (s.historyPast.length > 40) s.historyPast.shift();
         s.historyFuture = [];
-        s.nodes = layoutNodesNoOverlap(s.nodes, s.edges);
+        // Nodes the user pinned keep their exact coordinates. Tidy still routes everything
+        // else around them, so a hand-placed layout survives a retidy instead of being
+        // reflowed with the rest of the graph.
+        const pinnedIds = new Set(
+          s.nodes.filter((n) => n.data.layoutPinned).map((n) => n.id)
+        );
+        s.nodes = layoutNodesNoOverlap(s.nodes, s.edges, pinnedIds);
       }),
 
     clearGraph: () =>
@@ -1264,6 +1272,15 @@ export const useStudioStore = create<StudioState>()(
       set((s) => {
         const node = s.nodes.find((n) => n.id === nodeId);
         if (node) node.data.pinned = !node.data.pinned;
+      }),
+
+    toggleLayoutPin: (nodeId) =>
+      set((s) => {
+        const node = s.nodes.find((n) => n.id === nodeId);
+        if (node) node.data.layoutPinned = !node.data.layoutPinned;
+        // Reassign so the canvas re-renders: mutating data in place does not change the
+        // nodes array identity, and the card's pin badge would otherwise not update.
+        s.nodes = s.nodes.map((n) => ({ ...n }));
       }),
 
     setNodes: (nodes) => set((s) => { s.nodes = nodes; }),

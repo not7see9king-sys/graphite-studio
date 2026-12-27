@@ -41,17 +41,27 @@ export function estimateNodeSize(node: StudioNode): { width: number; height: num
  * Computes clean, non-overlapping left-to-right column positions for any DAG.
  * Preserves relative vertical intent of nodes within the same topological layer.
  */
-export function layoutNodesNoOverlap(nodes: StudioNode[], edges: StudioEdge[]): StudioNode[] {
+export function layoutNodesNoOverlap(
+  nodes: StudioNode[],
+  edges: StudioEdge[],
+  pinnedIds: Set<string> = new Set()
+): StudioNode[] {
   if (nodes.length === 0) return [];
+
+  // Pinned nodes are position-locked: they keep their coordinates and are excluded from
+  // the flow entirely. Everything else is laid out around them.
+  const pinned = nodes.filter((n) => pinnedIds.has(n.id));
+  const movable = nodes.filter((n) => !pinnedIds.has(n.id));
+  if (movable.length === 0) return nodes;
 
   let order: string[];
   try {
-    order = topologicalSort(nodes, edges);
+    order = topologicalSort(movable, edges);
   } catch {
-    order = nodes.map((n) => n.id);
+    order = movable.map((n) => n.id);
   }
 
-  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  const nodeMap = new Map(movable.map((n) => [n.id, n]));
   const layerMap = new Map<string, number>();
 
   for (const id of order) {
@@ -117,10 +127,36 @@ export function layoutNodesNoOverlap(nodes: StudioNode[], edges: StudioEdge[]): 
     cursorX += (colWidths.get(col) ?? DEFAULT_NODE_WIDTH) + COLUMN_GAP_X;
   }
 
-  return nodes.map((n) => ({
-    ...n,
-    position: posMap.get(n.id) ?? n.position,
-  }));
+  // Place the flowed nodes around the pinned ones. The flow above ignored pinned nodes, so
+  // a computed slot can land on top of a locked card; walk each one down until it is clear.
+  // Padding matches findNonOverlappingPosition so the two disagree about "touching".
+  const overlapPadX = 32;
+  const overlapPadY = 36;
+  const placed: StudioNode[] = [...pinned];
+  const result = new Map<string, StudioNode>();
+
+  for (const n of movable) {
+    const size = estimateNodeSize(n);
+    let pos = posMap.get(n.id) ?? n.position;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const clash = placed.some((o) => {
+        const os = estimateNodeSize(o);
+        return (
+          pos.x < o.position.x + os.width + overlapPadX &&
+          pos.x + size.width + overlapPadX > o.position.x &&
+          pos.y < o.position.y + os.height + overlapPadY &&
+          pos.y + size.height + overlapPadY > o.position.y
+        );
+      });
+      if (!clash) break;
+      pos = { x: pos.x, y: pos.y + size.height + ROW_GAP_Y };
+    }
+    const resolved = { ...n, position: pos };
+    placed.push(resolved);
+    result.set(n.id, resolved);
+  }
+
+  return nodes.map((n) => result.get(n.id) ?? n);
 }
 
 /**

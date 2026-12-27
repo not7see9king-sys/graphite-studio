@@ -104,6 +104,8 @@ export interface GraphNodeData {
   output?: string;
   secondaryOutput?: string;
   pinned?: boolean;
+  /** Position lock: Tidy skips this node, so a hand-placed node stays where it was put. */
+  layoutPinned?: boolean;
   cacheHash?: string;
   status?: 'idle' | 'running' | 'cached' | 'done' | 'error' | 'blocked';
   errorMessage?: string;

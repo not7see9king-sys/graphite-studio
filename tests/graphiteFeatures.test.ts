@@ -490,6 +490,7 @@ describe('Graphite High-Leverage Features', () => {
         onOpenMarketplace: () => {},
         onDuplicateNode: () => {},
         onTogglePin: () => {},
+        onToggleLayoutPin: () => {},
         onOpenZen: () => {},
         onDisconnectNode: () => {},
         onDeleteNode: () => {},

@@ -66,6 +66,7 @@ export function GraphWorkspace() {
   const disconnectNodeWires = useStudioStore((s) => s.disconnectNodeWires);
   const removeNode = useStudioStore((s) => s.removeNode);
   const togglePinNode = useStudioStore((s) => s.togglePinNode);
+  const toggleLayoutPin = useStudioStore((s) => s.toggleLayoutPin);
   const tidyLayout = useStudioStore((s) => s.tidyLayout);
   const undo = useStudioStore((s) => s.undo);
   const redo = useStudioStore((s) => s.redo);
@@ -575,6 +576,7 @@ export function GraphWorkspace() {
           canRedo={historyFuture.length > 0}
           nodeType={contextNode?.data.nodeType}
           nodePinned={contextNode?.data.pinned}
+          nodeLayoutPinned={contextNode?.data.layoutPinned}
           onClose={() => setContextMenu(null)}
           onAddNodeAt={(nodeType, pos) => {
             addNode(nodeType, pos);
@@ -606,6 +608,7 @@ export function GraphWorkspace() {
           onClearWorkspace={() => setActiveModal('clearConfirm')}
           onDuplicateNode={(nid) => duplicateNode(nid)}
           onTogglePin={(nid) => togglePinNode(nid)}
+          onToggleLayoutPin={(nid) => toggleLayoutPin(nid)}
           onOpenZen={(nid) => setActiveModal('zen', nid)}
           onDisconnectNode={(nid) => disconnectNodeWires(nid)}
           onDeleteNode={(nid) => removeNode(nid)}

@@ -145,7 +145,7 @@ export function MobileStackView() {
                       className={`rounded-md p-1.5 ${
                         node.data.pinned ? 'bg-amber-500/20 text-amber-300' : 'text-slate-400 hover:bg-slate-800'
                       }`}
-                      title="Pin output cache"
+                      title="Lock output cache"
                     >
                       <Pin className="h-3.5 w-3.5" />
                     </button>

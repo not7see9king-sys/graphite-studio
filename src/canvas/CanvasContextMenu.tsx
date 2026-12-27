@@ -11,6 +11,7 @@ import {
   Database,
   Globe,
   LayoutGrid,
+  Lock,
   Maximize2,
   MessageSquare,
   Palette,
@@ -57,11 +58,13 @@ interface CanvasContextMenuProps {
   onOpenMarketplace: () => void;
   onDuplicateNode: (nodeId: string) => void;
   onTogglePin: (nodeId: string) => void;
+  onToggleLayoutPin: (nodeId: string) => void;
   onOpenZen: (nodeId: string) => void;
   onDisconnectNode: (nodeId: string) => void;
   onDeleteNode: (nodeId: string) => void;
   nodeType?: NodeTypeId;
   nodePinned?: boolean;
+  nodeLayoutPinned?: boolean;
 }
 
 type CategoryTabId = 'favorites' | NodeCategory;
@@ -218,8 +221,17 @@ export function CanvasContextMenu(props: CanvasContextMenuProps) {
             onClick={() => { props.onTogglePin(nid); onClose(); }}
             className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
           >
-            <Pin className="h-3.5 w-3.5 text-amber-400" />
-            {props.nodePinned ? 'Unpin Cached Output' : 'Pin Output Cache'}
+            <Lock className="h-3.5 w-3.5 text-amber-400" />
+            {props.nodePinned ? 'Unlock Output' : 'Lock Output (reuse cached result)'}
+          </button>
+          <button
+            type="button"
+            onClick={() => { props.onToggleLayoutPin(nid); onClose(); }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-800"
+            title="Pin position: Tidy leaves this node where it is"
+          >
+            <Pin className="h-3.5 w-3.5 text-slate-400" />
+            {props.nodeLayoutPinned ? 'Unpin Position (Tidy moves it)' : 'Pin Position (Tidy skips it)'}
           </button>
           {canZen && (
             <button
