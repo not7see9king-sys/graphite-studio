@@ -73,7 +73,13 @@ build() {
   # unresolved ring_core_0_17_14__* symbols, while the identical `cargo build
   # --release` in the same tree links and runs to GTK init. The CLI adds no bundling
   # we want here (we package the binary ourselves), so it stays out of this path.
-  cargo build --release --locked --manifest-path src-tauri/Cargo.toml --bin graphite-studio
+  #
+  # --features custom-protocol is NOT optional: that is the feature `tauri build
+  # --release` would have passed for us. Without it the binary ignores the embedded
+  # frontend and loads devUrl (http://localhost:1420), so the shipped app opens onto
+  # "Could not connect to localhost: Connection refused" with only its title bar drawn.
+  cargo build --release --locked --features custom-protocol \
+    --manifest-path src-tauri/Cargo.toml --bin graphite-studio
 
   # assert the artefact now: a silent change in Tauri's output path should fail here,
   # not as a confusing "missing file" inside package()

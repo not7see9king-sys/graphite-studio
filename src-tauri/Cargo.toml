@@ -9,6 +9,15 @@ edition = "2021"
 name = "graphite_studio_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# Tauri v2 serves the embedded frontend over the app's own protocol only when
+# tauri/custom-protocol is on. A release binary built without it falls back to
+# `devUrl` from tauri.conf.json - http://localhost:1420 - so the packaged app opens onto
+# "Could not connect to localhost: Connection refused" while its title bar renders fine.
+# Not in `default`: `tauri dev` must keep using the Vite dev server for HMR, so the
+# packaging build enables it explicitly.
+custom-protocol = ["tauri/custom-protocol"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
