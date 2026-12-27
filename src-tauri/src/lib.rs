@@ -55,6 +55,7 @@ pub fn run() {
             commands::code_sandbox::run_code,
             commands::web_render::render_page,
             commands::sculpt_ops::run_sculpt_op,
+            commands::asset_vault::file_asset,
             commands::host::host_mode,
             commands::local_bridges::list_provider_models,
             commands::local_bridges::detect_local_environment,

@@ -758,6 +758,42 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
     },
   },
 
+  assetVault: {
+    type: 'assetVault',
+    label: 'File to Vault',
+    category: 'output',
+    accent: 'amber',
+    craftTip: 'Files produced assets into the Blender vault at /mnt/y by licence tier. It never overwrites a folder (a collision becomes -2), never copies identical bytes twice, writes SOURCE.txt beside the files, and appends to 00_INDEX/ASSETS.jsonl so the ledger cannot drift from reality.',
+    inputs: [{ id: 'in-payload', label: 'Output Paths', type: 'PAYLOAD', multiple: true }],
+    outputs: [
+      { id: 'out-audit', label: 'Filing Report', type: 'AUDIT' },
+      { id: 'out-payload', label: 'Filed Paths', type: 'PAYLOAD' },
+    ],
+    fields: [
+      {
+        key: 'category',
+        label: 'Licence Tier',
+        kind: 'select',
+        options: ['auto', '01', '02', '03', '04', '05', '06', '07', '08'],
+      },
+      { key: 'name', label: 'Asset Name', kind: 'text', placeholder: 'Oak LOD Set' },
+      { key: 'source', label: 'Source / Tool', kind: 'text', placeholder: 'TreeGen Studio, OxyBrush' },
+      { key: 'licence', label: 'Licence', kind: 'text', placeholder: 'own / CC0 / per-EULA / unspecified' },
+      { key: 'tags', label: 'Tags (comma separated)', kind: 'text', placeholder: 'tree, vegetation, lod' },
+      { key: 'note', label: 'Note', kind: 'textarea' },
+      { key: 'manualPaths', label: 'Paths to File (one per line, if unwired)', kind: 'textarea', placeholder: '/mnt/y/Blender Assets/08_Unsorted_Inbox/oak/oak.glb' },
+    ],
+    defaultFields: {
+      category: 'auto',
+      name: '',
+      source: 'Graphite Studio',
+      licence: 'unspecified',
+      tags: '',
+      note: '',
+      manualPaths: '',
+    },
+  },
+
   webBrowser: {
     type: 'webBrowser',
     label: 'Web Browser & Page Reader',

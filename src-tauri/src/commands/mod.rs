@@ -1,5 +1,6 @@
 pub mod agent_bridge;
 pub mod ai_proxy;
+pub mod asset_vault;
 pub mod code_sandbox;
 pub mod host;
 pub mod local_bridges;

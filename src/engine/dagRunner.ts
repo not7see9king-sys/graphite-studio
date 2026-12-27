@@ -457,6 +457,93 @@ async function executeSingleNode(ctx: {
     };
   }
 
+  // --- FILE TO VAULT (licence-tiered filing with an append-only ledger) ---
+  if (type === 'assetVault') {
+    const incomingPaths = (incoming['in-payload'] ?? [])
+      .join('\n')
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const manual = String(f.manualPaths || '')
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const files = incomingPaths.length ? incomingPaths : manual;
+    const category = String(f.category || 'auto');
+    const name = String(f.name || '').trim();
+
+    if (files.length === 0) {
+      return {
+        primary: '[NOTHING TO FILE] Wire output paths in, or run Sculpt Ops first.',
+        blocked: true,
+        metrics: { mode: 'no-files' },
+      };
+    }
+
+    if (!adapter.fileAsset) {
+      return {
+        primary:
+          '[NO VAULT] This build cannot write to the asset vault (browser mode). Open the desktop app.',
+        blocked: false,
+        metrics: { mode: 'unavailable', files: files.length },
+      };
+    }
+
+    try {
+      const record = await adapter.fileAsset({
+        files,
+        category: category === 'auto' ? undefined : category,
+        name: name || undefined,
+        source: String(f.source || '') || undefined,
+        licence: String(f.licence || '') || undefined,
+        tags: String(f.tags || '') || undefined,
+        note: String(f.note || '') || undefined,
+      });
+
+      if (record.duplicateOf) {
+        return {
+          primary: [
+            `[DUPLICATE] These exact bytes are already filed at ${record.duplicateOf}.`,
+            'Nothing was copied. File a different build if you meant a new asset.',
+          ].join('\n'),
+          secondary: record.files.map((x) => x.path).join('\n'),
+          metrics: { mode: 'duplicate', folder: record.duplicateOf, files: record.files.length },
+        };
+      }
+
+      const mb = record.bytesTotal / 1_048_576;
+      const report = [
+        `[FILED ${record.category}] ${record.folder}`,
+        `${record.files.length} file(s), ${mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(record.bytesTotal / 1024)} KB`}`,
+        record.licence ? `licence: ${record.licence}` : '',
+        record.tags.length ? `tags: ${record.tags.join(', ')}` : '',
+        'ledger: 00_INDEX/ASSETS.jsonl (appended), 00_INDEX/ASSETS.md (regenerated)',
+        '',
+        ...record.files.map((x) => `  ${x.sha256.slice(0, 12)}…  ${x.path}`),
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      return {
+        primary: report,
+        secondary: record.files.map((x) => x.path).join('\n'),
+        metrics: {
+          mode: 'filed',
+          tier: record.category,
+          folder: record.folder,
+          files: record.files.length,
+          kb: Math.round(record.bytesTotal / 1024),
+        },
+      };
+    } catch (err) {
+      return {
+        primary: `[VAULT ERROR] ${err instanceof Error ? err.message : String(err)}`,
+        blocked: true,
+        metrics: { mode: 'error' },
+      };
+    }
+  }
+
   // --- SCULPT OPS (OxyBrush CLI: remesh / decimate / LOD / split) ---
   if (type === 'sculptOp') {
     const op = String(f.op || 'info') as SculptOp;

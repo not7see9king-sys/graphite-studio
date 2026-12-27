@@ -7,6 +7,8 @@ import type {
   PageRenderResult,
   SculptOpRequest,
   SculptOpResult,
+  FileAssetRequest,
+  AssetRecord,
   DirectoryEntryInfo,
   GpuMode,
   GraphicsPrefs,
@@ -376,6 +378,48 @@ export class TauriAdapter implements PlatformAdapter {
    * Runs code in the container sandbox. The frontend only sends a language and the code -
    * the image and the docker flags are chosen in Rust, so the UI cannot widen the sandbox.
    */
+  /**
+   * Files produced assets into the vault, which enforces its own rules: no folder is ever
+   * overwritten, identical bytes are reported as a duplicate, and the ledger is append-only.
+   */
+  async fileAsset(request: FileAssetRequest): Promise<AssetRecord> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const raw = await invoke<{
+      name: string;
+      category: string;
+      folder: string;
+      filed_at: string;
+      source: string;
+      licence: string;
+      tags: string[];
+      note: string;
+      files: { path: string; bytes: number; sha256: string }[];
+      bytes_total: number;
+      duplicate_of: string | null;
+    }>('file_asset', {
+      files: request.files,
+      category: request.category ?? null,
+      name: request.name ?? null,
+      source: request.source ?? null,
+      licence: request.licence ?? null,
+      tags: request.tags ?? null,
+      note: request.note ?? null,
+    });
+    return {
+      name: raw.name,
+      category: raw.category,
+      folder: raw.folder,
+      filedAt: raw.filed_at,
+      source: raw.source,
+      licence: raw.licence,
+      tags: raw.tags,
+      note: raw.note,
+      files: raw.files,
+      bytesTotal: raw.bytes_total,
+      duplicateOf: raw.duplicate_of,
+    };
+  }
+
   /**
    * Drives oxybrush-cli. The Rust side writes every flag, so a node cannot smuggle one in,
    * and it measures triangle counts before and after so a decimate that barely cut cannot

@@ -13,6 +13,7 @@ export type NodeTypeId =
   | 'codeRun'
   | 'pageRender'
   | 'sculptOp'
+  | 'assetVault'
   | 'codeAudit'
   | 'worldSetting'
   | 'deepCharacter'

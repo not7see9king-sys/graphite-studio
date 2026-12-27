@@ -191,6 +191,30 @@ export interface SculptOpResult {
   tool: string;
 }
 
+export interface FileAssetRequest {
+  files: string[];
+  category?: string;
+  name?: string;
+  source?: string;
+  licence?: string;
+  tags?: string;
+  note?: string;
+}
+
+export interface AssetRecord {
+  name: string;
+  category: string;
+  folder: string;
+  filedAt: string;
+  source: string;
+  licence: string;
+  tags: string[];
+  note: string;
+  files: { path: string; bytes: number; sha256: string }[];
+  bytesTotal: number;
+  duplicateOf: string | null;
+}
+
 export interface PlatformAdapter {
   readonly target: RuntimeTarget;
 
@@ -266,4 +290,9 @@ export interface PlatformAdapter {
    * has no local mesh files to operate on.
    */
   runSculptOp?(request: SculptOpRequest): Promise<SculptOpResult>;
+
+  /**
+   * Optional: copy produced files into the asset vault and record them in the ledger.
+   */
+  fileAsset?(request: FileAssetRequest): Promise<AssetRecord>;
 }
