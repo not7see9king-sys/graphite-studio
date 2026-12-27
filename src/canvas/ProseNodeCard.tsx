@@ -26,6 +26,7 @@ import {
   Pin,
   Play,
   Plus,
+  Ruler,
   ShieldAlert,
   Square,
   Trash2,
@@ -827,11 +828,43 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
                 }`}
               >
                 <Zap className="h-3 w-3" />
-                Slop Score: {data.metrics.score}/100 ({data.metrics.passed ? 'PASS' : 'BLOCKED'})
+                Prose {String(data.metrics.score)}/100 ({data.metrics.passed ? 'PASS' : 'BLOCKED'})
               </span>
               <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300">
                 {String(data.metrics.violations ?? 0)} flags
               </span>
+              {(() => {
+                const verdict = String(data.metrics.structureVerdict ?? 'not-declared');
+                // Structure is shown as its own chip because it fails for a different reason:
+                // clean prose at the wrong length. Collapsing it into the prose score would
+                // tell the writer the wrong thing to fix.
+                if (verdict === 'not-declared') {
+                  return (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
+                      title="No form declared - structure abstains rather than guess"
+                    >
+                      <Ruler className="h-3 w-3" />
+                      Structure: no form
+                    </span>
+                  );
+                }
+                const ok = Boolean(data.metrics.structurePassed);
+                return (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-semibold ${
+                      ok
+                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                        : 'border-rose-500/40 bg-rose-500/20 text-rose-300'
+                    }`}
+                    title={String(data.metrics.band ?? '')}
+                  >
+                    <Ruler className="h-3 w-3" />
+                    {String(data.metrics.form)} {String(data.metrics.wordCount ?? 0)}w /{' '}
+                    {String(data.metrics.band ?? '?')} · {verdict}
+                  </span>
+                );
+              })()}
             </>
           )}
 

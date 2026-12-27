@@ -176,14 +176,43 @@ export function getFormProfile(form: ArtifactForm): FormProfile {
   return PROFILES[form];
 }
 
+const FORM_IDS = Object.keys(PROFILES) as ArtifactForm[];
+
+/** Guards hand-edited JSON and stale presets: an unknown form must abstain, never throw. */
+export function isArtifactForm(value: unknown): value is ArtifactForm {
+  return typeof value === 'string' && (FORM_IDS as string[]).includes(value);
+}
+
 export function listForms(): FormProfile[] {
   return Object.values(PROFILES);
 }
 
 export type StructureVerdict = 'pass' | 'below-form' | 'far-below-form' | 'above-form';
 
+export interface ShapeStats {
+  paragraphs: number;
+  avgParagraphWords: number;
+  longestParagraphWords: number;
+  /** Lines that are only a dinkus/asterisks/rule - the visible scene break. */
+  sceneBreaks: number;
+  /** Share of paragraphs that open on dialogue punctuation. */
+  dialogueShare: number;
+  headings: number;
+  sentences: number;
+  avgSentenceWords: number;
+}
+
 export interface StructureIssue {
-  code: 'too-short' | 'too-long' | 'empty';
+  code:
+    | 'too-short'
+    | 'too-long'
+    | 'empty'
+    | 'giant-paragraph'
+    | 'no-scene-break'
+    | 'no-dialogue'
+    | 'dialogue-heavy'
+    | 'no-subheadings'
+    | 'long-sentences';
   severity: 'warning' | 'error';
   message: string;
 }
@@ -199,6 +228,7 @@ export interface StructureReport {
   issues: StructureIssue[];
   /** What the text actually is, when it is too small for the declared form. */
   looksLike: string | null;
+  shape: ShapeStats;
   source: string;
 }
 
@@ -206,6 +236,109 @@ function words(text: string): number {
   const trimmed = text.replace(/\[\[\/?LOCK\]\]/g, ' ').trim();
   if (!trimmed) return 0;
   return trimmed.split(/\s+/).filter(Boolean).length;
+}
+
+const FICTION_FORMS: ArtifactForm[] = ['novel-chapter', 'short-story', 'flash-fiction', 'novelette', 'novella'];
+/** Forms where a reader expects subheads to navigate once the piece gets long. */
+const HEADED_FORMS: ArtifactForm[] = ['nonfiction-chapter', 'longform-article', 'newsletter', 'blog-post', 'essay'];
+
+/** A dinkus or rule on its own line: * * *, ***, ---, ~~~, #. The visible scene break. */
+const DINKUS = /^[\s*#~_=\-—–·•.]{3,}$/;
+const HEADING = /^#{1,6}\s+\S/;
+const DIALOGUE_OPEN = /^["'“”‘’—–]/;
+
+function wordCount(s: string): number {
+  return s.split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * Measures the shape of the prose rather than its length. These are the things a reader
+ * feels before they can name them: a wall of text with no breath in it, a 3,000-word chapter
+ * with nobody speaking, a long article with no signposts.
+ *
+ * Every shape check is a WARNING. Length can block, because a 120-word chapter is
+ * objectively not the form; shape cannot, because a chapter with no dialogue is a defensible
+ * choice and the gate has no business overruling it.
+ */
+export function analyzeShape(text: string): ShapeStats {
+  const clean = text.replace(/\[\[\/?LOCK\]\]/g, ' ');
+  const blocks = clean.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  const paragraphs = blocks.filter((b) => !DINKUS.test(b) && !HEADING.test(b));
+  const paraWordCounts = paragraphs.map(wordCount);
+  const longest = paraWordCounts.length ? Math.max(...paraWordCounts) : 0;
+  const paraTotal = paraWordCounts.reduce((a, b) => a + b, 0);
+  const dialogue = paragraphs.filter((p) => DIALOGUE_OPEN.test(p)).length;
+  const sentences = clean
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  return {
+    paragraphs: paragraphs.length,
+    avgParagraphWords: paragraphs.length ? Math.round(paraTotal / paragraphs.length) : 0,
+    longestParagraphWords: longest,
+    sceneBreaks: blocks.filter((b) => DINKUS.test(b)).length,
+    dialogueShare: paragraphs.length ? Math.round((dialogue / paragraphs.length) * 100) / 100 : 0,
+    headings: blocks.filter((b) => HEADING.test(b)).length,
+    sentences: sentences.length,
+    avgSentenceWords: sentences.length ? Math.round(wordCount(clean) / sentences.length) : 0,
+  };
+}
+
+function shapeIssues(form: ArtifactForm, count: number, shape: ShapeStats): StructureIssue[] {
+  const out: StructureIssue[] = [];
+
+  if (shape.longestParagraphWords > 250) {
+    out.push({
+      code: 'giant-paragraph',
+      severity: 'warning',
+      message: `One paragraph runs ${shape.longestParagraphWords} words. Past ~200 the reader loses the thread; break it.`,
+    });
+  }
+
+  if (FICTION_FORMS.includes(form)) {
+    if (count >= 2000 && shape.sceneBreaks === 0) {
+      out.push({
+        code: 'no-scene-break',
+        severity: 'warning',
+        message: `${count} words of fiction with no scene break. A chapter usually moves through more than one place or moment.`,
+      });
+    }
+    if (count >= 1500 && shape.dialogueShare === 0) {
+      out.push({
+        code: 'no-dialogue',
+        severity: 'warning',
+        message: `${count} words of fiction with no dialogue in it. Deliberate is fine; by default it reads distant.`,
+      });
+    }
+    if (count >= 1000 && shape.dialogueShare > 0.7) {
+      out.push({
+        code: 'dialogue-heavy',
+        severity: 'warning',
+        message: `${Math.round(shape.dialogueShare * 100)}% of paragraphs open on dialogue. The scene has no room to breathe.`,
+      });
+    }
+  }
+
+  if (HEADED_FORMS.includes(form) && count >= 2000 && shape.headings === 0) {
+    out.push({
+      code: 'no-subheadings',
+      severity: 'warning',
+      message: `${count} words with no subheads. A reader cannot see the shape of the argument.`,
+    });
+  }
+
+  // Only meaningful once there are enough sentences to be a pattern - a single
+  // unpunctuated block would otherwise trip this on any short sample.
+  if (shape.sentences >= 5 && shape.avgSentenceWords > 30) {
+    out.push({
+      code: 'long-sentences',
+      severity: 'warning',
+      message: `Average sentence is ${shape.avgSentenceWords} words. Sustained past ~30 the rhythm flattens.`,
+    });
+  }
+
+  return out;
 }
 
 /**
@@ -218,6 +351,7 @@ export function evaluateStructure(text: string, form: ArtifactForm): StructureRe
   const count = words(text);
   const [bandMin, bandMax] = profile.wordBand;
   const issues: StructureIssue[] = [];
+  const shape = analyzeShape(text);
   let verdict: StructureVerdict = 'pass';
   let score = 0;
   let looksLike: string | null = null;
@@ -268,6 +402,10 @@ export function evaluateStructure(text: string, form: ArtifactForm): StructureRe
     });
   }
 
+  // Shape observations are appended after the length verdict and never change it: they are
+  // things the writer should look at, not things the gate can rule on.
+  if (count > 0) issues.push(...shapeIssues(form, count, shape));
+
   return {
     form,
     label: profile.label,
@@ -277,6 +415,7 @@ export function evaluateStructure(text: string, form: ArtifactForm): StructureRe
     score,
     issues,
     looksLike,
+    shape,
     source: profile.source,
   };
 }
@@ -332,7 +471,9 @@ export function evaluateWritingStandards(
 ): WritingStandardsReport {
   const prose = runSlopGate(text, options);
   const declared = String(options.form ?? 'unspecified').trim();
-  const structure = declared === 'unspecified' ? null : evaluateStructure(text, declared as ArtifactForm);
+  // An unknown form (stale preset, hand-edited JSON) abstains instead of throwing: the gate
+  // must not break a pipeline because a string it does not recognise arrived.
+  const structure = isArtifactForm(declared) ? evaluateStructure(text, declared) : null;
   const structureFailed =
     !!structure && (structure.verdict === 'far-below-form' || structure.verdict === 'above-form');
 
@@ -359,7 +500,7 @@ export function evaluateWritingStandards(
       passed: prose.passed,
       violations: prose.violations.length,
       wordCount: prose.wordCount,
-      form: structure?.form ?? 'unspecified',
+      form: structure?.form ?? (declared === 'unspecified' ? 'unspecified' : 'unknown-form'),
       band: structure ? structure.band.join('-') : 'n/a',
       structureVerdict: structure?.verdict ?? 'not-declared',
       structureScore: structure?.score ?? 0,
