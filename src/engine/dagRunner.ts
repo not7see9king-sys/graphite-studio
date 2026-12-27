@@ -30,7 +30,7 @@ import type {
 } from './types';
 import { analyzeVoiceDna, countWords } from './voiceDnaAnalyzer';
 import { reviewCode, type CodeLanguage } from './codeReview';
-import type { CodeRunRequest } from '@/adapters/types';
+import type { CodeRunRequest, PageRenderMode } from '@/adapters/types';
 
 export interface DagRunCallbacks {
   onNodeStart?: (nodeId: string) => void;
@@ -455,6 +455,85 @@ async function executeSingleNode(ctx: {
       primary: `[HTTP ${resp.status}]\n${resp.body}`,
       metrics: { status: resp.status },
     };
+  }
+
+  // --- PAGE RENDER (Obscura: a real JS engine, with a plain-HTTP fallback) ---
+  if (type === 'pageRender') {
+    const url = String(f.url || '').trim();
+    const mode = String(f.mode || 'text') as PageRenderMode;
+    const expr = String(f.expr || '').trim();
+    const waitMs = Number(f.waitMs || 0);
+
+    if (!/^https?:\/\//i.test(url)) {
+      return {
+        primary: '[NO URL] Page Render needs an http:// or https:// address.',
+        blocked: true,
+        metrics: { mode: 'invalid-url' },
+      };
+    }
+
+    if (!adapter.renderPage) {
+      // No Obscura. The plain fetcher still covers static HTML; say which engine answered so
+      // nobody mistakes a reqwest strip for a rendered page.
+      if (mode === 'text' && adapter.fetchWebPage) {
+        try {
+          const text = await adapter.fetchWebPage(url);
+          return {
+            primary: text,
+            blocked: false,
+            metrics: { mode: 'fallback-http', chars: text.length, renderer: 'reqwest' },
+          };
+        } catch (err) {
+          return {
+            primary: `[FETCH ERROR] ${err instanceof Error ? err.message : String(err)}`,
+            blocked: true,
+            metrics: { mode: 'fallback-http' },
+          };
+        }
+      }
+      return {
+        primary:
+          '[NO RENDERER] This build has no Obscura renderer, and this mode needs one. Install Obscura (or set GRAPHITE_OBSCURA) and use the desktop app.',
+        blocked: false,
+        metrics: { mode: 'unavailable' },
+      };
+    }
+
+    try {
+      const result = await adapter.renderPage({ url, mode, expr: expr || undefined, waitMs: waitMs || undefined });
+      const text = result.text ?? '';
+      const report = [
+        `[${result.mode} | ${result.durationMs} ms | ${result.renderer}]`,
+        result.imagePath ? `PNG: ${result.imagePath} (${Math.round(result.imageBytes / 1024)} KB)` : '',
+        result.truncated ? '(truncated at 200k characters)' : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      return {
+        primary: text || report,
+        secondary: text,
+        metrics: {
+          mode: result.mode,
+          ms: result.durationMs,
+          chars: text.length,
+          kb: Math.round(result.imageBytes / 1024),
+          imgPath: result.imagePath ?? '',
+          renderer: 'obscura',
+        },
+      };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      // A failed render is a failed render: downstream nodes must not consume an empty page
+      // as if it were the page. `refused` distinguishes policy (SSRF guard) from capability
+      // (no binary, no network) so the writer knows which one to fix.
+      const refused = /private or loopback/i.test(message);
+      return {
+        primary: `[RENDER ERROR] ${message}`,
+        blocked: true,
+        metrics: { mode: 'error', refused: refused ? 'yes' : 'no' },
+      };
+    }
   }
 
   // --- CODER LANE (forge writes code, audit reviews it deterministically) ---

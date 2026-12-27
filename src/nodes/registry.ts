@@ -695,6 +695,31 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
     supportsModelOverride: true,
   },
 
+  pageRender: {
+    type: 'pageRender',
+    label: 'Page Render (Obscura)',
+    category: 'office',
+    accent: 'sky',
+    craftTip: 'A real JS engine, not a tag stripper. Use it for pages that only exist after JavaScript runs, or when you need a rendered PNG as dated evidence. Falls back to the plain fetcher for static HTML when Obscura is not installed.',
+    inputs: [],
+    outputs: [
+      { id: 'out-canon', label: 'Rendered Page', type: 'CANON' },
+      { id: 'out-audit', label: 'Render Report', type: 'AUDIT' },
+    ],
+    fields: [
+      { key: 'url', label: 'Web URL', kind: 'text', placeholder: 'https://example.org/statute-or-article' },
+      {
+        key: 'mode',
+        label: 'Mode',
+        kind: 'select',
+        options: ['text', 'markdown', 'html', 'links', 'eval', 'screenshot'],
+      },
+      { key: 'expr', label: 'Eval Expression (eval mode)', kind: 'text', placeholder: "document.querySelector('h1').innerText" },
+      { key: 'waitMs', label: 'Settle Wait (ms, max 20000)', kind: 'number' },
+    ],
+    defaultFields: { url: 'https://example.com', mode: 'text', expr: '', waitMs: 0 },
+  },
+
   webBrowser: {
     type: 'webBrowser',
     label: 'Web Browser & Page Reader',

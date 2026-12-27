@@ -6,4 +6,5 @@ pub mod local_bridges;
 pub mod project_fs;
 pub mod secrets;
 pub mod updater;
+pub mod web_render;
 pub mod webhook_bridge;

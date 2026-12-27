@@ -3,6 +3,8 @@ import type {
   AIRequestPayload,
   CodeRunRequest,
   CodeRunResult,
+  PageRenderRequest,
+  PageRenderResult,
   DirectoryEntryInfo,
   GpuMode,
   GraphicsPrefs,
@@ -372,6 +374,41 @@ export class TauriAdapter implements PlatformAdapter {
    * Runs code in the container sandbox. The frontend only sends a language and the code -
    * the image and the docker flags are chosen in Rust, so the UI cannot widen the sandbox.
    */
+  /**
+   * Renders a page through Obscura. The Rust side owns the argument list and refuses private
+   * hosts, so a node cannot point the renderer at the Agent Bridge or a local service.
+   */
+  async renderPage(request: PageRenderRequest): Promise<PageRenderResult> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const raw = await invoke<{
+      url: string;
+      mode: string;
+      text: string | null;
+      image_base64: string | null;
+      image_path: string | null;
+      image_bytes: number;
+      duration_ms: number;
+      renderer: string;
+      truncated: boolean;
+    }>('render_page', {
+      url: request.url,
+      mode: request.mode,
+      expr: request.expr ?? null,
+      waitMs: request.waitMs ?? null,
+    });
+    return {
+      url: raw.url,
+      mode: raw.mode,
+      text: raw.text,
+      imageBase64: raw.image_base64,
+      imagePath: raw.image_path,
+      imageBytes: raw.image_bytes,
+      durationMs: raw.duration_ms,
+      renderer: raw.renderer,
+      truncated: raw.truncated,
+    };
+  }
+
   async runCode(request: CodeRunRequest): Promise<CodeRunResult> {
     const { invoke } = await import('@tauri-apps/api/core');
     const raw = await invoke<{

@@ -139,6 +139,27 @@ export interface CodeRunResult {
   language: string;
 }
 
+export type PageRenderMode = 'text' | 'html' | 'markdown' | 'links' | 'eval' | 'screenshot';
+
+export interface PageRenderRequest {
+  url: string;
+  mode: PageRenderMode;
+  expr?: string;
+  waitMs?: number;
+}
+
+export interface PageRenderResult {
+  url: string;
+  mode: string;
+  text: string | null;
+  imageBase64: string | null;
+  imagePath: string | null;
+  imageBytes: number;
+  durationMs: number;
+  renderer: string;
+  truncated: boolean;
+}
+
 export interface PlatformAdapter {
   readonly target: RuntimeTarget;
 
@@ -202,4 +223,10 @@ export interface PlatformAdapter {
    * the browser cannot run code and must say so rather than pretend.
    */
   runCode?(request: CodeRunRequest): Promise<CodeRunResult>;
+
+  /**
+   * Optional: render a page with a real JS engine (Obscura). Absent in the browser build and
+   * when the binary is not installed - callers fall back to fetchWebPage for plain HTML.
+   */
+  renderPage?(request: PageRenderRequest): Promise<PageRenderResult>;
 }

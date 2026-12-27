@@ -11,6 +11,7 @@ export type StudioMode = 'apprentice' | 'architect';
 export type NodeTypeId =
   | 'codeForge'
   | 'codeRun'
+  | 'pageRender'
   | 'codeAudit'
   | 'worldSetting'
   | 'deepCharacter'
