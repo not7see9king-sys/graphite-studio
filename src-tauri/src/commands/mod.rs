@@ -4,6 +4,7 @@ pub mod code_sandbox;
 pub mod host;
 pub mod local_bridges;
 pub mod project_fs;
+pub mod sculpt_ops;
 pub mod secrets;
 pub mod updater;
 pub mod web_render;

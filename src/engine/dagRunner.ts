@@ -30,7 +30,7 @@ import type {
 } from './types';
 import { analyzeVoiceDna, countWords } from './voiceDnaAnalyzer';
 import { reviewCode, type CodeLanguage } from './codeReview';
-import type { CodeRunRequest, PageRenderMode } from '@/adapters/types';
+import type { CodeRunRequest, PageRenderMode, SculptOp } from '@/adapters/types';
 
 export interface DagRunCallbacks {
   onNodeStart?: (nodeId: string) => void;
@@ -455,6 +455,88 @@ async function executeSingleNode(ctx: {
       primary: `[HTTP ${resp.status}]\n${resp.body}`,
       metrics: { status: resp.status },
     };
+  }
+
+  // --- SCULPT OPS (OxyBrush CLI: remesh / decimate / LOD / split) ---
+  if (type === 'sculptOp') {
+    const op = String(f.op || 'info') as SculptOp;
+    const input = String(f.input || '').trim();
+    const output = String(f.output || '').trim();
+
+    if (!input) {
+      return {
+        primary: '[NO INPUT] Sculpt Ops needs an absolute path to a mesh file.',
+        blocked: true,
+        metrics: { mode: 'no-input' },
+      };
+    }
+
+    if (!adapter.runSculptOp) {
+      return {
+        primary:
+          '[NO SCULPT TOOL] This build cannot run mesh operations (browser mode). Open the desktop app with OxyBrush installed.',
+        blocked: false,
+        metrics: { mode: 'unavailable', op },
+      };
+    }
+
+    try {
+      const result = await adapter.runSculptOp({
+        op,
+        input,
+        output: output || undefined,
+        resolution: Number(f.resolution) || undefined,
+        keep: Number(f.keep) || undefined,
+        triangles: Number(f.triangles) || undefined,
+        levels: Number(f.levels) || undefined,
+        format: String(f.format || '') || undefined,
+      });
+
+      const before = result.inputTriangles ?? '?';
+      const after = result.outputTriangles ?? '?';
+      const reduction =
+        result.effectiveReductionPct === null ? null : Math.round(result.effectiveReductionPct * 10) / 10;
+
+      const lines = [
+        `[${result.op} | ${result.durationMs} ms | ${result.tool}]`,
+        `triangles: ${before} -> ${after}${reduction === null ? '' : ` (${reduction}% removed)`}`,
+        result.shortfall
+          ? `WARNING: the cut fell well short of what was asked. Leaf cards and thin geometry resist collapsing - remesh first, then decimate.`
+          : '',
+        !result.changed && result.op !== 'info' && result.op !== 'convert'
+          ? 'WARNING: triangle count did not change. The op ran and achieved nothing.'
+          : '',
+        result.outputs.length ? `outputs:\n${result.outputs.map((o) => `  ${o}`).join('\n')}` : '',
+        result.stdout ? `--- stdout\n${result.stdout}` : '',
+        result.stderr ? `--- stderr\n${result.stderr}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      return {
+        primary: lines,
+        secondary: result.outputs.join('\n'),
+        // A shortfall is not a failure of the tool, but shipping it as if it were the
+        // requested asset is the mistake worth blocking.
+        blocked: result.shortfall,
+        metrics: {
+          op: result.op,
+          ms: result.durationMs,
+          inTris: before,
+          outTris: after,
+          cut: reduction === null ? '' : `${reduction}%`,
+          changed: result.changed ? 'yes' : 'no',
+          shortfall: result.shortfall ? 'yes' : 'no',
+          files: result.outputs.length,
+        },
+      };
+    } catch (err) {
+      return {
+        primary: `[SCULPT ERROR] ${err instanceof Error ? err.message : String(err)}`,
+        blocked: true,
+        metrics: { mode: 'error', op },
+      };
+    }
   }
 
   // --- PAGE RENDER (Obscura: a real JS engine, with a plain-HTTP fallback) ---

@@ -160,6 +160,37 @@ export interface PageRenderResult {
   truncated: boolean;
 }
 
+export type SculptOp = 'info' | 'convert' | 'remesh' | 'decimate' | 'lod' | 'split';
+
+export interface SculptOpRequest {
+  op: SculptOp;
+  input: string;
+  output?: string;
+  resolution?: number;
+  adaptivity?: number;
+  keep?: number;
+  triangles?: number;
+  levels?: number;
+  format?: string;
+  by?: string;
+  preserveVolume?: boolean;
+}
+
+export interface SculptOpResult {
+  op: string;
+  input: string;
+  outputs: string[];
+  inputTriangles: number | null;
+  outputTriangles: number | null;
+  changed: boolean;
+  effectiveReductionPct: number | null;
+  shortfall: boolean;
+  stdout: string;
+  stderr: string;
+  durationMs: number;
+  tool: string;
+}
+
 export interface PlatformAdapter {
   readonly target: RuntimeTarget;
 
@@ -229,4 +260,10 @@ export interface PlatformAdapter {
    * when the binary is not installed - callers fall back to fetchWebPage for plain HTML.
    */
   renderPage?(request: PageRenderRequest): Promise<PageRenderResult>;
+
+  /**
+   * Optional: drive the OxyBrush CLI (remesh, decimate, LOD, split). Desktop only: a browser
+   * has no local mesh files to operate on.
+   */
+  runSculptOp?(request: SculptOpRequest): Promise<SculptOpResult>;
 }

@@ -720,6 +720,44 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
     defaultFields: { url: 'https://example.com', mode: 'text', expr: '', waitMs: 0 },
   },
 
+  sculptOp: {
+    type: 'sculptOp',
+    label: 'Sculpt Ops (OxyBrush)',
+    category: 'office',
+    accent: 'emerald',
+    craftTip: 'Headless mesh surgery via oxybrush-cli: remesh, decimate, LOD, split. It reports the triangle count before AND after, so a decimate that barely cut (leaf cards resist collapsing) is flagged instead of passing quietly.',
+    inputs: [],
+    outputs: [
+      { id: 'out-canon', label: 'Op Report', type: 'AUDIT' },
+      { id: 'out-payload', label: 'Output Paths', type: 'PAYLOAD' },
+    ],
+    fields: [
+      {
+        key: 'op',
+        label: 'Operation',
+        kind: 'select',
+        options: ['info', 'remesh', 'decimate', 'lod', 'split', 'convert'],
+      },
+      { key: 'input', label: 'Input Mesh (absolute path)', kind: 'text', placeholder: '/mnt/y/Blender Assets/03_Plants/oak.obj' },
+      { key: 'output', label: 'Output Path or Prefix', kind: 'text', placeholder: '/mnt/y/Blender Assets/03_Plants/oak_lod' },
+      { key: 'resolution', label: 'Remesh Resolution (8-1024)', kind: 'number' },
+      { key: 'keep', label: 'Decimate Keep % (1-100)', kind: 'number' },
+      { key: 'triangles', label: 'Decimate Target Triangles', kind: 'number' },
+      { key: 'levels', label: 'LOD Levels (1-8)', kind: 'number' },
+      { key: 'format', label: 'Output Format', kind: 'select', options: ['glb', 'obj', 'ply'] },
+    ],
+    defaultFields: {
+      op: 'info',
+      input: '',
+      output: '',
+      resolution: 128,
+      keep: 50,
+      triangles: 0,
+      levels: 3,
+      format: 'glb',
+    },
+  },
+
   webBrowser: {
     type: 'webBrowser',
     label: 'Web Browser & Page Reader',

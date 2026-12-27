@@ -12,6 +12,7 @@ export type NodeTypeId =
   | 'codeForge'
   | 'codeRun'
   | 'pageRender'
+  | 'sculptOp'
   | 'codeAudit'
   | 'worldSetting'
   | 'deepCharacter'

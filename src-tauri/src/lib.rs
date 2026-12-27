@@ -54,6 +54,7 @@ pub fn run() {
             commands::secrets::set_secret,
             commands::code_sandbox::run_code,
             commands::web_render::render_page,
+            commands::sculpt_ops::run_sculpt_op,
             commands::host::host_mode,
             commands::local_bridges::list_provider_models,
             commands::local_bridges::detect_local_environment,

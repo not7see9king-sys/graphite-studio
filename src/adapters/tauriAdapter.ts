@@ -5,6 +5,8 @@ import type {
   CodeRunResult,
   PageRenderRequest,
   PageRenderResult,
+  SculptOpRequest,
+  SculptOpResult,
   DirectoryEntryInfo,
   GpuMode,
   GraphicsPrefs,
@@ -374,6 +376,55 @@ export class TauriAdapter implements PlatformAdapter {
    * Runs code in the container sandbox. The frontend only sends a language and the code -
    * the image and the docker flags are chosen in Rust, so the UI cannot widen the sandbox.
    */
+  /**
+   * Drives oxybrush-cli. The Rust side writes every flag, so a node cannot smuggle one in,
+   * and it measures triangle counts before and after so a decimate that barely cut cannot
+   * report plain success.
+   */
+  async runSculptOp(request: SculptOpRequest): Promise<SculptOpResult> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const raw = await invoke<{
+      op: string;
+      input: string;
+      outputs: string[];
+      input_triangles: number | null;
+      output_triangles: number | null;
+      changed: boolean;
+      effective_reduction_pct: number | null;
+      shortfall: boolean;
+      stdout: string;
+      stderr: string;
+      duration_ms: number;
+      tool: string;
+    }>('run_sculpt_op', {
+      op: request.op,
+      input: request.input,
+      output: request.output ?? null,
+      resolution: request.resolution ?? null,
+      adaptivity: request.adaptivity ?? null,
+      keep: request.keep ?? null,
+      triangles: request.triangles ?? null,
+      levels: request.levels ?? null,
+      format: request.format ?? null,
+      by: request.by ?? null,
+      preserveVolume: request.preserveVolume ?? null,
+    });
+    return {
+      op: raw.op,
+      input: raw.input,
+      outputs: raw.outputs,
+      inputTriangles: raw.input_triangles,
+      outputTriangles: raw.output_triangles,
+      changed: raw.changed,
+      effectiveReductionPct: raw.effective_reduction_pct,
+      shortfall: raw.shortfall,
+      stdout: raw.stdout,
+      stderr: raw.stderr,
+      durationMs: raw.duration_ms,
+      tool: raw.tool,
+    };
+  }
+
   /**
    * Renders a page through Obscura. The Rust side owns the argument list and refuses private
    * hosts, so a node cannot point the renderer at the Agent Bridge or a local service.
