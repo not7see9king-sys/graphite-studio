@@ -6,8 +6,54 @@
  * Zero-AI Slop Gate, Voice DNA, Chat Architect, and Hermes Memory access.
  */
 
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
 const BRIDGE_URL = process.env.GRAPHITE_BRIDGE_URL || 'http://127.0.0.1:1429';
 const [, , cmd, ...args] = process.argv;
+
+/**
+ * The bridge authenticates /state and /action with a Bearer token written at first launch.
+ * The CLI used to send no header at all, so every automated caller failed with a 401 the moment
+ * the bridge was hardened. Resolve the token the same way the app writes it: explicit env var
+ * first (useful for CI), then the app config dir.
+ */
+function resolveBridgeToken() {
+  if (process.env.GRAPHITE_BRIDGE_TOKEN) return process.env.GRAPHITE_BRIDGE_TOKEN.trim();
+  const configHome = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+  const candidates = [
+    path.join(configHome, 'studio.graphite.desktop', 'bridge_token'),
+    path.join(configHome, 'graphite-studio', 'bridge_token'),
+  ];
+  for (const candidate of candidates) {
+    try {
+      const token = fs.readFileSync(candidate, 'utf8').trim();
+      if (token) return token;
+    } catch {
+      /* try the next location */
+    }
+  }
+  return null;
+}
+
+async function callBridge(method, path, body) {
+  const token = resolveBridgeToken();
+  const headers = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${BRIDGE_URL}${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { raw: text, status: res.status };
+  }
+}
 
 function printHelp() {
   console.log(`Graphite Studio Agent CLI (Bridge: ${BRIDGE_URL})
@@ -26,20 +72,6 @@ Usage:
   npm run cli -- memory <category> "<fact>"
   npm run cli -- action <actionName> '<jsonPayload>'
 `);
-}
-
-async function callBridge(method, path, body) {
-  const res = await fetch(`${BRIDGE_URL}${path}`, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const text = await res.text();
-  try {
-    return JSON.parse(text);
-  } catch {
-    return { raw: text, status: res.status };
-  }
 }
 
 async function main() {
