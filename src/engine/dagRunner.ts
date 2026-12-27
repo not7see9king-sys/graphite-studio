@@ -30,6 +30,7 @@ import type {
 } from './types';
 import { analyzeVoiceDna, countWords } from './voiceDnaAnalyzer';
 import { reviewCode, type CodeLanguage } from './codeReview';
+import type { CodeRunRequest } from '@/adapters/types';
 
 export interface DagRunCallbacks {
   onNodeStart?: (nodeId: string) => void;
@@ -457,6 +458,61 @@ async function executeSingleNode(ctx: {
   }
 
   // --- CODER LANE (forge writes code, audit reviews it deterministically) ---
+  if (type === 'codeRun') {
+    const code = (incoming['in-code'] ?? []).join('\n\n') || String(f.manualCode || '');
+    const language = String(f.language || 'javascript') as CodeRunRequest['language'];
+
+    // The browser build has no sandbox. Say so plainly - a node that silently pretends to
+    // run code is worse than one that refuses.
+    if (!adapter.runCode) {
+      return {
+        primary:
+          '[NO SANDBOX] This build cannot execute code (browser mode). Open the desktop app to run it in the container.',
+        secondary: code,
+        blocked: false,
+        metrics: { mode: 'unavailable', language },
+      };
+    }
+
+    if (!code.trim()) {
+      return { primary: '[NO CODE] Nothing wired in and the paste box is empty.', blocked: true, metrics: { mode: 'empty' } };
+    }
+
+    try {
+      const result = await adapter.runCode({ language, code, timeoutMs: Number(f.timeoutMs || 10000) });
+      const blocked = result.timedOut || result.exitCode !== 0;
+      const body = [
+        `[exit ${result.exitCode}${result.timedOut ? ' TIMEOUT' : ''} | ${result.durationMs} ms | ${result.image}]`,
+        result.stdout.trim() ? `--- stdout\n${result.stdout.trimEnd()}` : '--- stdout\n(empty)',
+        result.stderr.trim() ? `--- stderr\n${result.stderr.trimEnd()}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      return {
+        primary: body,
+        secondary: code,
+        blocked,
+        metrics: {
+          exit: result.exitCode,
+          ms: result.durationMs,
+          timedOut: result.timedOut,
+          image: result.image,
+          language,
+          mode: 'sandbox',
+        },
+      };
+    } catch (err) {
+      // Docker missing, group permissions, image not pulled: report the cause, do not swallow.
+      return {
+        primary: `[SANDBOX ERROR] ${err instanceof Error ? err.message : String(err)}`,
+        secondary: code,
+        blocked: true,
+        metrics: { mode: 'error', language },
+      };
+    }
+  }
+
   if (type === 'codeAudit') {
     const code = (incoming['in-code'] ?? []).join('\n\n') || String(f.manualCode || '');
     const language = String(f.language || 'typescript') as CodeLanguage;

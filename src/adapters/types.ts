@@ -123,6 +123,22 @@ export interface VoiceStudioStatus {
   voices: VoiceStudioVoice[];
 }
 
+export interface CodeRunRequest {
+  language: 'javascript' | 'typescript' | 'python' | 'shell';
+  code: string;
+  timeoutMs?: number;
+}
+
+export interface CodeRunResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+  durationMs: number;
+  timedOut: boolean;
+  image: string;
+  language: string;
+}
+
 export interface PlatformAdapter {
   readonly target: RuntimeTarget;
 
@@ -180,4 +196,10 @@ export interface PlatformAdapter {
 
   getSecret(keyName: string): Promise<string | null>;
   setSecret(keyName: string, value: string): Promise<void>;
+
+  /**
+   * Optional: execute code in the local container sandbox. Only the desktop adapter has it;
+   * the browser cannot run code and must say so rather than pretend.
+   */
+  runCode?(request: CodeRunRequest): Promise<CodeRunResult>;
 }

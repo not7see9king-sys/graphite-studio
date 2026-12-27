@@ -317,6 +317,30 @@ export const NODE_REGISTRY: Record<NodeTypeId, NodeDefinition> = {
     defaultFields: { form: 'unspecified', threshold: 25, manualText: '' },
   },
 
+  codeRun: {
+    type: 'codeRun',
+    label: 'Code Run (Container)',
+    category: 'execution',
+    accent: 'emerald',
+    craftTip: 'Runs code in a throwaway container: no network, read-only root, 512 MB, 1 CPU, 128 pids, unprivileged uid, hard timeout. The image and the flags are fixed in Rust, so a node cannot widen the sandbox.',
+    inputs: [{ id: 'in-code', label: 'Code', type: 'CODE', multiple: true }],
+    outputs: [
+      { id: 'out-audit', label: 'Run Result', type: 'AUDIT' },
+      { id: 'out-code', label: 'Code Pass-Through', type: 'CODE' },
+    ],
+    fields: [
+      {
+        key: 'language',
+        label: 'Runtime',
+        kind: 'select',
+        options: ['javascript', 'typescript', 'python', 'shell'],
+      },
+      { key: 'timeoutMs', label: 'Timeout (ms, max 30000)', kind: 'number' },
+      { key: 'manualCode', label: 'Manual Paste Fallback (if unwired)', kind: 'textarea', placeholder: 'Paste code here to run it in the sandbox...' },
+    ],
+    defaultFields: { language: 'javascript', timeoutMs: 10000, manualCode: '' },
+  },
+
   codeForge: {
     type: 'codeForge',
     label: 'Code Forge (Writer)',

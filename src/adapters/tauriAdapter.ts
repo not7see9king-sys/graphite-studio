@@ -1,6 +1,8 @@
 import type {
   AIProviderId,
   AIRequestPayload,
+  CodeRunRequest,
+  CodeRunResult,
   DirectoryEntryInfo,
   GpuMode,
   GraphicsPrefs,
@@ -364,5 +366,35 @@ export class TauriAdapter implements PlatformAdapter {
   async setSecret(keyName: string, value: string): Promise<void> {
     const { invoke } = await import('@tauri-apps/api/core');
     await invoke<void>('set_secret', { keyName, value });
+  }
+
+  /**
+   * Runs code in the container sandbox. The frontend only sends a language and the code -
+   * the image and the docker flags are chosen in Rust, so the UI cannot widen the sandbox.
+   */
+  async runCode(request: CodeRunRequest): Promise<CodeRunResult> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const raw = await invoke<{
+      stdout: string;
+      stderr: string;
+      exit_code: number;
+      duration_ms: number;
+      timed_out: boolean;
+      image: string;
+      language: string;
+    }>('run_code', {
+      language: request.language,
+      code: request.code,
+      timeoutMs: request.timeoutMs ?? null,
+    });
+    return {
+      stdout: raw.stdout,
+      stderr: raw.stderr,
+      exitCode: raw.exit_code,
+      durationMs: raw.duration_ms,
+      timedOut: raw.timed_out,
+      image: raw.image,
+      language: raw.language,
+    };
   }
 }
