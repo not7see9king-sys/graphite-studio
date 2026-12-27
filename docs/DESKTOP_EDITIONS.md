@@ -133,12 +133,19 @@ OCR of the resulting frame reads `[+] Graphite Studio` and nothing else of KDE: 
 session autologins as `graphite`, starts Plasma, opens the product, and does not show the
 Welcome tour.
 
-**Open defect — the app, not the image.** The window opens onto
-`Could not connect to localhost: Connection refused`. The Agent Bridge binds
-`127.0.0.1:1429` in `src-tauri/src/commands/agent_bridge.rs`, so the likely cause is the
-frontend probing before the listener is up and treating the first failure as fatal. Fix is
-a retry-with-backoff on the client, or starting the bridge before the UI probes. It will
-reproduce on any desktop install.
+**Fixed defect — the app, not the image.** The window used to open onto
+`Could not connect to localhost: Connection refused`. That was WebKit failing to load a
+page, not an API call: `tauri.conf.json` sets `devUrl: http://localhost:1420`, and Tauri v2
+serves the embedded frontend only when `tauri/custom-protocol` is enabled — a feature the
+PKGBUILD never enabled, because it compiles with plain `cargo build --release` instead of
+`tauri build --release` (the CLI's rust-lld link fails on `ring_core_*` symbols). Every
+packaged build therefore shipped a binary that could never render its UI.
+
+`src-tauri/Cargo.toml` now declares `custom-protocol = ["tauri/custom-protocol"]`
+(deliberately not in `default`, so `tauri dev` keeps Vite HMR) and the packaging build
+enables it. Evidence: binary 12,050,752 -> 12,560,248 bytes, and OCR of the live session
+reads the app's own onboarding step - `STEP 1 OF 6 - THE BIG PICTURE / A Visual Workbench
+That Flows Left to Right / Skip Tour` - where it previously read a connection error.
 
 ### What the profile cost to get right
 
