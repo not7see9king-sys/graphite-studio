@@ -1,0 +1,300 @@
+/**
+ * Structure standards: is this artifact the FORM it claims to be?
+ *
+ * The slop gate answers "is the prose clean?". It cannot answer "is this a chapter?", and
+ * that is why a 120-word fragment scores 0 and passes. A model told to write a chapter will
+ * happily return a beat, because nothing in the pipeline knows a chapter has a size.
+ *
+ * So structure is a separate axis with its own verdict, and it is judged against a DECLARED
+ * form rather than against a generic length. 120 words is:
+ *
+ *   - a failure as a novel chapter  (a chapter is a unit of reading, not a paragraph)
+ *   - a pass as flash fiction       (100-1,000 words is the form's whole range)
+ *
+ * The numbers below are published ranges, not opinions. Where there is no authority - most
+ * chapter-length "rules" are folklore - the profile says so and uses a genre band instead.
+ * A gate that invents a standard is worse than no gate: it teaches the writer to satisfy it.
+ */
+
+export type ArtifactForm =
+  | 'novel-chapter'
+  | 'short-story'
+  | 'flash-fiction'
+  | 'novelette'
+  | 'novella'
+  | 'essay'
+  | 'op-ed'
+  | 'longform-article'
+  | 'blog-post'
+  | 'newsletter'
+  | 'screenplay-scene'
+  | 'nonfiction-chapter';
+
+export interface FormProfile {
+  id: ArtifactForm;
+  label: string;
+  /** Below this, it is not this form at all - it is a different, smaller unit. */
+  wordMin: number;
+  /** The band a competent draft of this form lands in. */
+  wordBand: [number, number];
+  /** Above this, the form has been exceeded and the unit should be split. */
+  wordMax: number;
+  /** If the text is far under wordMin, this is what the fragment actually is. */
+  smallerUnit: string;
+  source: string;
+}
+
+/**
+ * Ranges from sources that can be pointed at:
+ *  - SFWA competition definitions (short story <7,500; novelette 7,500-17,500;
+ *    novella 17,500-40,000; novel 40,000+) - the only widely used numeric authority.
+ *  - Flash fiction convention: 100-1,000 words, usually under 500.
+ *  - Op-ed convention: 700-800 words (major outlets publish to that length).
+ *  - Chapter length has no authority; genre practice is the honest basis, and the profile
+ *    says as much rather than pretending to cite a rule.
+ */
+const PROFILES: Record<ArtifactForm, FormProfile> = {
+  'novel-chapter': {
+    id: 'novel-chapter',
+    label: 'Novel chapter',
+    wordMin: 800,
+    wordBand: [1500, 5000],
+    wordMax: 8000,
+    smallerUnit: 'a scene beat or a scene, not a chapter',
+    source:
+      'No authority defines chapter length; genre practice. Commercial and literary adult ' +
+      'fiction most often runs 1,500-5,000 words per chapter, thrillers shorter (800-1,500), ' +
+      'YA 1,500-3,000. Under ~800 words it is a scene or a beat.',
+  },
+  'nonfiction-chapter': {
+    id: 'nonfiction-chapter',
+    label: 'Nonfiction chapter',
+    wordMin: 1200,
+    wordBand: [2000, 6000],
+    wordMax: 10000,
+    smallerUnit: 'a section or subsection, not a chapter',
+    source: 'Trade nonfiction practice: 2,000-6,000 words per chapter; a section is 300-1,200.',
+  },
+  'short-story': {
+    id: 'short-story',
+    label: 'Short story',
+    wordMin: 1000,
+    wordBand: [1500, 7500],
+    wordMax: 7500,
+    smallerUnit: 'flash fiction, not a short story',
+    source: 'SFWA: short story is under 7,500 words. 1,000-1,500 is the commercial floor.',
+  },
+  'flash-fiction': {
+    id: 'flash-fiction',
+    label: 'Flash fiction',
+    wordMin: 100,
+    // 100 is included deliberately: a drabble is exactly 100 words and is a recognised
+    // flash form, so a 120-word piece is a legitimate member, not a short one.
+    wordBand: [100, 1000],
+    wordMax: 1000,
+    smallerUnit: 'a micro-fiction line or a prose poem fragment',
+    source: 'Flash convention: 100-1,000 words, most markets capping at 500-1,000.',
+  },
+  novelette: {
+    id: 'novelette',
+    label: 'Novelette',
+    wordMin: 7500,
+    wordBand: [7500, 17500],
+    wordMax: 17500,
+    smallerUnit: 'a short story, not a novelette',
+    source: 'SFWA: novelette is 7,500-17,500 words.',
+  },
+  novella: {
+    id: 'novella',
+    label: 'Novella',
+    wordMin: 17500,
+    wordBand: [17500, 40000],
+    wordMax: 40000,
+    smallerUnit: 'a novelette or a long short story, not a novella',
+    source: 'SFWA: novella is 17,500-40,000 words.',
+  },
+  essay: {
+    id: 'essay',
+    label: 'Essay',
+    wordMin: 800,
+    wordBand: [1000, 5000],
+    wordMax: 8000,
+    smallerUnit: 'a blog post or a note, not an essay',
+    source: 'Literary and magazine essay practice: 1,000-5,000 words; 800 is the practical floor.',
+  },
+  'op-ed': {
+    id: 'op-ed',
+    label: 'Op-ed',
+    wordMin: 600,
+    wordBand: [700, 800],
+    wordMax: 1200,
+    smallerUnit: 'a letter to the editor, not an op-ed',
+    source: 'Major outlets commission 700-800 words and cut at 1,200.',
+  },
+  'longform-article': {
+    id: 'longform-article',
+    label: 'Longform article',
+    wordMin: 2000,
+    wordBand: [3000, 10000],
+    wordMax: 20000,
+    smallerUnit: 'a feature or a blog post, not longform',
+    source: 'Longform convention: 3,000-10,000 words; "longread" starts at 2,000.',
+  },
+  'blog-post': {
+    id: 'blog-post',
+    label: 'Blog post',
+    wordMin: 300,
+    wordBand: [600, 2000],
+    wordMax: 3000,
+    smallerUnit: 'a note or a status update, not a post',
+    source: 'Practice: 600-2,000 words; under 300 it is a note.',
+  },
+  newsletter: {
+    id: 'newsletter',
+    label: 'Newsletter issue',
+    wordMin: 400,
+    wordBand: [800, 2500],
+    wordMax: 4000,
+    smallerUnit: 'a single item, not an issue',
+    source: 'Practice: 800-2,500 words per issue.',
+  },
+  'screenplay-scene': {
+    id: 'screenplay-scene',
+    label: 'Screenplay scene',
+    wordMin: 60,
+    wordBand: [120, 900],
+    wordMax: 1500,
+    smallerUnit: 'a slugline and a beat, not a scene',
+    source: 'Screen convention: 1 page ~ 1 minute of screen time; a scene runs 1-5 pages.',
+  },
+};
+
+export function getFormProfile(form: ArtifactForm): FormProfile {
+  return PROFILES[form];
+}
+
+export function listForms(): FormProfile[] {
+  return Object.values(PROFILES);
+}
+
+export type StructureVerdict = 'pass' | 'below-form' | 'far-below-form' | 'above-form';
+
+export interface StructureIssue {
+  code: 'too-short' | 'too-long' | 'empty';
+  severity: 'warning' | 'error';
+  message: string;
+}
+
+export interface StructureReport {
+  form: ArtifactForm;
+  label: string;
+  words: number;
+  band: [number, number];
+  verdict: StructureVerdict;
+  /** 0 = comfortably inside the form, 100 = nowhere near it. */
+  score: number;
+  issues: StructureIssue[];
+  /** What the text actually is, when it is too small for the declared form. */
+  looksLike: string | null;
+  source: string;
+}
+
+function words(text: string): number {
+  const trimmed = text.replace(/\[\[\/?LOCK\]\]/g, ' ').trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * Judges length against the declared form. Deliberately says "this is a scene, not a
+ * chapter" rather than "make it longer": mislabeling is a different fix from underwriting,
+ * and the model or the writer has to choose which one it is.
+ */
+export function evaluateStructure(text: string, form: ArtifactForm): StructureReport {
+  const profile = PROFILES[form];
+  const count = words(text);
+  const [bandMin, bandMax] = profile.wordBand;
+  const issues: StructureIssue[] = [];
+  let verdict: StructureVerdict = 'pass';
+  let score = 0;
+  let looksLike: string | null = null;
+
+  if (count === 0) {
+    verdict = 'far-below-form';
+    score = 100;
+    issues.push({ code: 'empty', severity: 'error', message: `${profile.label} is empty.` });
+  } else if (count < profile.wordMin) {
+    // Far below the floor: this is a different unit of writing, not a short version of this one.
+    verdict = 'far-below-form';
+    looksLike = profile.smallerUnit;
+    score = 100;
+    issues.push({
+      code: 'too-short',
+      severity: 'error',
+      message:
+        `${count} words is not a ${profile.label.toLowerCase()}. That length is ` +
+        `${profile.smallerUnit} - relabel it, or write to ${profile.wordMin}+ words.`,
+    });
+  } else if (count < bandMin) {
+    verdict = 'below-form';
+    score = Math.round(60 * (1 - (count - profile.wordMin) / Math.max(1, bandMin - profile.wordMin)));
+    issues.push({
+      code: 'too-short',
+      severity: 'warning',
+      message:
+        `${count} words is inside the ${profile.label.toLowerCase()} range but under the ` +
+        `usual ${bandMin}-${bandMax} band.`,
+    });
+  } else if (count > profile.wordMax) {
+    verdict = 'above-form';
+    score = Math.min(100, 40 + Math.round((count - profile.wordMax) / 10));
+    issues.push({
+      code: 'too-long',
+      severity: 'error',
+      message:
+        `${count} words exceeds the ${profile.label.toLowerCase()} ceiling of ` +
+        `${profile.wordMax}. Split the unit.`,
+    });
+  } else if (count > bandMax) {
+    verdict = 'above-form';
+    score = 20;
+    issues.push({
+      code: 'too-long',
+      severity: 'warning',
+      message: `${count} words is above the usual ${bandMin}-${bandMax} band for this form.`,
+    });
+  }
+
+  return {
+    form,
+    label: profile.label,
+    words: count,
+    band: profile.wordBand,
+    verdict,
+    score,
+    issues,
+    looksLike,
+    source: profile.source,
+  };
+}
+
+export interface StandardsReport {
+  structure: StructureReport;
+  /** Prose axis lives in slopGate; this module only owns form. */
+  passed: boolean;
+}
+
+/** Structure alone, for callers that run the prose gate separately. */
+export function runStructureGate(
+  text: string,
+  form: ArtifactForm,
+  options: { allowBelowForm?: boolean } = {}
+): StandardsReport {
+  const structure = evaluateStructure(text, form);
+  // Inside the band passes; merely-under-band is a warning unless the caller is strict;
+  // "this is not the form at all" and "this exceeds the form" always fail.
+  const strict = options.allowBelowForm === false;
+  const passed =
+    structure.verdict === 'pass' || (structure.verdict === 'below-form' && !strict);
+  return { structure, passed };
+}

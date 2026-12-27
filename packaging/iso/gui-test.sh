@@ -62,6 +62,10 @@ echo "$marker" | grep -q "missing_libs=0" ||
 # The product claim: the image does not merely reach a desktop, it lands on Graphite.
 echo "$marker" | grep -q "app=yes" ||
   { echo "FAIL[gui]: session started but graphite-studio is not running in it" >&2; exit 1; }
+# ...and the desktop on the seat is ours, not Plasma. Without this a silent fallback to KDE
+# would pass every other assertion in this gate.
+echo "$marker" | grep -q "desktop=Graphite" ||
+  { echo "FAIL[gui]: active session is not Graphite (see desktop= in the marker)" >&2; exit 1; }
 
 
 # Give the session a moment to paint before the dump; the marker fires as soon as the
