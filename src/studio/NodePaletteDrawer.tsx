@@ -23,6 +23,14 @@ import type { DirectoryEntryInfo } from '@/adapters/types';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
 import type { NodeCategory, NodeTypeId, WorkspacePackId } from '@/engine/types';
 import { NODE_LIST } from '@/nodes/registry';
+import {
+  areAllFolded,
+  foldAllCategories,
+  isCategoryFolded,
+  readFoldState,
+  toggleCategoryFold,
+  type FoldState,
+} from '@/studio/paletteFold';
 import { useStudioStore } from '@/store/useStudioStore';
 
 const PACK_PILLS: Array<{ id: WorkspacePackId; label: string; activeClass: string }> = [
@@ -39,6 +47,8 @@ const CATEGORY_META: Array<{ id: NodeCategory; label: string; dot: string; descr
   { id: 'office', label: 'Office, Notes, Calendar & Web', dot: 'bg-amber-400', description: 'Sticky Notes, Calendar, Billing, Invoices, Messaging, Google, Email, Web, Word, Excel, SQLite' },
   { id: 'output', label: 'Output & Bridges', dot: 'bg-slate-300', description: 'Manuscript Studio & webhooks' },
 ];
+
+const PALETTE_FOLD_KEY = 'graphite.palette.collapsedCategories';
 
 function formatFileSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return '';
@@ -71,6 +81,27 @@ export function NodePaletteDrawer() {
   const [query, setQuery] = useState('');
   const importFileRef = useRef<HTMLInputElement | null>(null);
 
+  // Foldable palette categories. Absent key = expanded, so the palette reads as it
+  // always has until the writer collapses something. Hydrated in an effect rather
+  // than a state initialiser: this component is rendered to static markup in the
+  // node-environment tests, where `window` does not exist.
+  const [collapsedCats, setCollapsedCats] = useState<FoldState>({});
+  useEffect(() => {
+    try {
+      setCollapsedCats(readFoldState(window.localStorage.getItem(PALETTE_FOLD_KEY)));
+    } catch {
+      /* private mode: start fully expanded */
+    }
+  }, []);
+  const persistCats = useCallback((next: FoldState) => {
+    setCollapsedCats(next);
+    try {
+      window.localStorage.setItem(PALETTE_FOLD_KEY, JSON.stringify(next));
+    } catch {
+      /* storage unavailable: folding still works for this session */
+    }
+  }, []);
+
   // File Explorer Binder state (lazy per-folder tree so 10,000-file folders stay instantaneous)
   const [dirEntriesMap, setDirEntriesMap] = useState<Record<string, DirectoryEntryInfo[]>>({});
   const [expandedDirs, setExpandedDirs] = useState<Record<string, boolean>>({});
@@ -97,6 +128,17 @@ export function NodePaletteDrawer() {
       ),
     }));
   }, [query, visibleNodes]);
+
+  const searching = query.trim().length > 0;
+  const groupsWithItems = filteredByCategory.filter((g) => g.items.length > 0);
+  const groupedNodeCount = groupsWithItems.reduce((total, g) => total + g.items.length, 0);
+  const groupIds = groupsWithItems.map((g) => g.id);
+  const allGroupsFolded = areAllFolded(collapsedCats, groupIds);
+
+  const toggleCategory = (id: NodeCategory) => persistCats(toggleCategoryFold(collapsedCats, id));
+
+  const toggleAllCategories = () =>
+    persistCats(allGroupsFolded ? {} : foldAllCategories(groupIds));
 
   const loadDirectory = useCallback(
     async (relDir: string) => {
@@ -537,20 +579,49 @@ export function NodePaletteDrawer() {
           </div>
 
           <div className="flex-1 space-y-5 overflow-y-auto p-3">
+            <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-500">
+              <span>
+                {groupsWithItems.length} {groupsWithItems.length === 1 ? 'group' : 'groups'} ·{' '}
+                {groupedNodeCount} nodes
+              </span>
+              <button
+                type="button"
+                onClick={toggleAllCategories}
+                className="rounded px-1.5 py-0.5 normal-case tracking-normal text-slate-400 hover:bg-slate-800 hover:text-sky-300"
+                title={allGroupsFolded ? 'Expand every category' : 'Fold every category'}
+              >
+                {allGroupsFolded ? 'Expand all' : 'Collapse all'}
+              </button>
+            </div>
             {filteredByCategory.map((group) => {
               if (group.items.length === 0) return null;
+              // A filter always wins: while searching, every matching group is opened
+              // so a hit can never hide inside a folded category.
+              const folded = isCategoryFolded(collapsedCats, group.id, searching);
               return (
                 <div key={group.id}>
-                  <div className="mb-2 flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleCategory(group.id)}
+                    aria-expanded={!folded}
+                    title={`${folded ? 'Expand' : 'Fold'} ${group.label} — ${group.description}`}
+                    className="mb-2 flex w-full items-center justify-between rounded-md px-1 py-0.5 text-left hover:bg-slate-900/80"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {folded ? (
+                        <ChevronRight className="h-3 w-3 shrink-0 text-slate-500" />
+                      ) : (
+                        <ChevronDown className="h-3 w-3 shrink-0 text-slate-500" />
+                      )}
                       <span className={`h-2 w-2 rounded-full ${group.dot}`} />
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                         {group.label}
                       </span>
-                    </div>
+                    </span>
                     <span className="text-[10px] text-slate-500">{group.items.length}</span>
-                  </div>
+                  </button>
 
+                  {!folded && (
                   <div className="space-y-1.5">
                     {group.items.map((def) => (
                       <button
@@ -579,6 +650,7 @@ export function NodePaletteDrawer() {
                       </button>
                     ))}
                   </div>
+                  )}
                 </div>
               );
             })}
