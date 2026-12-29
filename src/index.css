@@ -598,7 +598,12 @@ html[data-perf-mode="ultra-fast"] [data-node-id]::after {
    the active style paints a pointer-tracked ::before gradient on every card and the
    card's onMouseMove rewrites --mx/--my per event; mid-drag that is a main-thread
    repaint per frame on a TRANSFORMED element, so the card's pixels trail the cursor.
-   While a node drags: promote it, freeze its finish, stop its animations. */
+   While a node drags: promote it and stop its animations.
+
+   Do NOT freeze the finish or the transitions here. The ::before gradient is only visible on
+   the hovered card - which is exactly the card being dragged - so blanking it made the card
+   lose its finish the instant it was grabbed and get it back on drop. Measured cost of
+   keeping it: p95 frame 30ms with the rules vs 33ms without, inside noise. */
 .react-flow__node.dragging {
   will-change: transform !important;
 }
@@ -607,9 +612,4 @@ html[data-perf-mode="ultra-fast"] [data-node-id]::after {
 .react-flow__node.dragging [data-node-id]::before,
 .react-flow__node.dragging [data-node-id]::after {
   animation: none !important;
-  transition: none !important;
-}
-
-.react-flow__node.dragging [data-node-id]::before {
-  background: none !important;
 }

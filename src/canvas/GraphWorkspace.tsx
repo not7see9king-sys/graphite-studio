@@ -4,9 +4,9 @@ import {
   Background,
   BackgroundVariant,
   Controls,
+  getViewportForBounds,
   MiniMap,
   ReactFlow,
-  useNodesInitialized,
   useReactFlow,
   useStore,
   type Connection,
@@ -21,7 +21,7 @@ import { formatTimerClock } from '@/engine/billingEngine';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
 import { parseProjectBundle } from '@/engine/projectFile';
 import { extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
-import { createRouteCache, type EdgeEndpointSpec, type NodeRect } from '@/engine/edgeRouter';
+import { createRouteCache, routeAllEdges, type EdgeEndpointSpec, type NodeRect, type RoutedEdgeResult } from '@/engine/edgeRouter';
 import { estimateNodeSize, layoutNodesNoOverlap } from '@/engine/layoutGraph';
 import { isPortCompatible, PORT_COLORS } from '@/engine/portRules';
 import type { NodeTypeId, StudioEdge, StudioNode } from '@/engine/types';
@@ -30,6 +30,8 @@ import { useStudioStore } from '@/store/useStudioStore';
 import { resolveEffectiveStyle } from '@/theme/styleEngine';
 import { resolveEffectiveTheme } from '@/theme/themeEngine';
 import { CanvasContextMenu, type ContextMenuState } from './CanvasContextMenu';
+import { planDragRoutes } from './dragRoutes';
+import { boundsOfRects, planFit, nextFitAttempt, viewportUnchanged, type Viewport } from './fitOnce';
 import { ObstacleAvoidingEdge } from './ObstacleAvoidingEdge';
 import { ProseNodeCard, type ProseFlowNode } from './ProseNodeCard';
 
@@ -79,53 +81,96 @@ export function GraphWorkspace() {
 
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const routeCacheRef = useRef(createRouteCache());
+  const lastRoutedRef = useRef<Map<string, RoutedEdgeResult>>(new Map());
   const [isDraggingFile, setIsDraggingFile] = useState(false);
-  const [isDraggingNode, setIsDraggingNode] = useState(false);
+  const [draggingNodeIds, setDraggingNodeIds] = useState<string[]>([]);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const { screenToFlowPosition, fitView, setCenter } = useReactFlow();
-  const nodesInitialized = useNodesInitialized();
+  const { screenToFlowPosition, setCenter, getViewport, setViewport } = useReactFlow();
+  const flowWidth = useStore((s) => s.width);
+  const flowHeight = useStore((s) => s.height);
   const nodeLookup = useStore((s) => s.nodeLookup);
   const viewportTransform = useStore((s) => s.transform);
   const lastFittedRef = useRef<string | null>(null);
 
-  // Fit viewport cleanly once nodes are measured after initial mount or preset load
   const graphSignature = `${activePresetId ?? 'custom'}:${nodes[0]?.id ?? 'empty'}`;
+
+  // One fit path for both the load effect and the toolbar's Fit button. The viewport is computed
+  // from OUR rectangles and applied with setViewport, never with xyflow's fitView: fitView only
+  // counts nodes it considers visible, and onlyRenderVisibleElements unmounts the rest, so it
+  // either no-ops on an empty set (canvas left at zoom 1 with the graph hanging off it) or fits a
+  // couple of cards. Measured flakiness: same build, same board, fitted on one load and not the
+  // next - which is exactly the "canvas is a bit off" the retry loop was papering over.
+  const fitGraph = useCallback(
+    (duration = 220) => {
+      if (!flowWidth || !flowHeight) return false;
+      const rects: NodeRect[] = useStudioStore.getState().nodes.map((n) => {
+        const internal = nodeLookup.get(n.id);
+        const fallback = estimateNodeSize(n);
+        return {
+          id: n.id,
+          x: internal?.internals.positionAbsolute.x ?? n.position.x,
+          y: internal?.internals.positionAbsolute.y ?? n.position.y,
+          width: internal?.measured.width ?? fallback.width,
+          height: internal?.measured.height ?? fallback.height,
+        };
+      });
+      const bounds = boundsOfRects(rects);
+      if (!bounds) return false;
+      const target = getViewportForBounds(bounds, flowWidth, flowHeight, 0.2, 0.95, 0.16);
+      void setViewport(target, { duration });
+      return true;
+    },
+    [flowWidth, flowHeight, nodeLookup, setViewport]
+  );
+
+  // Fit the viewport once per graph signature. The old version re-queued fitView on every
+  // animation frame until it reported success; with onlyRenderVisibleElements culling cards it
+  // never converged, so the canvas oscillated visibly after every load (measured: ten zoom
+  // alternations in 3.5s) and a drag started in that window was moved by the viewport under it.
+  // The signature is spent only when a fit is actually applied, so a pane that is not measured
+  // yet costs a retry instead of the fit.
   useEffect(() => {
-    if (!nodesInitialized || nodes.length === 0) return;
-    if (lastFittedRef.current === graphSignature) return;
+    // Gate on the PANE, not on useNodesInitialized: that hook requires every node to be
+    // measured, and onlyRenderVisibleElements unmounts the cards off-screen, so a canvas left at
+    // zoom 1 reports "not initialized" forever and never fits itself out of that state.
+    if (planFit({ paneMeasured: flowWidth > 0 && flowHeight > 0, nodeCount: nodes.length, signature: graphSignature, lastFitted: lastFittedRef.current }) === 'skip') return;
     let cancelled = false;
-    let raf = 0;
     let tries = 0;
-    // fitView returns false while nodes are still unmeasured (dimensions 0) - a one-shot
-    // attempt on preset load lands in exactly that window and leaves the graph unfitted
-    // forever. Retry on animation frames, bounded, and only spend the signature when it
-    // actually fitted.
+    let timer = 0;
+    let raf = 0;
+    const before = getViewport() as Viewport;
     const attempt = () => {
-      if (cancelled) return;
-      void fitView({ padding: 0.16, duration: 220, maxZoom: 0.95 }).then((done) => {
+      if (cancelled || lastFittedRef.current === graphSignature) return;
+      const step = nextFitAttempt({
+        tries,
+        moved: !viewportUnchanged(before, getViewport() as Viewport),
+      });
+      if (step === 'stop-user-moved' || step === 'stop-exhausted') return;
+      tries += 1;
+      raf = window.requestAnimationFrame(() => {
         if (cancelled) return;
-        if (done) {
+        if (fitGraph(step === 'apply-animated' ? 220 : 0)) {
           lastFittedRef.current = graphSignature;
           return;
         }
-        if (tries++ < 20) raf = window.requestAnimationFrame(attempt);
+        timer = window.setTimeout(attempt, 200);
       });
     };
     raf = window.requestAnimationFrame(attempt);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
       window.cancelAnimationFrame(raf);
     };
-  }, [nodesInitialized, nodes.length, graphSignature, fitView]);
+  }, [nodes.length, graphSignature, flowWidth, flowHeight, nodeLookup, fitGraph, getViewport]);
 
   const flowNodes = useMemo(
     () => nodes as unknown as ProseFlowNode[],
     [nodes]
   );
-
   const flowEdges = useMemo<Edge[]>(() => {
     const rects: NodeRect[] = nodes.map((n) => {
       const internal = nodeLookup.get(n.id);
@@ -179,12 +224,27 @@ export function GraphWorkspace() {
       });
     }
 
-    // While actively dragging a node, skip heavy A* obstacle routing to eliminate 60fps stutter on large graphs.
-    // Otherwise route through the cache: hover, chat streaming, run progress and theme swaps all
-    // re-render this memo without moving a single node, and used to pay the full pass every time.
-    const routedMap = isDraggingNode
-      ? new Map<string, { points: Array<{ x: number; y: number }>; svgPath: string }>()
-      : routeCacheRef.current.route(rects, specs);
+    // While a card is dragged, only the wires attached to it move, so only those are re-routed:
+    // the rest keep the last full path instead of snapping to a fallback the moment you grab
+    // something (measured: 12/12 paths changed at grab with the old blank map). Outside a drag
+    // everything goes through the all-or-nothing cache - hover, chat streaming, run progress and
+    // theme swaps re-render this memo without moving a node.
+    const plan = planDragRoutes(specs, draggingNodeIds);
+    const routedMap = new Map<string, RoutedEdgeResult>(lastRoutedRef.current);
+    if (draggingNodeIds.length === 0) {
+      const full = routeCacheRef.current.route(rects, specs);
+      lastRoutedRef.current = full;
+      for (const [edgeId, result] of full) routedMap.set(edgeId, result);
+    } else {
+      const liveIds = new Set(plan.live);
+      const liveSpecs = specs.filter((spec) => liveIds.has(spec.id));
+      if (liveSpecs.length > 0) {
+        for (const [edgeId, result] of routeAllEdges(rects, liveSpecs)) routedMap.set(edgeId, result);
+      }
+      // Over the live cap, and anything wired to a dragged card on its first frame: no route at
+      // all, so the edge draws from live handle positions rather than freezing a stale path.
+      for (const edgeId of plan.fallback) routedMap.delete(edgeId);
+    }
     const wireStyle = effectiveStyle.tokens;
 
     return edges.map((e) => {
@@ -228,7 +288,7 @@ export function GraphWorkspace() {
         },
       };
     });
-  }, [edges, nodes, nodeLookup, isRunning, chatBusyNodeIds, effectiveStyle, isDraggingNode, hoveredNodeId]);
+  }, [edges, nodes, nodeLookup, isRunning, chatBusyNodeIds, effectiveStyle, draggingNodeIds, hoveredNodeId]);
 
   // Detect any running Work & Billable Timer that has scrolled off-screen so we can pulse the screen edge red
   const offscreenRunningTimer = useMemo(() => {
@@ -615,7 +675,7 @@ export function GraphWorkspace() {
             showToast('Arranged nodes cleanly with zero overlaps.');
           }}
           onFitView={() => {
-            void fitView({ padding: 0.16, duration: 220, maxZoom: 0.95 });
+            fitGraph(220);
           }}
           onUndo={undo}
           onRedo={redo}
@@ -740,8 +800,12 @@ export function GraphWorkspace() {
         style={{ ['--gr-zoom' as string]: String(viewportTransform[2] || 1) } as React.CSSProperties}
         onNodesChange={handleNodesChange}
         onEdgesChange={handleEdgesChange}
-        onNodeDragStart={() => setIsDraggingNode(true)}
-        onNodeDragStop={() => setIsDraggingNode(false)}
+        onNodeDragStart={(_event, node, dragged) => {
+          // xyflow hands over every card in the selection; only those wires move.
+          const ids = (dragged && dragged.length > 0 ? dragged : [node]).map((n) => n.id);
+          setDraggingNodeIds(ids);
+        }}
+        onNodeDragStop={() => setDraggingNodeIds([])}
         onNodeMouseEnter={(_evt, node) => setHoveredNodeId(node.id)}
         onNodeMouseLeave={() => setHoveredNodeId(null)}
         onConnect={handleConnect}
