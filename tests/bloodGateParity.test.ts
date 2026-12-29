@@ -7,6 +7,7 @@
  * issue codes in order.
  */
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { evaluateStructure, type ArtifactForm } from '@/engine/writingStandards';
@@ -52,11 +53,16 @@ async function loadBloodGate() {
     if (written <= 0) throw new Error(`structure returned ${written}`);
     return JSON.parse(dec.decode(new Uint8Array(e.memory.buffer, base + OUT, written))) as {
       form?: string;
+      label?: string;
       words?: number;
       verdict?: string;
       score?: number;
-      issues?: { code: string; severity: string }[];
+      source?: string;
+      band_min?: number;
+      band_max?: number;
+      issues?: { code: string; severity: string; message?: string }[];
       looks_like?: string | null;
+      shape?: Record<string, number>;
     };
   };
 }
@@ -125,5 +131,46 @@ describe('Blood gate parity with the TypeScript gate', () => {
     const b = blood(words(500), 'unspecified');
     expect(b.verdict).toBe('not-declared');
     expect(b.words).toBeUndefined();
+  });
+
+  // Since the artifact became the runtime judge (src/engine/bloodGate.ts reads the shape,
+  // label, band, source and messages - not just the verdict), parity must cover the whole
+  // report. A band that drifts here changes what the writer is told to aim for.
+  it('agrees on the full report the runtime now consumes', async () => {
+    const blood = await loadBloodGate();
+    for (const { text, form } of CASES) {
+      const ts = evaluateStructure(text, form);
+      const b = blood(text, form);
+      if (b.words === undefined) continue; // abstention: TS answers, nothing to compare
+      const mismatches: string[] = [];
+      if (b.label !== ts.label) mismatches.push(`label ${b.label} vs ${ts.label}`);
+      if (b.band_min !== ts.band[0] || b.band_max !== ts.band[1])
+        mismatches.push(`band ${b.band_min}-${b.band_max} vs ${ts.band[0]}-${ts.band[1]}`);
+      if (b.source !== ts.source) mismatches.push(`source differs`);
+      if (JSON.stringify(b.issues?.map((i) => (i as { message?: string }).message)) !==
+          JSON.stringify(ts.issues.map((i) => i.message)))
+        mismatches.push(`issue messages differ`);
+      const bs = (b as unknown as { shape?: Record<string, number> }).shape;
+      if (bs) {
+        if (bs.paragraphs !== ts.shape.paragraphs) mismatches.push(`shape.paragraphs ${bs.paragraphs} vs ${ts.shape.paragraphs}`);
+        if (bs.longest_paragraph_words !== ts.shape.longestParagraphWords)
+          mismatches.push(`shape.longest ${bs.longest_paragraph_words} vs ${ts.shape.longestParagraphWords}`);
+        if (bs.scene_breaks !== ts.shape.sceneBreaks) mismatches.push(`shape.breaks ${bs.scene_breaks} vs ${ts.shape.sceneBreaks}`);
+        if (bs.dialogue_pct !== ts.shape.dialogueShare) mismatches.push(`shape.dialogue ${bs.dialogue_pct} vs ${ts.shape.dialogueShare}`);
+        if (bs.headings !== ts.shape.headings) mismatches.push(`shape.headings ${bs.headings} vs ${ts.shape.headings}`);
+      }
+      expect(mismatches, `${form}/${ts.words}w: ${mismatches.join(' | ')}`).toEqual([]);
+    }
+  });
+
+  it('ships the exact artifact it tested (public/gate copy + manifest digest)', () => {
+    const tested = readFileSync(WASM_PATH);
+    const shipped = readFileSync(fileURLToPath(new URL('../public/gate/graphite_gate.wasm', import.meta.url)));
+    expect(shipped.equals(tested)).toBe(true);
+    const manifest = JSON.parse(
+      readFileSync(fileURLToPath(new URL('../public/gate/graphite_gate.manifest.json', import.meta.url)), 'utf-8')
+    ) as { sha256: string; rulesVersion: string };
+    expect(manifest.sha256).toBe(createHash('sha256').update(tested).digest('hex'));
+    expect(manifest.rulesVersion).toMatch(/^\d+\.\d+\.\d+$/);
   });
 });

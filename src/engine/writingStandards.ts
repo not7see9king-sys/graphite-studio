@@ -16,6 +16,7 @@
  * A gate that invents a standard is worse than no gate: it teaches the writer to satisfy it.
  */
 
+import { evaluateStructureViaBlood, getGateStatus } from './bloodGate';
 import { runSlopGate, type SlopGateOptions } from './slopGate';
 import type { SlopGateReport } from './types';
 
@@ -371,6 +372,11 @@ function shapeIssues(form: ArtifactForm, count: number, shape: ShapeStats): Stru
  * and the model or the writer has to choose which one it is.
  */
 export function evaluateStructure(text: string, form: ArtifactForm): StructureReport {
+  // Blood first: one artifact judges every host. Null means the artifact is not loaded,
+  // the text exceeds its input cap, or it abstained - then this TypeScript table answers,
+  // and the parity test is what guarantees the two agree while both exist.
+  const viaBlood = evaluateStructureViaBlood(text, form);
+  if (viaBlood) return viaBlood;
   const profile = PROFILES[form];
   const count = words(text);
   const [bandMin, bandMax] = profile.wordBand;
@@ -529,6 +535,8 @@ export function evaluateWritingStandards(
       structureVerdict: structure?.verdict ?? 'not-declared',
       structureScore: structure?.score ?? 0,
       structurePassed: !structureFailed,
+      // Provenance: which implementation spoke this time.
+      gate: getGateStatus().judge,
     },
   };
 }
