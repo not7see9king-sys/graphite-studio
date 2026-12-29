@@ -76,12 +76,14 @@ export function AccountBillingModal() {
     const url = isDesktop
       ? `${base}/api/auth/google?target=desktop`
       : `${base}/api/auth/google?redirect=${encodeURIComponent(window.location.origin + window.location.pathname)}`;
-    await adapter.openExternalUrl(url);
-    showToast(
-      isDesktop
-        ? 'Opened Google Sign-In in your browser - Desktop will receive the session automatically via local callback.'
-        : 'Opened Google Sign-In for sudobot.work.'
-    );
+    if (isDesktop) {
+      await adapter.openExternalUrl(url);
+      showToast(
+        'Opened Google Sign-In in your browser - Desktop will receive the session automatically via local callback.'
+      );
+    } else {
+      window.location.assign(url);
+    }
   };
 
   const handleCompleteWithToken = async () => {

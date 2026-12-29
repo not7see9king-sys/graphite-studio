@@ -31,6 +31,10 @@ import {
   consumeOllamaNdjsonStream,
   consumeOpenAiSseStream,
 } from './webStreamParsers';
+import {
+  startWebGoogleWorkspaceOAuth,
+  startWebOpenRouterOAuth,
+} from './webOAuth';
 
 const SECRET_PREFIX = 'graphite_sec::';
 
@@ -389,10 +393,19 @@ export class WebAdapter implements PlatformAdapter {
   }
 
   async detectLocalEnvironment(): Promise<LocalEnvironmentInfo> {
-    const ollamaModels = await this.listProviderModels('ollama', 'http://127.0.0.1:11434');
+    const [ollamaModels, nousKey, githubKey] = await Promise.all([
+      this.listProviderModels('ollama', 'http://127.0.0.1:11434'),
+      this.getSecret('nous_api_key'),
+      this.getSecret('github_token'),
+    ]);
+    const nousAuthenticated = Boolean(nousKey && nousKey.trim());
+    const githubAuthenticated = Boolean(githubKey && githubKey.trim());
+    const nousModels = nousAuthenticated
+      ? await this.listProviderModels('nous-portal', 'https://inference-api.nousresearch.com/v1')
+      : [];
     return {
       ollamaModels,
-      nousModels: [],
+      nousModels,
       cliAvailable: {
         hermes: false,
         claude: false,
@@ -401,8 +414,8 @@ export class WebAdapter implements PlatformAdapter {
         gh: false,
         llamaServer: false,
       },
-      nousAuthenticated: false,
-      githubAuthenticated: false,
+      nousAuthenticated,
+      githubAuthenticated,
       hermesMemoryAvailable: false,
       agentBridgeUrl: null,
     };
@@ -413,11 +426,11 @@ export class WebAdapter implements PlatformAdapter {
   }
 
   async startOpenRouterOAuth(): Promise<boolean> {
-    return false;
+    return startWebOpenRouterOAuth();
   }
 
-  async startGoogleOAuth(): Promise<boolean> {
-    return false;
+  async startGoogleOAuth(clientId: string): Promise<boolean> {
+    return startWebGoogleWorkspaceOAuth(clientId);
   }
 
   async refreshGoogleAccessToken(): Promise<boolean> {

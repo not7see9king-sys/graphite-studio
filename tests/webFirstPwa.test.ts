@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  isTextImportableRelPath,
   listMountedDirEntries,
   listMountedDirFiles,
   normalizeRelPath,
@@ -12,6 +13,11 @@ import {
   type FsFileHandleLike,
   type FsHandleLike,
 } from '@/adapters/webStorage';
+import {
+  buildGoogleWorkspaceAuthUrl,
+  buildOpenRouterAuthUrl,
+  sha256Base64Url,
+} from '@/adapters/webOAuth';
 import {
   consumeAnthropicSseStream,
   consumeGeminiSseStream,
@@ -172,5 +178,22 @@ describe('Web-First streaming, File System Access Binder, and PWA assets', () =>
     const sw = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8');
     expect(sw).toContain('url.origin !== self.location.origin');
     expect(sw).toContain("url.pathname.startsWith('/api/')");
+  });
+
+  it('builds valid browser PKCE OpenRouter and Google Workspace OAuth URLs and filters folder imports', async () => {
+    const or = await buildOpenRouterAuthUrl('https://sudobot.work/graphite/');
+    expect(or.authUrl).toContain('https://openrouter.ai/auth?callback_url=https%3A%2F%2Fsudobot.work%2Fgraphite%2F');
+    expect(or.authUrl).toContain('code_challenge_method=S256');
+    expect(await sha256Base64Url(or.verifier)).toBe(or.challenge);
+
+    const gw = buildGoogleWorkspaceAuthUrl('12345.apps.googleusercontent.com', 'https://sudobot.work/graphite/');
+    expect(gw.authUrl).toContain('response_type=token');
+    expect(gw.authUrl).toContain('redirect_uri=https%3A%2F%2Fsudobot.work%2Fgraphite%2F');
+    expect(gw.state.startsWith('graphite_google_ws_')).toBe(true);
+
+    expect(isTextImportableRelPath('chapters/ch01.md')).toBe(true);
+    expect(isTextImportableRelPath('node_modules/pkg/index.js')).toBe(false);
+    expect(isTextImportableRelPath('.git/config')).toBe(false);
+    expect(isTextImportableRelPath('assets/video.mp4')).toBe(false);
   });
 });

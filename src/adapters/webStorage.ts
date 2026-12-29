@@ -20,6 +20,11 @@ const IGNORED_DIRS = new Set([
   'venv',
 ]);
 
+const TEXT_FILE_EXT_RE =
+  /\.(md|markdown|txt|fountain|json|jsonl|csv|tsv|yaml|yml|toml|xml|html|htm|css|js|ts|tsx|jsx|py|rs|sql|sh|ini|cfg|log|tex|org|rst|rtf)$/i;
+const MAX_WEB_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
+const MAX_WEB_IMPORT_FILES = 600;
+
 export interface FsDirectoryHandleLike {
   kind: 'directory';
   name: string;
@@ -73,6 +78,77 @@ export function hasFileSystemAccessPicker(): boolean {
   );
 }
 
+export function isTextImportableRelPath(relPath: string): boolean {
+  const parts = relPath.replace(/\\/g, '/').split('/');
+  if (parts.some((seg) => IGNORED_DIRS.has(seg) || (seg.startsWith('.') && seg !== '.graphite-autosave.json'))) {
+    return false;
+  }
+  const fileName = parts[parts.length - 1] ?? '';
+  return TEXT_FILE_EXT_RE.test(fileName);
+}
+
+/**
+ * Universal OS folder picker for browsers without File System Access API (Zen, Firefox, Safari).
+ * Triggers the native OS directory picker (`webkitdirectory`) and imports readable text files
+ * directly into IndexedDB under `webdir://<folderName>`.
+ */
+export function pickBrowserDirectoryViaInput(): Promise<string | null> {
+  if (typeof document === 'undefined') return Promise.resolve('browser-local-workspace');
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.setAttribute('webkitdirectory', '');
+    input.setAttribute('directory', '');
+    input.style.position = 'fixed';
+    input.style.left = '-9999px';
+    input.style.opacity = '0';
+
+    let settled = false;
+    const finish = (result: string | null) => {
+      if (settled) return;
+      settled = true;
+      input.remove();
+      resolve(result);
+    };
+
+    input.addEventListener('cancel', () => finish(null));
+    input.addEventListener('change', () => {
+      const files = Array.from(input.files ?? []);
+      if (files.length === 0) {
+        finish(null);
+        return;
+      }
+      void (async () => {
+        const firstRel = (files[0] as File & { webkitRelativePath?: string }).webkitRelativePath || '';
+        const folderName = firstRel.split('/')[0]?.trim() || 'local-folder';
+        const projectRoot = `webdir://${folderName}`;
+        let imported = 0;
+
+        for (const file of files) {
+          if (imported >= MAX_WEB_IMPORT_FILES) break;
+          if (file.size > MAX_WEB_IMPORT_FILE_BYTES) continue;
+          const rawRel = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
+          const relParts = rawRel.replace(/\\/g, '/').split('/');
+          const stripped = relParts.length > 1 ? relParts.slice(1).join('/') : relParts[0];
+          if (!stripped || !isTextImportableRelPath(stripped)) continue;
+          try {
+            const text = await file.text();
+            await idbWriteFile(projectRoot, stripped, text);
+            imported += 1;
+          } catch {
+            // Skip unreadable entries
+          }
+        }
+        finish(projectRoot);
+      })();
+    });
+
+    document.body.appendChild(input);
+    input.click();
+  });
+}
+
 export async function pickBrowserDirectory(): Promise<string | null> {
   if (typeof window === 'undefined') return 'browser-local-workspace';
   const picker = (
@@ -80,17 +156,16 @@ export async function pickBrowserDirectory(): Promise<string | null> {
       showDirectoryPicker?: (opts?: { mode?: 'read' | 'readwrite' }) => Promise<FsDirectoryHandleLike>;
     }
   ).showDirectoryPicker;
-  if (typeof picker !== 'function') {
-    return 'browser-local-workspace';
+  if (typeof picker === 'function') {
+    try {
+      const dirHandle = await picker({ mode: 'readwrite' });
+      return registerMountedDirectory(dirHandle);
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return null;
+      // Fall through to universal <input webkitdirectory> picker
+    }
   }
-  try {
-    const dirHandle = await picker({ mode: 'readwrite' });
-    return registerMountedDirectory(dirHandle);
-  } catch (err) {
-    if ((err as { name?: string })?.name === 'AbortError') return null;
-    // SecurityError / unsupported context -> fall back to IndexedDB workspace
-    return 'browser-local-workspace';
-  }
+  return pickBrowserDirectoryViaInput();
 }
 
 export async function pickBrowserFile(options?: {

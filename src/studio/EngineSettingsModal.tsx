@@ -500,16 +500,100 @@ export function EngineSettingsModal() {
                 </div>
               )}
 
-              {/* Provider-specific 1-Click OAuth Banners */}
+              {/* Provider-specific 1-Click OAuth & Web Sign-In Banners */}
+              {provider === 'ollama' && adapter.target === 'web' && !(localEnv?.ollamaModels?.length) && (
+                <div className="space-y-1.5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
+                  <div className="font-semibold">Connecting Browser Web App to Local Ollama</div>
+                  <p className="text-[11px] leading-relaxed text-amber-100/90">
+                    Ollama blocks browser origins by default (`403 Forbidden`). Start Ollama with{' '}
+                    <code className="rounded bg-slate-950 px-1 py-0.5 font-mono text-amber-200">
+                      OLLAMA_ORIGINS=&quot;{typeof window !== 'undefined' ? window.location.origin : 'https://sudobot.work'},http://localhost:*&quot;
+                    </code>{' '}
+                    then click <strong>Refresh Models</strong>.
+                  </p>
+                </div>
+              )}
+
               {provider === 'nous-portal' && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs">
                   <div className="flex items-center gap-2 text-sky-100">
-                    <CheckCircle2 className={`h-4 w-4 ${localEnv?.nousAuthenticated ? 'text-emerald-400' : 'text-slate-500'}`} />
-                    {localEnv?.nousAuthenticated ? (
-                      <span>Nous Portal OAuth subscription active (ready to use without an API key)</span>
+                    <CheckCircle2 className={`h-4 w-4 shrink-0 ${localEnv?.nousAuthenticated || hasStoredKey ? 'text-emerald-400' : 'text-slate-500'}`} />
+                    {localEnv?.nousAuthenticated || hasStoredKey ? (
+                      <span>Nous Portal connected (ready to stream Hermes / Portal models).</span>
+                    ) : adapter.target === 'desktop' ? (
+                      <span>Run `hermes login` for Nous Portal OAuth, or paste a Nous Portal API key below.</span>
                     ) : (
-                      <span>Run `hermes login` for Nous Portal OAuth, or paste a Portal API key below.</span>
+                      <span>
+                        Browser sign-in: open Nous Portal to copy an API key, paste it below, and click Verify to load your models.
+                      </span>
                     )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void adapter.openExternalUrl('https://portal.nousresearch.com/api-keys')}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky-400/40 bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-sky-200 hover:bg-slate-800"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      Get Nous Key
+                    </button>
+                    <button
+                      type="button"
+                      disabled={discovering}
+                      onClick={() => {
+                        void (async () => {
+                          if (apiKeyInput.trim()) {
+                            await adapter.setSecret('nous_api_key', apiKeyInput.trim());
+                            setHasStoredKey(true);
+                          }
+                          await handleRefreshModels('nous-portal', baseUrl);
+                          await refreshLocalEnvironment();
+                        })();
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 text-[11px] font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+                    >
+                      <RefreshCw className={`h-3 w-3 ${discovering ? 'animate-spin' : ''}`} />
+                      Verify &amp; Load Models
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {provider === 'github-models' && adapter.target === 'web' && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
+                  <span className="text-emerald-100">
+                    Create a free GitHub Personal Access Token (`models:read`), paste it below, and click Verify.
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void adapter.openExternalUrl(
+                          'https://github.com/settings/tokens/new?description=Graphite+Studio+Models&scopes=read:user'
+                        )
+                      }
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-400/40 bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-slate-800"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      Create GitHub Token
+                    </button>
+                    <button
+                      type="button"
+                      disabled={discovering}
+                      onClick={() => {
+                        void (async () => {
+                          if (apiKeyInput.trim()) {
+                            await adapter.setSecret('github_token', apiKeyInput.trim());
+                            setHasStoredKey(true);
+                          }
+                          await refreshLocalEnvironment();
+                          showToast('GitHub Models token saved.');
+                        })();
+                      }}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                    >
+                      Save Token
+                    </button>
                   </div>
                 </div>
               )}
@@ -725,7 +809,9 @@ export function EngineSettingsModal() {
                   Google Workspace Connector (Drive / Docs / Gmail - OAuth 2.0 PKCE)
                 </div>
                 <p className="mt-0.5 text-[11px] text-slate-400">
-                  Load your Google Cloud Desktop `client_secret_*.json` (or paste Client ID) to authorise the Google Workspace node.
+                  {adapter.target === 'desktop'
+                    ? 'Load your Google Cloud Desktop `client_secret_*.json` (or paste Client ID) to authorise the Google Workspace node.'
+                    : `Load your Google Cloud Web OAuth Client ID (with authorised redirect URI ${typeof window !== 'undefined' ? window.location.origin + window.location.pathname : 'https://sudobot.work/graphite/'}) to connect Drive, Docs, Gmail & Calendar directly in the browser.`}
                 </p>
               </div>
               <div className="flex items-center gap-2">

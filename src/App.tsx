@@ -30,6 +30,10 @@ import {
   X,
 } from 'lucide-react';
 import { getPlatformAdapter, isTauriRuntime, pickStudioFile } from '@/adapters';
+import {
+  completeWebGoogleWorkspaceOAuthCallback,
+  completeWebOpenRouterOAuthCallback,
+} from '@/adapters/webOAuth';
 import { applyHostModeToDocument, resolveHostMode, type HostMode } from '@/engine/hostMode';
 import { initAgentBridgeClient } from '@/adapters/agentBridgeClient';
 import { GraphWorkspace } from '@/canvas/GraphWorkspace';
@@ -190,23 +194,64 @@ export function App() {
     setTitleDraft(projectTitle);
   }, [projectTitle]);
 
-  // Parse `#auth_token=...` returned from Google OAuth web callback, verify `/api/auth/me`, persist session & scrub URL hash
+  // Complete browser OAuth callbacks on load:
+  // 1) `#auth_token=...` from sudobot.work Google Sign-In
+  // 2) `?code=...` from OpenRouter OAuth 2.0 PKCE
+  // 3) `#access_token=...&state=graphite_google_ws_...` from Google Workspace OAuth
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const adapter = getPlatformAdapter();
     const hash = window.location.hash || '';
-    const match = hash.match(/(?:^#|&)auth_token=([^&]+)/);
-    if (!match?.[1]) return;
-    const token = decodeURIComponent(match[1]);
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    void fetchAuthMe(getDefaultApiBaseUrl(), token)
-      .then((session) => {
-        setAccountSession(session);
-        showToast(`Signed in via Google as ${session.email} (${session.plan}).`);
-      })
-      .catch((err) => {
-        showToast(err instanceof Error ? err.message : 'Unable to complete Google Sign-In.');
-      });
-  }, [setAccountSession, showToast]);
+    const search = window.location.search || '';
+
+    const authMatch = hash.match(/(?:^#|&)auth_token=([^&]+)/);
+    if (authMatch?.[1]) {
+      const token = decodeURIComponent(authMatch[1]);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      void fetchAuthMe(getDefaultApiBaseUrl(), token)
+        .then((session) => {
+          setAccountSession(session);
+          showToast(`Signed in via Google as ${session.email} (${session.plan}).`);
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to complete Google Sign-In.');
+        });
+      return;
+    }
+
+    if (search.includes('code=')) {
+      void completeWebOpenRouterOAuthCallback(search, (k, v) => adapter.setSecret(k, v))
+        .then((res) => {
+          if (!res.handled) return;
+          const nextParams = new URLSearchParams(window.location.search);
+          nextParams.delete('code');
+          const qs = nextParams.toString();
+          window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+          if (res.ok) {
+            setActiveModal('engine');
+          }
+          if (res.message) showToast(res.message);
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'OpenRouter OAuth callback failed.');
+        });
+    }
+
+    if (hash.includes('graphite_google_ws_')) {
+      void completeWebGoogleWorkspaceOAuthCallback(hash, (k, v) => adapter.setSecret(k, v))
+        .then((res) => {
+          if (!res.handled) return;
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          if (res.ok) {
+            setActiveModal('engine');
+          }
+          if (res.message) showToast(res.message);
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Google Workspace OAuth callback failed.');
+        });
+    }
+  }, [setAccountSession, setActiveModal, showToast]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClockNow(new Date()), 1000);
