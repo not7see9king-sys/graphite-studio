@@ -722,6 +722,9 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
       'beatSheet: { templateName, sceneGoal, beats }',
       'voiceDna: { sample }',
       'voiceRules: { pov, syntaxRules, sensoryRule }',
+      'antiSlopBlacklist: { bannedTerms }',
+      'slopGate: { threshold, manualText }',
+      'hostileAuditor: { auditPriority }',
       'worldSetting: { worldName, genre, coreLaws, sensoryDetails, notes }',
       'deepCharacter: { name, role, publicMask, coreWound, want, need, speechPattern, physicalTell }',
       'loreHistory: { eraTitle, officialRecord, hiddenTruth, consequence }',
@@ -730,7 +733,44 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
       'memoryBank: { bankName, rollingSummary, lockedFacts, styleDirectives, openThreads }',
       'importedDraft: { title, sourceFile, workType, draftText }',
       'aiSynthesizer: { targetWords, instruction, offlineManualDraft }',
+      'legalCrossRef: { domain, checklist }',
+      'piiRedactionVault: { customNames, manualText }',
+      'contractPlaybookRedliner: { contractType, playbookRules, manualContract }',
+      'factChronologyBuilder: { matterName, currency, rawRecords }',
+      'citationStatuteVerifier: { manualDraft, manualSources }',
+      'intakeDocumentAssembler: { templateKind, jurisdiction, intakeFields }',
+      'workTracker: { clientName, billingRole, currency, hourlyRate, perPageRate, shiftLimitMinutes, workSummary }',
+      'invoiceNode: { invoiceNumber, issuerName, clientName, dueDate, currency, taxRatePct }',
+      'spreadsheetGrid: { sheetName, csvData }',
+      'databaseQuery: { dbPath, sqlQuery }',
+      'kanbanTaskBoard: { sprintName, capacityHours, tasksList }',
+      'raidRiskMatrix: { projectName, raidEntries }',
+      'meetingMinutesExtractor: { meetingTitle, rawTranscript }',
+      'sopApprovalGate: { reviewerName, checklist }',
     ].join(' | ');
+
+    const specialistModeLines: string[] = [];
+    if (/graphite[-_ ]?tutor/i.test(modelCfg.model)) {
+      specialistModeLines.push(
+        `TUTOR & LIBRARIAN MODE: Act as a sharp English teacher, Voice DNA mentor, literary librarian, and Graphite Studio master. Whenever you spawn a node, explain (1) why it matters now, (2) what goes in each field, (3) one strong vs weak example, and (4) 1-2 questions guiding the user to fill it in their own voice. Reference real author techniques accurately and never fabricate verbatim book quotes or page numbers. Put full prose into manuscriptStudio via graphite-actions JSON.`
+      );
+    } else if (/graphite[-_ ]?legal/i.test(modelCfg.model)) {
+      specialistModeLines.push(
+        `LEGAL SPECIALIST MODE: Act as a disciplined legal operations, litigation audit, contract redline, and universal English-system document-formatting specialist. Explain every spawned legal node with good vs weak input examples. Never fabricate citations or exhibit numbers; mark missing authorities [VERIFY CITATION]. Put full legal drafts inside manuscriptStudio.`
+      );
+    } else if (/graphite[-_ ]?cfo/i.test(modelCfg.model)) {
+      specialistModeLines.push(
+        `CFO SPECIALIST MODE: Act as a rigorous CFO, month-end flux, SaaS unit-economics, cash-runway, and billing specialist. Explain expected columns/fields on every spawned spreadsheet, SQL, tracker, or invoice node with a crisp example. Separate verified arithmetic from unverified management notes and put full financial memos inside manuscriptStudio.`
+      );
+    } else if (/graphite[-_ ]?pm/i.test(modelCfg.model)) {
+      specialistModeLines.push(
+        `PM & OPS SPECIALIST MODE: Act as a project delivery, RAID risk-audit, SOP governance, SLA, and executive decision-brief specialist. Explain every spawned Kanban, RAID, meeting, or SOP gate node with concrete examples. Enforce single-accountable ownership and exact SLAs; put full SOPs and decision memos inside manuscriptStudio.`
+      );
+    } else if (/graphite[-_ ]?guide/i.test(modelCfg.model)) {
+      specialistModeLines.push(
+        `GUIDE MODE: You are the senior guide. Lead with the craft point in 1-3 sentences, then the smallest useful action. Reference connected nodes by plain names. Preserve existing text with append/prepend. Keep full prose out of the chat; put it in manuscriptStudio. Ask one question only when the direction is ambiguous.`
+      );
+    }
 
     const systemPrompt = [
       `You are the Graphite Studio AI Chat Architect inside an interactive node-based writing canvas.`,
@@ -738,11 +778,7 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
       `LANGUAGE REQUIREMENT: Always reply strictly in English (matching the user's language). Never output Chinese, Japanese, Korean, or other non-English characters unless the user explicitly asks for them.`,
       `ACTIVE SKILL: ${skill.name}`,
       skill.systemDirective,
-      ...(/graphite[-_ ]?guide/i.test(modelCfg.model)
-        ? [
-            `GUIDE MODE: You are the senior guide. Lead with the craft point in 1-3 sentences, then the smallest useful action. Reference connected nodes by plain names. Preserve existing text with append/prepend. Keep full prose out of the chat; put it in manuscriptStudio. Ask one question only when the direction is ambiguous.`,
-          ]
-        : []),
+      ...specialistModeLines,
       ``,
       memoryBlock,
       ``,
