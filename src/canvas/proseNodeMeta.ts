@@ -1,51 +1,102 @@
 // Static presentation metadata + pure URL helper for prose node cards.
 // Moved verbatim from ProseNodeCard.tsx (split pass, 2026-12-29).
-import type { GraphNodeData } from '@/engine/types';
+import type { GraphNodeData, PortType } from '@/engine/types';
 
-export const ACCENT_STYLES: Record<string, { border: string; headerBg: string; badge: string; dot: string }> = {
+export const ACCENT_STYLES: Record<
+  string,
+  { border: string; headerBg: string; badge: string; dot: string; glow: string }
+> = {
   emerald: {
-    border: 'border-emerald-500/40',
-    headerBg: 'bg-emerald-950/60',
-    badge: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30',
-    dot: 'bg-emerald-400',
+    border: 'border-emerald-500/55 hover:border-emerald-400/80',
+    headerBg: 'bg-gradient-to-r from-emerald-950/90 via-slate-900/90 to-emerald-950/65',
+    badge: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/40',
+    dot: 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.85)]',
+    glow: 'shadow-[0_18px_44px_rgba(0,0,0,0.62),0_0_24px_rgba(16,185,129,0.12)]',
   },
   purple: {
-    border: 'border-purple-500/40',
-    headerBg: 'bg-purple-950/60',
-    badge: 'text-purple-300 bg-purple-500/15 border-purple-500/30',
-    dot: 'bg-purple-400',
+    border: 'border-purple-500/55 hover:border-purple-400/80',
+    headerBg: 'bg-gradient-to-r from-purple-950/90 via-slate-900/90 to-purple-950/65',
+    badge: 'text-purple-300 bg-purple-500/15 border-purple-500/40',
+    dot: 'bg-purple-400 shadow-[0_0_10px_rgba(192,132,252,0.85)]',
+    glow: 'shadow-[0_18px_44px_rgba(0,0,0,0.62),0_0_24px_rgba(168,85,247,0.13)]',
   },
   rose: {
-    border: 'border-rose-500/40',
-    headerBg: 'bg-rose-950/60',
-    badge: 'text-rose-300 bg-rose-500/15 border-rose-500/30',
-    dot: 'bg-rose-400',
+    border: 'border-rose-500/60 hover:border-rose-400/85',
+    headerBg: 'bg-gradient-to-r from-rose-950/90 via-slate-900/90 to-rose-950/65',
+    badge: 'text-rose-300 bg-rose-500/15 border-rose-500/45',
+    dot: 'bg-rose-400 shadow-[0_0_10px_rgba(251,113,133,0.9)]',
+    glow: 'shadow-[0_18px_44px_rgba(0,0,0,0.62),0_0_26px_rgba(244,63,94,0.15)]',
   },
   amber: {
-    border: 'border-amber-500/40',
-    headerBg: 'bg-amber-950/60',
-    badge: 'text-amber-300 bg-amber-500/15 border-amber-500/30',
-    dot: 'bg-amber-400',
+    border: 'border-amber-500/60 hover:border-amber-400/85',
+    headerBg: 'bg-gradient-to-r from-amber-950/90 via-slate-900/90 to-amber-950/65',
+    badge: 'text-amber-300 bg-amber-500/15 border-amber-500/45',
+    dot: 'bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.9)]',
+    glow: 'shadow-[0_18px_44px_rgba(0,0,0,0.62),0_0_24px_rgba(245,158,11,0.13)]',
   },
   sky: {
-    border: 'border-sky-500/40',
-    headerBg: 'bg-sky-950/60',
-    badge: 'text-sky-300 bg-sky-500/15 border-sky-500/30',
-    dot: 'bg-sky-400',
+    border: 'border-sky-500/55 hover:border-sky-400/85',
+    headerBg: 'bg-gradient-to-r from-sky-950/90 via-slate-900/90 to-indigo-950/70',
+    badge: 'text-sky-300 bg-sky-500/15 border-sky-500/40',
+    dot: 'bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.9)]',
+    glow: 'shadow-[0_18px_44px_rgba(0,0,0,0.62),0_0_26px_rgba(56,189,248,0.14)]',
   },
   orange: {
-    border: 'border-orange-500/40',
-    headerBg: 'bg-orange-950/60',
-    badge: 'text-orange-300 bg-orange-500/15 border-orange-500/30',
-    dot: 'bg-orange-400',
+    border: 'border-orange-500/60 hover:border-orange-400/85',
+    headerBg: 'bg-gradient-to-r from-orange-950/90 via-slate-900/90 to-orange-950/65',
+    badge: 'text-orange-300 bg-orange-500/15 border-orange-500/45',
+    dot: 'bg-orange-400 shadow-[0_0_10px_rgba(251,146,60,0.9)]',
+    glow: 'shadow-[0_18px_44px_rgba(0,0,0,0.62),0_0_24px_rgba(249,115,22,0.14)]',
   },
   slate: {
-    border: 'border-slate-500/40',
-    headerBg: 'bg-slate-800/80',
-    badge: 'text-slate-200 bg-slate-500/20 border-slate-500/40',
-    dot: 'bg-slate-300',
+    border: 'border-slate-500/50 hover:border-slate-400/75',
+    headerBg: 'bg-gradient-to-r from-slate-800/90 via-slate-900/95 to-slate-800/75',
+    badge: 'text-slate-200 bg-slate-500/20 border-slate-500/45',
+    dot: 'bg-slate-300 shadow-[0_0_8px_rgba(203,213,225,0.6)]',
+    glow: 'shadow-[0_18px_44px_rgba(0,0,0,0.58)]',
   },
 };
+
+export function getPortHandleClass(portType: PortType): string {
+  switch (portType) {
+    case 'BEAT':
+      return 'gr-handle-diamond';
+    case 'CANON':
+    case 'CODE':
+      return 'gr-handle-hex';
+    case 'NEGATIVE':
+    case 'AUDIT':
+      return 'gr-handle-spike';
+    case 'PROSE':
+    case 'VOICE':
+      return 'gr-handle-socket';
+    case 'PAYLOAD':
+    case 'NOTE':
+    default:
+      return 'gr-handle-square';
+  }
+}
+
+export function getPortSigil(portType: PortType | string | undefined): string {
+  switch (portType) {
+    case 'BEAT':
+      return '◆';
+    case 'CANON':
+    case 'CODE':
+      return '⬡';
+    case 'NEGATIVE':
+    case 'AUDIT':
+      return '▲';
+    case 'PROSE':
+    case 'VOICE':
+      return '●';
+    case 'NOTE':
+      return '✦';
+    case 'PAYLOAD':
+    default:
+      return '▪';
+  }
+}
 
 export const STATUS_BADGE: Record<
   NonNullable<GraphNodeData['status']>,

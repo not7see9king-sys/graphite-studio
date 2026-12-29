@@ -9,6 +9,8 @@ src-tauri/target/
 .directory
 *.code-workspace
 backend/sudobot-api/.wrangler/
+backend/graphite-web/.wrangler/
+backend/graphite-web/public/
 *.gguf
 training/gguf_export/
 training/open_weights/gguf_local/

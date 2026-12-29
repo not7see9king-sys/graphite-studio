@@ -238,11 +238,11 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
         e.currentTarget.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
         e.currentTarget.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
       }}
-      className={`w-[320px] rounded-xl border bg-slate-900 shadow-lg ${
+      className={`gr-card-sculpt w-[320px] rounded-xl border bg-slate-900 ${accent.glow} ${
         isTimerRunning
           ? 'border-rose-500 ring-2 ring-rose-500/70'
           : selected
-          ? 'ring-2 ring-sky-400/70 border-sky-400/60'
+          ? 'ring-2 ring-sky-400/70 border-sky-400/75'
           : accent.border
       }`}
     >

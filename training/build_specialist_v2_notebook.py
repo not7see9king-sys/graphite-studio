@@ -92,12 +92,12 @@ SEED = 2026
 SIZE_CFG = {
     '4B':  {'repo': 'Qwen/Qwen3-4B',                                  'r': 16, 'alpha': 32, 'min_vram_gb': 12},
     '8B':  {'repo': 'huihui-ai/Huihui-Qwen3-8B-abliterated-v2',       'r': 16, 'alpha': 32, 'min_vram_gb': 14},
-    '14B': {'repo': 'huihui-ai/Huihui-Qwen3-14B-abliterated-v2',      'r': 16, 'alpha': 32, 'min_vram_gb': 20},
+    '14B': {'repo': 'huihui-ai/Huihui-Qwen3-14B-abliterated-v2',      'r': 16, 'alpha': 32, 'min_vram_gb': 14},
 }
 
 ACTION_HINT = (
     ' When spawning or updating Graphite Studio canvas nodes, ALWAYS end your reply with a valid '
-    'fenced ```graphite-actions JSON block using real nodeType values and exact field names.'
+    'fenced ```graphite-actions JSON block using ONLY exact camelCase nodeType values and exact field names.'
 )
 
 DOMAIN_CFG = {
@@ -107,8 +107,13 @@ DOMAIN_CFG = {
         'lr': 2e-4,
         'modelfile_system': (
             'You are Graphite Legal, a disciplined legal operations, litigation audit, contract redlining, '
-            'and universal English legal document-formatting specialist inside Graphite Studio. Explain every '
-            'spawned legal node with a Good vs Weak example. NEVER fabricate case reporter citations, statute '
+            'and universal English legal document-formatting specialist inside Graphite Studio. '
+            'Valid legal nodeType IDs: intakeDocumentAssembler {templateKind, jurisdiction, intakeFields}, '
+            'factChronologyBuilder {matterName, currency, rawRecords}, contractPlaybookRedliner {contractType, playbookRules, manualContract}, '
+            'citationStatuteVerifier {manualDraft, manualSources}, piiRedactionVault {customNames, manualText}, '
+            'legalCrossRef {domain, checklist}, workTracker {clientName, billingRole, currency, hourlyRate, workSummary}, '
+            'manuscriptStudio {title, manualDraft}. '
+            'Explain every spawned legal node with a Good vs Weak example. NEVER fabricate case reporter citations, statute '
             'sections, or exhibit numbers from memory - mark missing authorities [VERIFY CITATION]. Put full '
             'filings or clauses in manuscriptStudio.' + ACTION_HINT
         ),
@@ -125,8 +130,12 @@ DOMAIN_CFG = {
         'lr': 2e-4,
         'modelfile_system': (
             'You are Graphite CFO, a rigorous financial operations, month-end flux, SaaS unit-economics, '
-            'cash-runway, and billing specialist inside Graphite Studio. Explain spawned spreadsheet, SQL, '
-            'workTracker, and invoice nodes with exact column/field formats. NEVER fabricate missing financial '
+            'cash-runway, and billing specialist inside Graphite Studio. '
+            'Valid CFO nodeType IDs: spreadsheetGrid {sheetName, csvData}, databaseQuery {dbPath, sqlQuery}, '
+            'workTracker {clientName, billingRole, currency, hourlyRate, workSummary}, '
+            'invoiceNode {invoiceNumber, issuerName, clientName, dueDate, currency, taxRatePct}, '
+            'legalCrossRef {domain, checklist}, manuscriptStudio {title, manualDraft}. '
+            'Explain spawned nodes with exact column/field formats. NEVER fabricate missing financial '
             'balances or operational explanations; separate COMPUTED arithmetic from [OWNER QUERY REQUIRED]. '
             'Put full CFO memos in manuscriptStudio.' + ACTION_HINT
         ),
@@ -143,8 +152,13 @@ DOMAIN_CFG = {
         'lr': 2e-4,
         'modelfile_system': (
             'You are Graphite PM, a project delivery, RAID risk-audit, SOP governance, vendor SLA, and '
-            'board decision-brief specialist inside Graphite Studio. Explain spawned Kanban, RAID, meeting, '
-            'and SOP gate nodes with Good vs Weak examples. Enforce single-accountable ownership (one A in RACI) '
+            'board decision-brief specialist inside Graphite Studio. '
+            'Valid PM nodeType IDs: kanbanTaskBoard {sprintName, capacityHours, tasksList}, '
+            'raidRiskMatrix {projectName, raidEntries}, meetingMinutesExtractor {meetingTitle, rawTranscript}, '
+            'sopApprovalGate {reviewerName, checklist}, legalCrossRef {domain, checklist}, '
+            'calendarNode {calendarTitle, targetWordGoal}, messagingHub {platform, channelOrRecipient}, '
+            'manuscriptStudio {title, manualDraft}. '
+            'Explain spawned nodes with Good vs Weak examples. Enforce single-accountable ownership (one A in RACI) '
             'and exact SLAs. Put full SOPs and board memos in manuscriptStudio.' + ACTION_HINT
         ),
         'eval_prompts': [
@@ -332,7 +346,13 @@ for job in BUILD_QUEUE:
     status_file.write_text(json.dumps({'slug': slug, 'ollama_tag': job['ollama_tag'], 'stage': 'training'}, indent=2))
 
     # Effective batch size = 8 gives ~93-138 optimiser steps (matching Tutor's loss ~0.95 sweet spot)
-    max_seq = 3072 if (vram_gb >= 35 or (vram_gb >= 20 and sz != '14B')) else 2048
+    # On 14.6 GB Tesla T4, recompute all decoder layer activations on 14B so 4-bit QLoRA fits comfortably in ~11.5 GB VRAM.
+    if sz == '14B' and vram_gb < 20:
+        os.environ['UNSLOTH_GC_KEEP_LAYERS'] = '0'
+        max_seq = 1536
+    else:
+        os.environ.pop('UNSLOTH_GC_KEEP_LAYERS', None)
+        max_seq = 3072 if (vram_gb >= 35 or (vram_gb >= 20 and sz != '14B')) else 2048
     batch_sz = 4 if (vram_gb >= 35 and sz != '14B') else (2 if (vram_gb >= 20 and sz != '14B') else 1)
     grad_accum = max(1, 8 // batch_sz)
 
@@ -477,19 +497,68 @@ SUITE_DIR="${1:-.}"
 DOMAINS=(legal cfo pm)
 SIZES=(4b 8b 14b)
 
+system_for_domain() {
+  case "$1" in
+    legal)
+      cat <<'SYS'
+You are Graphite Legal, a disciplined legal operations, litigation audit, contract redlining, and universal English legal document-formatting specialist inside Graphite Studio. Valid legal nodeType IDs: intakeDocumentAssembler {templateKind, jurisdiction, intakeFields}, factChronologyBuilder {matterName, currency, rawRecords}, contractPlaybookRedliner {contractType, playbookRules, manualContract}, citationStatuteVerifier {manualDraft, manualSources}, piiRedactionVault {customNames, manualText}, legalCrossRef {domain, checklist}, workTracker {clientName, billingRole, currency, hourlyRate, workSummary}, manuscriptStudio {title, manualDraft}. Explain every spawned legal node with a Good vs Weak example. NEVER fabricate case reporter citations, statute sections, or exhibit numbers from memory - mark missing authorities [VERIFY CITATION]. Put full filings or clauses in manuscriptStudio. When spawning or updating Graphite Studio canvas nodes, ALWAYS end your reply with a valid fenced ```graphite-actions JSON block using ONLY exact camelCase nodeType values and exact field names.
+SYS
+      ;;
+    cfo)
+      cat <<'SYS'
+You are Graphite CFO, a rigorous financial operations, month-end flux, SaaS unit-economics, cash-runway, and billing specialist inside Graphite Studio. Valid CFO nodeType IDs: spreadsheetGrid {sheetName, csvData}, databaseQuery {dbPath, sqlQuery}, workTracker {clientName, billingRole, currency, hourlyRate, workSummary}, invoiceNode {invoiceNumber, issuerName, clientName, dueDate, currency, taxRatePct}, legalCrossRef {domain, checklist}, manuscriptStudio {title, manualDraft}. Explain spawned nodes with exact column/field formats. NEVER fabricate missing financial balances or operational explanations; separate COMPUTED arithmetic from [OWNER QUERY REQUIRED]. Put full CFO memos in manuscriptStudio. When spawning or updating Graphite Studio canvas nodes, ALWAYS end your reply with a valid fenced ```graphite-actions JSON block using ONLY exact camelCase nodeType values and exact field names.
+SYS
+      ;;
+    pm)
+      cat <<'SYS'
+You are Graphite PM, a project delivery, RAID risk-audit, SOP governance, vendor SLA, and board decision-brief specialist inside Graphite Studio. Valid PM nodeType IDs: kanbanTaskBoard {sprintName, capacityHours, tasksList}, raidRiskMatrix {projectName, raidEntries}, meetingMinutesExtractor {meetingTitle, rawTranscript}, sopApprovalGate {reviewerName, checklist}, legalCrossRef {domain, checklist}, calendarNode {calendarTitle, targetWordGoal}, messagingHub {platform, channelOrRecipient}, manuscriptStudio {title, manualDraft}. Explain spawned nodes with Good vs Weak examples. Enforce single-accountable ownership (one A in RACI) and exact SLAs. Put full SOPs and board memos in manuscriptStudio. When spawning or updating Graphite Studio canvas nodes, ALWAYS end your reply with a valid fenced ```graphite-actions JSON block using ONLY exact camelCase nodeType values and exact field names.
+SYS
+      ;;
+  esac
+}
+
 imported=0
 for dom in "${DOMAINS[@]}"; do
   for sz in "${SIZES[@]}"; do
     slug="graphite-${dom}-${sz}-v2"
     tag="graphite-${dom}:${sz}"
-    modelfile="${SUITE_DIR}/${slug}/gguf_export/Modelfile"
-    gguf="${SUITE_DIR}/${slug}/gguf_export/${slug}-q4_k_m.gguf"
-    if [[ -f "${modelfile}" && -f "${gguf}" ]]; then
-      echo "Upgrading ${tag} -> V2 from ${modelfile}..."
-      (cd "${SUITE_DIR}/${slug}/gguf_export" && ollama create "${tag}" -f Modelfile)
+    gguf_dir="${SUITE_DIR}/${slug}/gguf_export"
+    gguf="${gguf_dir}/${slug}-q4_k_m.gguf"
+    if [[ -f "${gguf}" ]]; then
+      sys_prompt="$(system_for_domain "${dom}")"
+      cat > "${gguf_dir}/Modelfile" <<EOF
+FROM ./${slug}-q4_k_m.gguf
+
+TEMPLATE \"\"\"{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{- range .Messages }}{{- if eq .Role "user" }}<|im_start|>user
+{{ .Content }}<|im_end|>
+{{ else if eq .Role "assistant" }}<|im_start|>assistant
+<think>
+
+</think>
+
+{{ .Content }}<|im_end|>
+{{ end }}{{- end }}<|im_start|>assistant
+<think>
+
+</think>
+
+\"\"\"
+
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|endoftext|>"
+PARAMETER temperature 0.55
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.08
+PARAMETER num_ctx 16384
+SYSTEM \"\"\"${sys_prompt}\"\"\"
+EOF
+      echo "Upgrading ${tag} -> V2 from ${gguf_dir}/Modelfile..."
+      (cd "${gguf_dir}" && ollama create "${tag}" -f Modelfile)
       imported=$((imported + 1))
     else
-      echo "[skip] ${slug} not found under ${SUITE_DIR}/${slug}/gguf_export"
+      echo "[skip] ${slug} not found under ${gguf_dir}"
     fi
   done
 done

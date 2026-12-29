@@ -77,6 +77,7 @@ export const PROVIDER_DEFAULTS: Record<Exclude<AIProviderId, 'offline'>, Provide
       'wayfarer2:12b-q4',
       'lfm3-heretic:1.7b-q5',
       'hermes3:8b',
+      'graphite-tutor-grpo:8b',
       'graphite-tutor:8b',
       'graphite-tutor:14b',
       'graphite-tutor:4b',

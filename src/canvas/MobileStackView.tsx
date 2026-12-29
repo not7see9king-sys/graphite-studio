@@ -1,15 +1,19 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
   BookOpen,
+  Bot,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Cpu,
   GitCompare,
   Lightbulb,
   Loader2,
   Pin,
   Play,
+  Send,
   ShieldAlert,
   Trash2,
   Zap,
@@ -20,6 +24,7 @@ import { PROVIDER_DEFAULTS } from '@/engine/modelRouter';
 import type { NodeModelOverride, StudioNode } from '@/engine/types';
 import { BEAT_TEMPLATES } from '@/nodes/beatTemplates';
 import { NODE_REGISTRY } from '@/nodes/registry';
+import { ALL_PRESETS } from '@/presets';
 import { useStudioStore } from '@/store/useStudioStore';
 
 const PROSE_ZEN_NODES = new Set(['manuscriptStudio', 'aiSynthesizer', 'surgicalRewriter', 'slopGate']);
@@ -29,6 +34,9 @@ export function MobileStackView() {
   const edges = useStudioStore((s) => s.edges);
   const mode = useStudioStore((s) => s.mode);
   const isRunning = useStudioStore((s) => s.isRunning);
+  const chatBusyNodeIds = useStudioStore((s) => s.chatBusyNodeIds);
+  const sendChatMessage = useStudioStore((s) => s.sendChatMessage);
+  const addNode = useStudioStore((s) => s.addNode);
   const updateNodeField = useStudioStore((s) => s.updateNodeField);
   const updateNodeData = useStudioStore((s) => s.updateNodeData);
   const togglePinNode = useStudioStore((s) => s.togglePinNode);
@@ -36,6 +44,12 @@ export function MobileStackView() {
   const runPipeline = useStudioStore((s) => s.runPipeline);
   const setActiveModal = useStudioStore((s) => s.setActiveModal);
   const showToast = useStudioStore((s) => s.showToast);
+
+  const [collapsedIds, setCollapsedIds] = useState<Record<string, boolean>>({});
+  const [chatDrafts, setChatDrafts] = useState<Record<string, string>>({});
+
+  const toggleCollapsed = (id: string) =>
+    setCollapsedIds((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const orderedNodes = useMemo<StudioNode[]>(() => {
     if (nodes.length === 0) return [];
@@ -69,15 +83,28 @@ export function MobileStackView() {
         <div className="max-w-sm rounded-2xl border border-slate-800 bg-slate-900/90 p-6">
           <h2 className="text-base font-semibold text-slate-100">Stack Pipeline Empty</h2>
           <p className="mt-2 text-xs text-slate-400">
-            Load one of 26 presets or launch the Custom Graph Wizard to populate your linear pipeline.
+            Load one of {ALL_PRESETS.length} presets, launch the Custom Graph Wizard, or start with an AI Chat Architect.
           </p>
-          <button
-            type="button"
-            onClick={() => setActiveModal('presets')}
-            className="mt-4 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
-          >
-            Open Presets (26)
-          </button>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveModal('presets')}
+              className="rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+            >
+              Open Presets ({ALL_PRESETS.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                addNode('chatArchitect');
+                showToast('Added AI Chat Architect + fresh Memory Bank.');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/25"
+            >
+              <Bot className="h-3.5 w-3.5" />
+              Start AI Chat
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -85,20 +112,24 @@ export function MobileStackView() {
 
   return (
     <div
-      className="h-full w-full overflow-y-auto px-4 py-5"
+      className="h-full w-full overflow-y-auto px-3 py-4 sm:px-4 sm:py-5"
       style={{ backgroundColor: 'var(--gr-canvas-bg)' }}
     >
-      <div className="mx-auto max-w-2xl space-y-3 pb-16">
-        <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-2.5 text-xs text-slate-300">
+      <div className="mx-auto max-w-2xl space-y-3 pb-28 md:pb-16">
+        <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 text-xs text-slate-300">
           <span>
-            Topological Stack View ({orderedNodes.length} nodes, {edges.length} wires)
+            Topological Stack ({orderedNodes.length} nodes, {edges.length} wires)
           </span>
-          <span className="text-[11px] text-slate-500">Executes top to bottom</span>
+          <span className="text-[11px] text-slate-500">Top to bottom</span>
         </div>
 
         {orderedNodes.map((node, idx) => {
           const def = NODE_REGISTRY[node.data.nodeType];
           const status = node.data.status ?? 'idle';
+          const isCollapsed = Boolean(collapsedIds[node.id]);
+          const isChatNode = node.data.nodeType === 'chatArchitect';
+          const isChatBusy = chatBusyNodeIds.includes(node.id);
+          const chatMessages = Array.isArray(node.data.chatMessages) ? node.data.chatMessages : [];
           const incomingNames = edges
             .filter((e) => e.target === node.id)
             .map((e) => nodes.find((n) => n.id === e.source)?.data.title)
@@ -108,36 +139,50 @@ export function MobileStackView() {
             <div key={node.id} className="space-y-2">
               <div className="rounded-xl border border-slate-800 bg-slate-900/95 shadow-lg">
                 {/* Header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-[11px] font-bold text-sky-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3.5 py-3">
+                  <button
+                    type="button"
+                    onClick={() => toggleCollapsed(node.id)}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                  >
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 text-[11px] font-bold text-sky-300">
                       {idx + 1}
                     </span>
-                    <div>
-                      <div className="text-sm font-semibold text-slate-100">{node.data.title}</div>
-                      <div className="text-[11px] text-slate-400">
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-slate-100">{node.data.title}</div>
+                      <div className="truncate text-[11px] text-slate-400">
                         {def.label}
                         {incomingNames.length > 0 && ` - Feeds from: ${incomingNames.join(', ')}`}
                       </div>
                     </div>
-                  </div>
+                  </button>
 
                   <div className="flex items-center gap-1.5">
                     <span className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-200">
-                      {status === 'running' && <Loader2 className="h-3 w-3 animate-spin text-sky-400" />}
-                      {status === 'done' && <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
+                      {(status === 'running' || isChatBusy) && <Loader2 className="h-3 w-3 animate-spin text-sky-400" />}
+                      {status === 'done' && !isChatBusy && <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
                       {status === 'blocked' && <ShieldAlert className="h-3 w-3 text-orange-400" />}
                       {status === 'error' && <AlertTriangle className="h-3 w-3 text-rose-400" />}
-                      {status}
+                      {isChatBusy ? 'thinking' : status}
                     </span>
+                    {!isChatNode && (
+                      <button
+                        type="button"
+                        disabled={isRunning}
+                        onClick={() => void runPipeline(node.id, true)}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md bg-sky-500/20 px-2.5 py-1 text-xs font-medium text-sky-300 hover:bg-sky-500/30 disabled:opacity-40"
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        Run
+                      </button>
+                    )}
                     <button
                       type="button"
-                      disabled={isRunning}
-                      onClick={() => void runPipeline(node.id, true)}
-                      className="inline-flex items-center gap-1 rounded-md bg-sky-500/20 px-2.5 py-1 text-xs font-medium text-sky-300 hover:bg-sky-500/30 disabled:opacity-40"
+                      onClick={() => toggleCollapsed(node.id)}
+                      className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                      title={isCollapsed ? 'Expand node' : 'Collapse node'}
                     >
-                      <Play className="h-3.5 w-3.5" />
-                      Run
+                      {isCollapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
                     </button>
                     <button
                       type="button"
@@ -160,6 +205,61 @@ export function MobileStackView() {
                   </div>
                 </div>
 
+                {!isCollapsed && isChatNode && (
+                  <div className="space-y-3 px-3.5 py-3">
+                    <div className="max-h-72 space-y-2 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/90 p-3 text-xs">
+                      {chatMessages.length === 0 ? (
+                        <p className="text-slate-400">
+                          Ask the AI Chat Architect to build nodes, audit a draft, or outline a chapter.
+                        </p>
+                      ) : (
+                        chatMessages.map((msg) => (
+                          <div
+                            key={msg.id}
+                            className={`rounded-lg px-3 py-2 ${
+                              msg.role === 'user'
+                                ? 'ml-6 bg-sky-500/20 text-sky-100'
+                                : 'mr-4 border border-slate-800 bg-slate-900 text-slate-200'
+                            }`}
+                          >
+                            <div className="whitespace-pre-wrap leading-relaxed">{msg.content}</div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    <form
+                      className="flex items-center gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const text = (chatDrafts[node.id] ?? '').trim();
+                        if (!text || isChatBusy) return;
+                        setChatDrafts((prev) => ({ ...prev, [node.id]: '' }));
+                        void sendChatMessage(node.id, text);
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={chatDrafts[node.id] ?? ''}
+                        onChange={(e) =>
+                          setChatDrafts((prev) => ({ ...prev, [node.id]: e.target.value }))
+                        }
+                        placeholder="Message AI Chat Architect..."
+                        className="min-h-[38px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isChatBusy || !(chatDrafts[node.id] ?? '').trim()}
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-40"
+                      >
+                        {isChatBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                        Send
+                      </button>
+                    </form>
+                  </div>
+                )}
+
+                {!isCollapsed && !isChatNode && (
+                  <>
                 {/* Apprentice Craft Tip */}
                 {mode === 'apprentice' && (
                   <div className="flex items-start gap-2 border-b border-slate-800/70 bg-amber-500/5 px-4 py-2 text-xs text-amber-100/85">
@@ -378,6 +478,8 @@ export function MobileStackView() {
                       </button>
                     )}
                   </div>
+                )}
+                  </>
                 )}
               </div>
 

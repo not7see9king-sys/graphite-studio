@@ -25,20 +25,20 @@ html, body, #root {
   font-family: var(--gr-font-family);
 }
 
-/* Studio Style Customisation Hooks */
+/* Studio Style Customisation Hooks (crisp 2px Grimoire-grade card rim, zero foggy bloom) */
 [data-node-id] {
-  border-radius: var(--gr-card-radius) !important;
-  border-width: var(--gr-card-border-width) !important;
+  border-radius: max(var(--gr-card-radius), 14px) !important;
+  border-width: max(var(--gr-card-border-width), 1.75px) !important;
 }
 
 [data-node-id] > div:first-child {
-  border-top-left-radius: calc(var(--gr-card-radius) - 1px) !important;
-  border-top-right-radius: calc(var(--gr-card-radius) - 1px) !important;
+  border-top-left-radius: calc(max(var(--gr-card-radius), 14px) - 2px) !important;
+  border-top-right-radius: calc(max(var(--gr-card-radius), 14px) - 2px) !important;
 }
 
 [data-node-id] > div:last-child {
-  border-bottom-left-radius: calc(var(--gr-card-radius) - 1px) !important;
-  border-bottom-right-radius: calc(var(--gr-card-radius) - 1px) !important;
+  border-bottom-left-radius: calc(max(var(--gr-card-radius), 14px) - 2px) !important;
+  border-bottom-right-radius: calc(max(var(--gr-card-radius), 14px) - 2px) !important;
 }
 
 html[data-button-shape="pill"] button {
@@ -54,21 +54,21 @@ html[data-card-shadow="none"] [data-node-id] {
 }
 
 html[data-card-shadow="subtle"] [data-node-id] {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36) !important;
 }
 
 html[data-card-shadow="neon"] [data-node-id] {
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--gr-accent) 32%, transparent),
-    0 12px var(--gr-node-glow-spread, 22px) color-mix(in srgb, var(--gr-accent) var(--gr-node-glow-alpha, 25%), transparent),
-    0 10px 26px rgba(0, 0, 0, 0.28) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 46px rgba(0, 0, 0, 0.78),
+    0 0 0 1px color-mix(in srgb, var(--gr-accent) 26%, transparent) !important;
 }
 
-/* Customisable Node Under-Glow (works in any style when nodeUnderGlow > 0) */
+/* Crisp Tabletop Card Elevation (eliminates foggy outer lavender bloom that softened borders) */
 [data-node-id] {
   box-shadow:
-    0 10px var(--gr-node-glow-spread, 0px) color-mix(in srgb, var(--gr-accent) var(--gr-node-glow-alpha, 0%), transparent),
-    0 8px 20px rgba(0, 0, 0, 0.22);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 48px rgba(0, 0, 0, 0.75);
 }
 
 /* Active Node Border Pulse when Running or Chat Busy */
@@ -195,7 +195,129 @@ html[data-surface-finish="paper-grain"] [data-node-id] {
   animation: gr-wire-pulse 0.85s ease-in-out infinite;
 }
 
-/* React Flow Theme-Aware Overrides & Crisp High-DPI Zoom */
+@keyframes gr-jagged-pulse {
+  0%, 100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+.gr-edge-jagged-pulse {
+  animation: gr-jagged-pulse 1.45s ease-in-out infinite;
+}
+
+/* Sculpted Grimoire-Grade Deep Obsidian Card Surface (theme-aware, crisp nested contrast) */
+.gr-card-sculpt {
+  background-color: color-mix(in srgb, var(--gr-canvas-bg, #090d16) 76%, var(--color-slate-900)) !important;
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-slate-800) 42%, var(--gr-canvas-bg, #090d16)) 0%,
+    color-mix(in srgb, var(--color-slate-900) 65%, #07060b) 48%,
+    color-mix(in srgb, var(--color-slate-950) 85%, #050508) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 48px rgba(0, 0, 0, 0.78);
+}
+
+html[data-theme="light"] .gr-card-sculpt {
+  background-color: var(--color-slate-900) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--color-slate-900) 0%,
+    color-mix(in srgb, var(--color-slate-950) 35%, var(--color-slate-900)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 14px 32px -12px rgba(15, 23, 42, 0.16);
+}
+
+/* Crisp Recessed Inputs inside Sculpted Cards */
+[data-node-id] input[type="text"],
+[data-node-id] input[type="number"],
+[data-node-id] textarea,
+[data-node-id] select {
+  background-color: color-mix(in srgb, #000000 58%, var(--color-slate-950));
+  border-color: color-mix(in srgb, var(--color-slate-700) 75%, transparent);
+}
+
+html[data-theme="light"] [data-node-id] input[type="text"],
+html[data-theme="light"] [data-node-id] input[type="number"],
+html[data-theme="light"] [data-node-id] textarea,
+html[data-theme="light"] [data-node-id] select {
+  background-color: var(--color-slate-950);
+  border-color: var(--color-slate-700);
+}
+
+/* Distinct Geometric Port Handle Shapes by Semantic Port Type (clip-path preserves React Flow transforms) */
+.gr-handle-diamond {
+  width: 13px !important;
+  height: 13px !important;
+  clip-path: polygon(50% 4%, 96% 50%, 50% 96%, 4% 50%);
+  border-radius: 0 !important;
+  border: none !important;
+}
+
+.gr-handle-hex {
+  width: 13px !important;
+  height: 13px !important;
+  clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0% 50%);
+  border-radius: 0 !important;
+  border: none !important;
+}
+
+.gr-handle-spike {
+  width: 15px !important;
+  height: 15px !important;
+  clip-path: polygon(50% 0%, 72% 28%, 100% 50%, 72% 72%, 50% 100%, 28% 72%, 0% 50%, 28% 28%);
+  border-radius: 0 !important;
+  border: none !important;
+}
+
+.gr-handle-socket {
+  width: 13px !important;
+  height: 13px !important;
+  border-radius: 9999px !important;
+  border: 2px solid rgba(255, 255, 255, 0.78) !important;
+}
+
+.gr-handle-square {
+  width: 12px !important;
+  height: 12px !important;
+  clip-path: polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%);
+  border-radius: 0 !important;
+  border: none !important;
+}
+
+/* Runic Midpoint Wire Sigil Pill */
+.gr-edge-sigil-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  padding: 2.5px 6px;
+  border-radius: 9999px;
+  border: 1px solid;
+  background: color-mix(in srgb, var(--gr-canvas-bg, #090d16) 90%, transparent);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  opacity: 0.86;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.gr-edge-sigil-pill-boosted {
+  opacity: 1;
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="light"] .gr-edge-sigil-pill {
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
+
+/* React Flow Theme-Aware Overrides & Crisp High-DPI Zoom (WebKitGTK anti-blur) */
 .react-flow__background {
   background-color: var(--gr-canvas-bg);
 }
@@ -203,14 +325,18 @@ html[data-surface-finish="paper-grain"] [data-node-id] {
 .react-flow__viewport {
   will-change: auto !important;
   transform-style: flat !important;
+  backface-visibility: visible !important;
+  -webkit-backface-visibility: visible !important;
 }
 
 .react-flow__node {
   will-change: auto !important;
   transform-style: flat !important;
+  backface-visibility: visible !important;
+  -webkit-backface-visibility: visible !important;
   -webkit-font-smoothing: subpixel-antialiased;
   -moz-osx-font-smoothing: auto;
-  text-rendering: optimizeLegibility;
+  text-rendering: geometricPrecision;
 }
 
 .react-flow__controls {
@@ -416,28 +542,25 @@ html[data-theme="light"] .lock-span { color: #78350f; }
 
 /* =========================================================================
    PREMIUM REACTIVE SURFACES & POINTER-TRACKED SPECULAR GLARE
+   Mount ::before ONLY on hover so idle nodes never allocate stale 1x GPU
+   backing textures in WebKitGTK (the #1 cause of blurry zoomed text).
    ========================================================================= */
 [data-node-id] {
   position: relative;
   --mx: 50%;
   --my: 50%;
-  transition: border-color 0.2s ease, box-shadow 0.22s ease;
-}
-
-[data-node-id]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: var(--gr-card-radius);
-  pointer-events: none;
-  z-index: 6;
-  opacity: 0;
-  transition: opacity 0.22s ease;
-  background: radial-gradient(175px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.16), transparent 66%);
+  transition: border-color 0.2s ease;
 }
 
 html:not([data-reactive-mode="none"]) [data-node-id]:hover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: max(var(--gr-card-radius), 14px);
+  pointer-events: none;
+  z-index: 6;
   opacity: 1;
+  background: radial-gradient(175px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.14), transparent 66%);
 }
 
 @keyframes gr-prism-rotate {

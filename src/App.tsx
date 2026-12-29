@@ -128,7 +128,63 @@ export function App() {
   const [titleDraft, setTitleDraft] = useState(projectTitle);
   const [clockNow, setClockNow] = useState(() => new Date());
   const [soundEnabled, setSoundEnabled] = useState(() => loadNotificationSettings().soundEnabled);
+  const [pwaInstallPrompt, setPwaInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  } | null>(null);
+  const [swReady, setSwReady] = useState(false);
+  const [isStandalonePwa, setIsStandalonePwa] = useState(false);
   const projectOpenInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || isTauriRuntime()) return;
+    setIsStandalonePwa(
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+        Boolean((navigator as unknown as { standalone?: boolean }).standalone)
+    );
+    if ('serviceWorker' in navigator) {
+      void navigator.serviceWorker.ready
+        .then(() => setSwReady(true))
+        .catch(() => {});
+    }
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setPwaInstallPrompt(
+        e as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+        }
+      );
+    };
+    const onInstalled = () => {
+      setPwaInstallPrompt(null);
+      setIsStandalonePwa(true);
+      showToast('Graphite Studio installed as an app!');
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, [showToast]);
+
+  // Handle PWA launcher shortcuts (?shortcut=chat | ?shortcut=presets)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const shortcut = params.get('shortcut');
+    if (!shortcut) return;
+    params.delete('shortcut');
+    const nextSearch = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (nextSearch ? `?${nextSearch}` : '') + window.location.hash);
+    if (shortcut === 'chat') {
+      addNode('chatArchitect');
+      showToast('Opened AI Chat Architect from shortcut.');
+    } else if (shortcut === 'presets') {
+      setActiveModal('presets');
+    }
+  }, [addNode, setActiveModal, showToast]);
 
   useEffect(() => {
     setTitleDraft(projectTitle);
@@ -461,7 +517,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setActiveModal('presets')}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-sky-500/35 bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
+            className="hidden shrink-0 items-center gap-1.5 rounded-lg border border-sky-500/35 bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-200 hover:bg-sky-500/25 md:inline-flex"
           >
             <FolderKanban className="h-3.5 w-3.5" />
             Presets ({ALL_PRESETS.length})
@@ -470,7 +526,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setActiveDrawer('nodes')}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium ${
+            className={`hidden shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium md:inline-flex ${
               leftDrawerOpen
                 ? 'border-sky-400 bg-sky-500/20 text-sky-200'
                 : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
@@ -486,7 +542,7 @@ export function App() {
               addNode('chatArchitect');
               showToast('Added AI Chat Architect + fresh Memory Bank.');
             }}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-sky-400/45 bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
+            className="hidden shrink-0 items-center gap-1 rounded-lg border border-sky-400/45 bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-200 hover:bg-sky-500/25 md:inline-flex"
             title="Add an interactive AI Chat Architect node"
           >
             <Bot className="h-3.5 w-3.5" />
@@ -494,7 +550,7 @@ export function App() {
           </button>
 
           {/* Compact Segmented View & Mode Pill */}
-          <div className="inline-flex shrink-0 items-center overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
+          <div className="hidden shrink-0 items-center overflow-hidden rounded-lg border border-slate-800 bg-slate-950 md:inline-flex">
             <button
               type="button"
               onClick={() => {
@@ -747,6 +803,58 @@ export function App() {
                     )}
                   </button>
 
+                  {!isTauriRuntime() && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStudioMenuOpen(false);
+                        if (pwaInstallPrompt) {
+                          void pwaInstallPrompt
+                            .prompt()
+                            .then(() => pwaInstallPrompt.userChoice)
+                            .then((choice) => {
+                              if (choice.outcome === 'accepted') setPwaInstallPrompt(null);
+                            });
+                          return;
+                        }
+                        if (isStandalonePwa) {
+                          showToast(
+                            swReady
+                              ? 'Graphite Studio is already installed as a PWA with the offline shell active.'
+                              : 'Graphite Studio is running as an installed PWA.'
+                          );
+                          return;
+                        }
+                        const ua = navigator.userAgent;
+                        const swNote = swReady ? 'Offline shell is active.' : 'Offline shell activates over HTTPS/localhost.';
+                        if (/iPhone|iPad|iPod|Macintosh.*Safari/i.test(ua) && !/Chrome|Chromium|Edg/i.test(ua)) {
+                          showToast(`Safari PWA Install: tap Share -> Add to Home Screen / Add to Dock. ${swNote}`);
+                        } else if (/Firefox|Zen/i.test(ua)) {
+                          showToast(
+                            `Zen/Firefox does not support 1-click PWA install popups. Open this URL in Chrome, Edge, or Brave to install as a standalone app window. ${swNote}`
+                          );
+                        } else {
+                          showToast(
+                            `Use your browser address bar Install icon (or browser menu -> Install Graphite Studio). ${swNote}`
+                          );
+                        }
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left font-medium text-sky-300 hover:bg-sky-500/15"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Download className="h-3.5 w-3.5 text-sky-400" />
+                        {isStandalonePwa ? 'App Installed (PWA)' : 'Install App (PWA)'}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                          swReady ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
+                        }`}
+                      >
+                        {swReady ? 'OFFLINE READY' : 'WEB'}
+                      </span>
+                    </button>
+                  )}
+
                   <div className="my-1 border-t border-slate-800" />
 
                   <button
@@ -781,7 +889,7 @@ export function App() {
             type="button"
             disabled={isRunning || nodes.length === 0}
             onClick={() => void runPipeline(undefined, false)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1 text-xs font-semibold text-slate-950 shadow-sm hover:bg-sky-400 disabled:opacity-50"
+            className="hidden items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1 text-xs font-semibold text-slate-950 shadow-sm hover:bg-sky-400 disabled:opacity-50 md:inline-flex"
           >
             {isRunning ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -803,7 +911,7 @@ export function App() {
               showToast(next.soundEnabled ? 'Notification sounds enabled.' : 'Notification sounds muted.');
             }}
             title={soundEnabled ? 'Mute notification sounds' : 'Enable notification sounds'}
-            className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-300 hover:border-sky-500/50 hover:text-sky-200"
+            className="hidden shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-300 hover:border-sky-500/50 hover:text-sky-200 md:inline-flex"
           >
             {soundEnabled ? <Volume2 className="h-3.5 w-3.5 text-sky-400" /> : <VolumeX className="h-3.5 w-3.5 text-slate-500" />}
           </button>
@@ -812,7 +920,7 @@ export function App() {
             type="button"
             onClick={() => setActiveModal(activeModal === 'calendar' ? null : 'calendar')}
             title="Open Studio Calendar & Writing Schedule (offline + .ics / Google sync)"
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`hidden shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors md:inline-flex ${
               activeModal === 'calendar'
                 ? 'border-sky-400 bg-sky-500/20 text-sky-200'
                 : 'border-slate-700 bg-slate-950 text-slate-200 hover:border-sky-500/50'
@@ -844,29 +952,92 @@ export function App() {
 
         <Suspense fallback={null}>
         {leftDrawerOpen && (
-          <div className="pointer-events-auto absolute inset-y-0 left-0 z-30 shadow-2xl">
+          <div className="pointer-events-auto absolute inset-y-0 left-0 z-30 max-w-[92vw] shadow-2xl">
             <NodePaletteDrawer />
           </div>
         )}
 
         {rightDrawer === 'codex' && (
-          <div className="pointer-events-auto absolute inset-y-0 right-0 z-30 shadow-2xl">
+          <div className="pointer-events-auto absolute inset-y-0 right-0 z-30 max-w-[92vw] shadow-2xl">
             <CodexDrawer />
           </div>
         )}
 
         {rightDrawer === 'academy' && (
-          <div className="pointer-events-auto absolute inset-y-0 right-0 z-30 shadow-2xl">
+          <div className="pointer-events-auto absolute inset-y-0 right-0 z-30 max-w-[92vw] shadow-2xl">
             <AcademyDrawer />
           </div>
         )}
         </Suspense>
 
+        {/* Mobile Bottom Navigation Dock (Phones / Narrow Viewports < 768px) */}
+        <nav
+          aria-label="Mobile Studio Controls"
+          className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around gap-1 border-t border-slate-800 bg-slate-950/95 px-2 pt-2 backdrop-blur md:hidden"
+          style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+        >
+          <button
+            type="button"
+            onClick={() => setActiveModal('presets')}
+            className="flex min-h-[42px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[10px] font-medium text-sky-200 hover:bg-slate-900"
+          >
+            <FolderKanban className="h-4 w-4 text-sky-400" />
+            <span>Presets</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveDrawer('nodes')}
+            className={`flex min-h-[42px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[10px] font-medium ${
+              leftDrawerOpen ? 'bg-sky-500/20 text-sky-200' : 'text-slate-200 hover:bg-slate-900'
+            }`}
+          >
+            <Plus className="h-4 w-4" />
+            <span>Nodes</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              addNode('chatArchitect');
+              showToast('Added AI Chat Architect + fresh Memory Bank.');
+            }}
+            className="flex min-h-[42px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[10px] font-medium text-sky-200 hover:bg-slate-900"
+          >
+            <Bot className="h-4 w-4 text-sky-400" />
+            <span>+ Chat</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewLayout(viewLayout === 'graph' ? 'stack' : 'graph')}
+            className="flex min-h-[42px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[10px] font-medium text-slate-200 hover:bg-slate-900"
+          >
+            {viewLayout === 'graph' ? (
+              <>
+                <List className="h-4 w-4 text-emerald-400" />
+                <span>Stack</span>
+              </>
+            ) : (
+              <>
+                <LayoutGrid className="h-4 w-4 text-sky-400" />
+                <span>Graph</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            disabled={isRunning || nodes.length === 0}
+            onClick={() => void runPipeline(undefined, false)}
+            className="flex min-h-[42px] flex-1 flex-col items-center justify-center gap-0.5 rounded-lg bg-sky-500 px-2 py-1 text-[10px] font-bold text-slate-950 hover:bg-sky-400 disabled:opacity-40"
+          >
+            {isRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4 fill-current" />}
+            <span>{isRunning ? 'Running' : 'Run'}</span>
+          </button>
+        </nav>
+
         {/* Toast Notification Banner (z-[100] so Zen Editor & modals never cover it) */}
         {toastMessage && (
           <div
             role="status"
-            className="fixed bottom-4 right-4 z-[100] flex max-w-md items-center gap-3 rounded-xl border border-sky-500/40 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-slate-100 shadow-2xl"
+            className="fixed bottom-16 right-3 z-[100] flex max-w-[calc(100vw-1.5rem)] items-center gap-3 rounded-xl border border-sky-500/40 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-slate-100 shadow-2xl md:bottom-4 md:right-4 md:max-w-md"
           >
             <span className="h-2 w-2 shrink-0 rounded-full bg-sky-400" />
             <span className="flex-1">{toastMessage}</span>
@@ -883,8 +1054,8 @@ export function App() {
       </main>
 
       {/* In-App Dark-Mode Modals */}
-      {activeModal === 'presets' && <PresetGalleryModal />}
       <Suspense fallback={null}>
+      {activeModal === 'presets' && <PresetGalleryModal />}
       {activeModal === 'customWizard' && <CustomGraphWizardModal />}
       {activeModal === 'engine' && <EngineSettingsModal />}
       {activeModal === 'zen' && <ZenEditorModal />}

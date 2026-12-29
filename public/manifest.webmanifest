@@ -1,18 +1,48 @@
 {
+  "id": "./",
   "name": "Graphite Studio",
   "short_name": "Graphite",
   "description": "Visual node-based writing, research, legal, finance, and AI craft studio.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#090d16",
   "theme_color": "#090d16",
+  "categories": ["productivity", "writing", "utilities", "developer"],
   "icons": [
+    {
+      "src": "./pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "./graphite-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New AI Chat Architect",
+      "short_name": "New Chat",
+      "description": "Launch Graphite Studio with an interactive AI Chat Architect",
+      "url": "./?shortcut=chat"
+    },
+    {
+      "name": "Browse 68 Presets",
+      "short_name": "Presets",
+      "description": "Open the Graphite Studio Preset Gallery",
+      "url": "./?shortcut=presets"
     }
   ]
 }

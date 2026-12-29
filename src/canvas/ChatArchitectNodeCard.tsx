@@ -35,6 +35,7 @@ import type { GraphNodeData, NodeModelOverride } from '@/engine/types';
 import { extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
 import { NODE_REGISTRY } from '@/nodes/registry';
 import { useStudioStore } from '@/store/useStudioStore';
+import { getPortHandleClass, getPortSigil } from './proseNodeMeta';
 
 interface ChatAttachment {
   id: string;
@@ -386,12 +387,12 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
       onDragOver={handleChatDragOver}
       onDragLeave={handleChatDragLeave}
       onDrop={handleChatDrop}
-      className={`relative flex h-[760px] w-[440px] flex-col rounded-xl border bg-slate-900 shadow-lg ${
+      className={`gr-card-sculpt relative flex h-[760px] w-[440px] flex-col rounded-xl border bg-slate-900 shadow-[0_22px_54px_rgba(0,0,0,0.68),0_0_28px_rgba(56,189,248,0.14)] ${
         isDraggingFile
           ? 'border-emerald-400 ring-2 ring-emerald-400/70'
           : selected
           ? 'border-sky-400 ring-2 ring-sky-400/70'
-          : 'border-sky-500/50'
+          : 'border-sky-500/60 hover:border-sky-400/85'
       }`}
     >
       {isDraggingFile && (
@@ -467,15 +468,15 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
                       type="target"
                       position={Position.Left}
                       id={inp.id}
+                      className={getPortHandleClass(inp.type)}
                       style={{
                         background: PORT_COLORS[inp.type].hex,
-                        width: 10,
-                        height: 10,
-                        border: '2px solid #090d16',
-                        left: -5,
+                        boxShadow: `0 0 10px ${PORT_COLORS[inp.type].hex}aa`,
+                        left: -6,
                       }}
                     />
-                    <span className={`rounded border px-1.5 py-0.2 font-medium ${PORT_COLORS[inp.type].tailwind}`}>
+                    <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.2 font-semibold ${PORT_COLORS[inp.type].tailwind}`}>
+                      <span className="opacity-80 text-[8px]">{getPortSigil(inp.type)}</span>
                       {inp.label}
                     </span>
                   </>
@@ -484,19 +485,19 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
               <div className="flex items-center gap-1.5">
                 {out && (
                   <>
-                    <span className={`rounded border px-1.5 py-0.2 font-medium ${PORT_COLORS[out.type].tailwind}`}>
+                    <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.2 font-semibold ${PORT_COLORS[out.type].tailwind}`}>
                       {out.label}
+                      <span className="opacity-80 text-[8px]">{getPortSigil(out.type)}</span>
                     </span>
                     <Handle
                       type="source"
                       position={Position.Right}
                       id={out.id}
+                      className={getPortHandleClass(out.type)}
                       style={{
                         background: PORT_COLORS[out.type].hex,
-                        width: 10,
-                        height: 10,
-                        border: '2px solid #090d16',
-                        right: -5,
+                        boxShadow: `0 0 10px ${PORT_COLORS[out.type].hex}aa`,
+                        right: -6,
                       }}
                     />
                   </>

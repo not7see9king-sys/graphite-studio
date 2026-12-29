@@ -13,8 +13,25 @@ import type {
   WebhookDispatchRequest,
   WebhookDispatchResponse,
 } from './types';
+import {
+  getMountedDirectory,
+  idbListFiles,
+  idbReadFile,
+  idbWriteFile,
+  listMountedDirEntries,
+  listMountedDirFiles,
+  pickBrowserDirectory,
+  pickBrowserFile,
+  readFromMountedDir,
+  writeToMountedDir,
+} from './webStorage';
+import {
+  consumeAnthropicSseStream,
+  consumeGeminiSseStream,
+  consumeOllamaNdjsonStream,
+  consumeOpenAiSseStream,
+} from './webStreamParsers';
 
-const FILE_PREFIX = 'graphite_fs::';
 const SECRET_PREFIX = 'graphite_sec::';
 
 /**
@@ -33,11 +50,11 @@ export class WebAdapter implements PlatformAdapter {
   readonly target = 'web' as const;
 
   async openProjectFolder(): Promise<string | null> {
-    return 'browser-local-workspace';
+    return pickBrowserDirectory();
   }
 
-  async pickFile(): Promise<PickedLocalFile | null> {
-    return null;
+  async pickFile(options?: { title?: string; extensions?: string[] }): Promise<PickedLocalFile | null> {
+    return pickBrowserFile(options);
   }
 
   async saveFileAs(defaultFileName: string, content: string): Promise<string | null> {
@@ -282,31 +299,37 @@ export class WebAdapter implements PlatformAdapter {
   }
 
   async readTextFile(projectRoot: string, relativePath: string): Promise<string> {
-    const key = `${FILE_PREFIX}${projectRoot}/${relativePath}`;
-    const value = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    const mounted = getMountedDirectory(projectRoot);
+    if (mounted) {
+      return readFromMountedDir(mounted, relativePath);
+    }
+    const value = await idbReadFile(projectRoot, relativePath);
     if (value === null) throw new Error(`File not found in browser storage: ${relativePath}`);
     return value;
   }
 
   async writeTextFile(projectRoot: string, relativePath: string, content: string): Promise<void> {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(`${FILE_PREFIX}${projectRoot}/${relativePath}`, content);
+    const mounted = getMountedDirectory(projectRoot);
+    if (mounted) {
+      await writeToMountedDir(mounted, relativePath, content);
+      return;
+    }
+    await idbWriteFile(projectRoot, relativePath, content);
   }
 
   async listProjectFiles(projectRoot: string, subDir?: string): Promise<string[]> {
-    if (typeof localStorage === 'undefined') return [];
-    const prefix = `${FILE_PREFIX}${projectRoot}/${subDir ? `${subDir}/` : ''}`;
-    const files: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(prefix)) {
-        files.push(k.slice(`${FILE_PREFIX}${projectRoot}/`.length));
-      }
+    const mounted = getMountedDirectory(projectRoot);
+    if (mounted) {
+      return listMountedDirFiles(mounted, subDir);
     }
-    return files.sort();
+    return idbListFiles(projectRoot, subDir);
   }
 
   async listDirectoryEntries(projectRoot: string, subDir?: string): Promise<DirectoryEntryInfo[]> {
+    const mounted = getMountedDirectory(projectRoot);
+    if (mounted) {
+      return listMountedDirEntries(mounted, subDir);
+    }
     const all = await this.listProjectFiles(projectRoot, subDir);
     const basePrefix = subDir ? `${subDir.replace(/^\/|\/$/g, '')}/` : '';
     const seenDirs = new Set<string>();
@@ -509,7 +532,7 @@ export class WebAdapter implements PlatformAdapter {
         signal,
         body: JSON.stringify({
           model: payload.model,
-          stream: false,
+          stream: true,
           think: enableThinking,
           options: {
             temperature: payload.temperature,
@@ -523,6 +546,16 @@ export class WebAdapter implements PlatformAdapter {
         }),
       });
       if (!res.ok) throw new Error(`Ollama HTTP ${res.status}: ${await res.text()}`);
+      const contentType = res.headers?.get?.('content-type') ?? '';
+      if (res.body && !contentType.includes('application/json')) {
+        const streamed = await consumeOllamaNdjsonStream(res.body, onChunk);
+        if (!streamed.text.trim() && streamed.thinking) {
+          throw new Error(
+            'Ollama model spent its token budget inside internal thinking with empty final content. Switch Effort to Low/Medium.'
+          );
+        }
+        return streamed.text;
+      }
       const data = await res.json();
       const text = data?.message?.content ?? '';
       const thinking = data?.message?.thinking ?? '';
@@ -538,7 +571,7 @@ export class WebAdapter implements PlatformAdapter {
     if (payload.provider === 'gemini') {
       if (!apiKey) throw new Error('Missing Gemini API key in Engine Settings.');
       const base = (payload.baseUrl || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '');
-      const url = `${base}/models/${payload.model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = `${base}/models/${payload.model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -553,6 +586,11 @@ export class WebAdapter implements PlatformAdapter {
         }),
       });
       if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${await res.text()}`);
+      const contentType = res.headers?.get?.('content-type') ?? '';
+      if (res.body && contentType.includes('text/event-stream')) {
+        const streamed = await consumeGeminiSseStream(res.body, onChunk);
+        return streamed.text;
+      }
       const data = await res.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
       onChunk({ delta: text, done: true });
@@ -575,18 +613,24 @@ export class WebAdapter implements PlatformAdapter {
           model: payload.model,
           max_tokens: payload.maxTokens ?? 4096,
           temperature: payload.temperature,
+          stream: true,
           system: payload.systemPrompt,
           messages: [{ role: 'user', content: payload.userPrompt }],
         }),
       });
       if (!res.ok) throw new Error(`Anthropic HTTP ${res.status}: ${await res.text()}`);
+      const contentType = res.headers?.get?.('content-type') ?? '';
+      if (res.body && contentType.includes('text/event-stream')) {
+        const streamed = await consumeAnthropicSseStream(res.body, onChunk);
+        return streamed.text;
+      }
       const data = await res.json();
       const text = data?.content?.[0]?.text ?? '';
       onChunk({ delta: text, done: true });
       return text;
     }
 
-    // OpenAI, GitHub Models, OpenRouter, or OpenAI-compatible
+    // OpenAI, GitHub Models, OpenRouter, Nous Portal, Kimi, HuggingFace, or OpenAI-compatible
     const url = `${payload.baseUrl.replace(/\/$/, '')}/chat/completions`;
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
@@ -598,6 +642,7 @@ export class WebAdapter implements PlatformAdapter {
       model: payload.model,
       temperature: payload.temperature,
       max_tokens: payload.maxTokens ?? 4096,
+      stream: true,
       messages: [
         { role: 'system', content: payload.systemPrompt },
         { role: 'user', content: payload.userPrompt },
@@ -613,6 +658,11 @@ export class WebAdapter implements PlatformAdapter {
       body: JSON.stringify(bodyObj),
     });
     if (!res.ok) throw new Error(`Provider HTTP ${res.status}: ${await res.text()}`);
+    const contentType = res.headers?.get?.('content-type') ?? '';
+    if (res.body && contentType.includes('text/event-stream')) {
+      const streamed = await consumeOpenAiSseStream(res.body, onChunk);
+      return streamed.text;
+    }
     const data = await res.json();
     const text = data?.choices?.[0]?.message?.content ?? '';
     const reasoning =

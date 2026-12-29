@@ -1,0 +1,14 @@
+{
+  "name": "graphite-studio-web",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-29",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "routes": [
+    { "pattern": "sudobot.work/graphite", "zone_name": "sudobot.work" },
+    { "pattern": "sudobot.work/graphite/*", "zone_name": "sudobot.work" }
+  ]
+}

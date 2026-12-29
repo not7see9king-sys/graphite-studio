@@ -363,6 +363,115 @@ function coerceFieldValue(val: unknown): string | number | boolean {
   return '';
 }
 
+const NODE_TYPE_ALIASES: Record<string, NodeTypeId> = {
+  // Writing & Craft
+  manuscript: 'manuscriptStudio',
+  manuscript_studio: 'manuscriptStudio',
+  final_desk: 'manuscriptStudio',
+  research: 'researchFileLock',
+  research_lock: 'researchFileLock',
+  source_lock: 'researchFileLock',
+  voice_dna: 'voiceDna',
+  voice_rules: 'voiceRules',
+  beat_sheet: 'beatSheet',
+  outline: 'beatSheet',
+  blacklist: 'antiSlopBlacklist',
+  anti_slop: 'antiSlopBlacklist',
+  slop_gate: 'slopGate',
+  synthesizer: 'aiSynthesizer',
+  drafter: 'aiSynthesizer',
+  auditor: 'hostileAuditor',
+  rewriter: 'surgicalRewriter',
+  memory: 'memoryBank',
+  memory_bank: 'memoryBank',
+  // Legal Specialist aliases
+  intakeassembler: 'intakeDocumentAssembler',
+  intake_assembler: 'intakeDocumentAssembler',
+  document_assembler: 'intakeDocumentAssembler',
+  litigation_chronology: 'factChronologyBuilder',
+  fact_chronology: 'factChronologyBuilder',
+  chronology: 'factChronologyBuilder',
+  chronology_builder: 'factChronologyBuilder',
+  contract_redliner: 'contractPlaybookRedliner',
+  contract_redline: 'contractPlaybookRedliner',
+  redliner: 'contractPlaybookRedliner',
+  playbook_redliner: 'contractPlaybookRedliner',
+  citation_verifier: 'citationStatuteVerifier',
+  statute_verifier: 'citationStatuteVerifier',
+  pinpoint_gate: 'citationStatuteVerifier',
+  pii_redactor: 'piiRedactionVault',
+  pii_vault: 'piiRedactionVault',
+  redaction_vault: 'piiRedactionVault',
+  legal_cross_ref: 'legalCrossRef',
+  cross_ref: 'legalCrossRef',
+  contradiction_audit: 'legalCrossRef',
+  policycontradiction: 'legalCrossRef',
+  policy_contradiction: 'legalCrossRef',
+  // CFO & Data Specialist aliases
+  spreadsheet: 'spreadsheetGrid',
+  spreadsheet_grid: 'spreadsheetGrid',
+  ledger: 'spreadsheetGrid',
+  csv_grid: 'spreadsheetGrid',
+  dbsqlite: 'databaseQuery',
+  db_sqlite: 'databaseQuery',
+  sqlitelocal: 'databaseQuery',
+  sqlite_local: 'databaseQuery',
+  sqlite: 'databaseQuery',
+  sql_query: 'databaseQuery',
+  database: 'databaseQuery',
+  db_query: 'databaseQuery',
+  invoice: 'invoiceNode',
+  billing_invoice: 'invoiceNode',
+  work_tracker: 'workTracker',
+  billable_timer: 'workTracker',
+  time_tracker: 'workTracker',
+  // PM & Ops Specialist aliases
+  kanban: 'kanbanTaskBoard',
+  kanbanboard: 'kanbanTaskBoard',
+  kanban_board: 'kanbanTaskBoard',
+  sprintkanban: 'kanbanTaskBoard',
+  sprint_kanban: 'kanbanTaskBoard',
+  task_board: 'kanbanTaskBoard',
+  raid: 'raidRiskMatrix',
+  raidlog: 'raidRiskMatrix',
+  raid_log: 'raidRiskMatrix',
+  raid_matrix: 'raidRiskMatrix',
+  risk_matrix: 'raidRiskMatrix',
+  meeting_minutes: 'meetingMinutesExtractor',
+  minutes_extractor: 'meetingMinutesExtractor',
+  sop_gate: 'sopApprovalGate',
+  sopgate: 'sopApprovalGate',
+  approval_gate: 'sopApprovalGate',
+  signoff_gate: 'sopApprovalGate',
+};
+
+export function resolveNodeTypeAlias(raw: string): NodeTypeId | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed in NODE_REGISTRY && trimmed !== 'chatArchitect') {
+    return trimmed as NodeTypeId;
+  }
+  const compact = trimmed.toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (const key of Object.keys(NODE_REGISTRY)) {
+    if (key !== 'chatArchitect' && key.toLowerCase() === compact) {
+      return key as NodeTypeId;
+    }
+  }
+  const snake = trimmed
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_')
+    .replace(/[^a-z0-9_]/g, '');
+  if (snake in NODE_TYPE_ALIASES) {
+    return NODE_TYPE_ALIASES[snake];
+  }
+  if (compact in NODE_TYPE_ALIASES) {
+    return NODE_TYPE_ALIASES[compact];
+  }
+  return null;
+}
+
 export function normalizeNodeFieldsForType(
   nodeType: NodeTypeId,
   rawFields: Record<string, unknown>
@@ -396,6 +505,40 @@ export function normalizeNodeFieldsForType(
       out.syntaxRules = prev ? `${prev} ${String(v)}` : String(v);
     } else if (nodeType === 'worldSetting' && ['description', 'summary', 'setting'].includes(lk)) {
       out.notes = String(v);
+    } else if (nodeType === 'spreadsheetGrid' && ['csv', 'data', 'rows', 'table', 'ledger'].includes(lk)) {
+      out.csvData = String(v);
+    } else if (nodeType === 'spreadsheetGrid' && ['name', 'title', 'sheet'].includes(lk)) {
+      out.sheetName = String(v);
+    } else if (nodeType === 'databaseQuery' && ['sql', 'query', 'statement'].includes(lk)) {
+      out.sqlQuery = String(v);
+    } else if (nodeType === 'databaseQuery' && ['db', 'database', 'path', 'file'].includes(lk)) {
+      out.dbPath = String(v);
+    } else if (nodeType === 'kanbanTaskBoard' && ['tasks', 'cards', 'items', 'backlog'].includes(lk)) {
+      out.tasksList = String(v);
+    } else if (nodeType === 'kanbanTaskBoard' && ['sprint', 'title', 'boardname'].includes(lk)) {
+      out.sprintName = String(v);
+    } else if (nodeType === 'raidRiskMatrix' && ['entries', 'risks', 'items', 'raid', 'rows'].includes(lk)) {
+      out.raidEntries = String(v);
+    } else if (nodeType === 'raidRiskMatrix' && ['project', 'title'].includes(lk)) {
+      out.projectName = String(v);
+    } else if (nodeType === 'meetingMinutesExtractor' && ['transcript', 'notes', 'text', 'minutes'].includes(lk)) {
+      out.rawTranscript = String(v);
+    } else if (nodeType === 'sopApprovalGate' && ['criteria', 'gates', 'items', 'rules'].includes(lk)) {
+      out.checklist = String(v);
+    } else if (nodeType === 'intakeDocumentAssembler' && ['fields', 'values', 'inputs', 'variables'].includes(lk)) {
+      out.intakeFields = String(v);
+    } else if (nodeType === 'intakeDocumentAssembler' && ['doctype', 'documenttype', 'template', 'type'].includes(lk)) {
+      out.templateKind = String(v);
+    } else if (nodeType === 'factChronologyBuilder' && ['events', 'timeline', 'records', 'entries', 'facts'].includes(lk)) {
+      out.rawRecords = String(v);
+    } else if (nodeType === 'contractPlaybookRedliner' && ['clause', 'contract', 'contracttext', 'text'].includes(lk)) {
+      out.manualContract = String(v);
+    } else if (nodeType === 'contractPlaybookRedliner' && ['rules', 'playbook', 'guidelines'].includes(lk)) {
+      out.playbookRules = String(v);
+    } else if (nodeType === 'citationStatuteVerifier' && ['sources', 'citations', 'authorities'].includes(lk)) {
+      out.manualSources = String(v);
+    } else if (nodeType === 'citationStatuteVerifier' && ['draft', 'text', 'brief'].includes(lk)) {
+      out.manualDraft = String(v);
     }
   }
   return out;
@@ -859,13 +1002,14 @@ export async function runChatArchitectTurn(ctx: ChatExecutionContext): Promise<C
       if (actionCount > 0) pushActivity(`Applying ${actionCount} canvas/memory action(s)`);
       if (autoSpawnNodes && Array.isArray(plan.spawn)) {
         for (const item of plan.spawn.slice(0, 4)) {
-          if (item.nodeType && item.nodeType in NODE_REGISTRY) {
+          const resolvedType = item.nodeType ? resolveNodeTypeAlias(String(item.nodeType)) : null;
+          if (resolvedType) {
             const fields = { ...(item.fields ?? {}) };
             // Never leave a newly spawned Research Lock blank if the LLM omitted content
-            if (item.nodeType === 'researchFileLock' && !fields.content && !fields.notes && !fields.text) {
+            if (resolvedType === 'researchFileLock' && !fields.content && !fields.notes && !fields.text) {
               fields.content = cleanReply.slice(0, 1200);
             }
-            spawnAndWire(item.nodeType, item.title, fields);
+            spawnAndWire(resolvedType, item.title, fields);
           }
         }
       }

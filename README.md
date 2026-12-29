@@ -10,8 +10,10 @@ Stop cramming world bibles, research exhibits, outlines, voice rules, and drafts
 
 ---
 
-## Downloads & Quick Start
+## Live Web App (PWA) & Downloads
 
+- **Live Web App & Mobile PWA (Instant Launch, Zero Install):** **[https://sudobot.work/graphite/](https://sudobot.work/graphite/)**
+  - Crisp 120 FPS vector zoom in Chrome, Edge, Zen, Firefox, and Safari, installable as a standalone desktop/mobile PWA with offline Service Worker caching, live SSE/NDJSON streaming, IndexedDB + File System Access API local folder Binder, and offline TinyASR WASM dictation.
 - **Desktop Installers (GitHub Releases):**
   - **Linux:** `.AppImage`, `.deb`, `.rpm`, and Arch / CachyOS `PKGBUILD` ([packaging/arch](packaging/arch))
   - **Windows:** `.msi` and `.exe` (NSIS installer)
@@ -34,7 +36,7 @@ docker compose up -d --build
 
 ## What Makes Graphite Studio Different
 
-- **48 Visual Nodes, 67 Pre-Wired Pipelines, 4 Workspace Packs & 12 Built-In Skills:** Toggle between **Core**, **Pro Creator** (Batch Manuscript Runner, Local Vector Vault, Model A/B Arena, KDP EPUB 3 Typesetter), **Legal Practice** (Zero-AI PII & Privilege Redactor, Contract Playbook Redliner, Litigation & Medical Chronology, Fail-Closed Citation/Exhibit Pinpoint Gate, Intake & Pleading Assembler, Contradiction Cross-Ref), and **Project Management & Ops** (Kanban Sprint Board, RAID Risk Matrix, Meeting Minutes -> Action Items, Fail-Closed SOP Approval Gate, Encrypted Billable Timer, Invoice Generator) covering **12 business verticals**.
+- **56 Visual Nodes, 68 Pre-Wired Pipelines, 4 Workspace Packs & 12 Built-In Skills:** Toggle between **Core**, **Pro Creator** (Batch Manuscript Runner, Local Vector Vault, Model A/B Arena, KDP EPUB 3 Typesetter), **Legal Practice** (Zero-AI PII & Privilege Redactor, Contract Playbook Redliner, Litigation & Medical Chronology, Fail-Closed Citation/Exhibit Pinpoint Gate, Intake & Pleading Assembler, Contradiction Cross-Ref), and **Project Management & Ops** (Kanban Sprint Board, RAID Risk Matrix, Meeting Minutes -> Action Items, Fail-Closed SOP Approval Gate, Encrypted Billable Timer, Invoice Generator) covering **12 business verticals**, wired with typed sculpted connectors (jagged crimson audit/negative rails, braided gold beats, crystal emerald canon rails, sapphire/amethyst prose/voice ribbons) and distinct geometric ports.
 - **VoiceStudio Local TTS Read Aloud & Native OS Notifications:** Connects directly to local VoiceStudio (`http://127.0.0.1:3900/v1/audio/speech`) with custom cloned profile selection and lookahead chunking (auto-fallback to OS speech), plus native OS desktop notifications (`notify-send` / `osascript` / Windows Toast).
 - **Skippable 6-Step Quick Tour:** First-time users get an instant guided tour of the canvas, modes, multi-chat linking, and Zen Editor (with a 1-click **Skip Tour** button and replay under **Studio -> Quick Tour**).
 - **Zen Focus Editor:** Distraction-free desk with live Craft X-Ray, `[[LOCK]]...[[/LOCK]]` human sentence guards, Selection Polish (Tighten, Strip Filters, Show Don't Tell, Check vs Canon), Zero-AI Craft Diagnostics & Format Normaliser, native OS Save As exports (`.md`, `.txt`, `.fountain`, `.docx`, Print/PDF), 15-minute Word Sprint Timer, and native OS Read Aloud.

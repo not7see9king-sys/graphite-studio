@@ -11,6 +11,7 @@ import {
   extractOptionsFromReply,
   normalizeNodeFieldsForType,
   parseActionBlock,
+  resolveNodeTypeAlias,
 } from '@/engine/chatArchitectEngine';
 import { buildDocxBytes, buildPrintableHtml } from '@/engine/docxExporter';
 import { extractDocxFromBytes } from '@/engine/documentImporter';
@@ -1071,5 +1072,38 @@ describe('Graphite High-Leverage Features', () => {
     expect(useStudioStore.getState().enabledPacks).toContain('core');
     store.toggleWorkspacePack('legal');
     expect(useStudioStore.getState().enabledPacks).toContain('legal');
+  });
+
+  it('normalises small-LLM Legal, CFO, and PM nodeType and field aliases deterministically', () => {
+    expect(resolveNodeTypeAlias('intakeAssembler')).toBe('intakeDocumentAssembler');
+    expect(resolveNodeTypeAlias('litigation_chronology')).toBe('factChronologyBuilder');
+    expect(resolveNodeTypeAlias('contract_redliner')).toBe('contractPlaybookRedliner');
+    expect(resolveNodeTypeAlias('spreadsheet')).toBe('spreadsheetGrid');
+    expect(resolveNodeTypeAlias('Spreadsheet')).toBe('spreadsheetGrid');
+    expect(resolveNodeTypeAlias('db-sqlite')).toBe('databaseQuery');
+    expect(resolveNodeTypeAlias('sqlite-local')).toBe('databaseQuery');
+    expect(resolveNodeTypeAlias('kanbanBoard')).toBe('kanbanTaskBoard');
+    expect(resolveNodeTypeAlias('sprint Kanban')).toBe('kanbanTaskBoard');
+    expect(resolveNodeTypeAlias('raidLog')).toBe('raidRiskMatrix');
+    expect(resolveNodeTypeAlias('raid')).toBe('raidRiskMatrix');
+    expect(resolveNodeTypeAlias('policyContradiction')).toBe('legalCrossRef');
+    expect(resolveNodeTypeAlias('sop_gate')).toBe('sopApprovalGate');
+    expect(resolveNodeTypeAlias('canvas')).toBeNull();
+
+    expect(normalizeNodeFieldsForType('spreadsheetGrid', { sheet: 'COGS', csv: 'A,B\n1,2' })).toEqual({
+      sheetName: 'COGS',
+      csvData: 'A,B\n1,2',
+    });
+    expect(normalizeNodeFieldsForType('databaseQuery', { db: 'ledger.db', sql: 'SELECT 1' })).toEqual({
+      dbPath: 'ledger.db',
+      sqlQuery: 'SELECT 1',
+    });
+    expect(normalizeNodeFieldsForType('kanbanTaskBoard', { sprint: 'Q3', tasks: 'Task A' })).toEqual({
+      sprintName: 'Q3',
+      tasksList: 'Task A',
+    });
+    expect(normalizeNodeFieldsForType('factChronologyBuilder', { timeline: '2026-01-05 Charge' })).toEqual({
+      rawRecords: '2026-01-05 Charge',
+    });
   });
 });

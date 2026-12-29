@@ -1,8 +1,93 @@
 import { memo } from 'react';
-import { BaseEdge, getSmoothStepPath, type EdgeProps } from '@xyflow/react';
+import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from '@xyflow/react';
 import { pointsToRoundedSvgPath, type Point } from '@/engine/edgeRouter';
 import type { RibbonArch, RibbonMarker } from '@/theme/premiumVault';
 import type { StudioStyleTokens } from '@/theme/styleEngine';
+import { getPortSigil } from './proseNodeMeta';
+
+/**
+ * Converts an obstacle-avoiding polyline into a jagged lightning/conduit SVG path
+ * while keeping the exact start/end port anchors and routed waypoints intact.
+ */
+export function pointsToJaggedSvgPath(
+  pts: Point[],
+  amplitude = 6.5,
+  segmentLen = 22
+): string {
+  if (pts.length === 0) return '';
+  if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+
+  const out: string[] = [`M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`];
+  let sign = 1;
+
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < segmentLen * 1.4) {
+      out.push(`L ${b.x.toFixed(1)} ${b.y.toFixed(1)}`);
+      continue;
+    }
+    const nx = -dy / dist;
+    const ny = dx / dist;
+    const steps = Math.max(2, Math.floor(dist / segmentLen));
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      // Taper amplitude near endpoints so port attachments stay crisp and straight
+      const edgeFade = s === 1 || s === steps - 1 ? 0.55 : 1;
+      const off = sign * amplitude * edgeFade;
+      sign = -sign;
+      const px = a.x + dx * t + nx * off;
+      const py = a.y + dy * t + ny * off;
+      out.push(`L ${px.toFixed(1)} ${py.toFixed(1)}`);
+    }
+    out.push(`L ${b.x.toFixed(1)} ${b.y.toFixed(1)}`);
+  }
+
+  return out.join(' ');
+}
+
+/**
+ * Computes the true arc-length midpoint of a routed polyline for crisp sigil pill placement.
+ */
+export function getPolylineMidpoint(pts: Point[]): Point {
+  if (pts.length === 0) return { x: 0, y: 0 };
+  if (pts.length === 1) return pts[0];
+  let total = 0;
+  const segLens: number[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const l = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    segLens.push(l);
+    total += l;
+  }
+  if (total <= 0) return pts[0];
+  let target = total / 2;
+  for (let i = 0; i < segLens.length; i++) {
+    if (target <= segLens[i] || i === segLens.length - 1) {
+      const ratio = segLens[i] > 0 ? target / segLens[i] : 0;
+      return {
+        x: pts[i].x + (pts[i + 1].x - pts[i].x) * ratio,
+        y: pts[i].y + (pts[i + 1].y - pts[i].y) * ratio,
+      };
+    }
+    target -= segLens[i];
+  }
+  return pts[Math.floor(pts.length / 2)];
+}
+
+const PORT_SIGIL_LABELS: Record<string, string> = {
+  CANON: 'CANON',
+  VOICE: 'VOICE',
+  NEGATIVE: 'ANTI-SLOP',
+  BEAT: 'BEAT',
+  PROSE: 'PROSE',
+  CODE: 'CODE',
+  AUDIT: 'AUDIT',
+  PAYLOAD: 'PAYLOAD',
+  NOTE: 'NOTE',
+};
 
 export interface SmartEdgeData {
   portType?: string;
@@ -104,28 +189,7 @@ export const ObstacleAvoidingEdge = memo(function ObstacleAvoidingEdge({
   data,
 }: EdgeProps) {
   const smartData = data as SmartEdgeData | undefined;
-  let path = smartData?.routedPath;
-
-  if (smartData?.routedPoints && smartData.routedPoints.length >= 2) {
-    const pts = smartData.routedPoints.map((p) => ({ ...p }));
-    pts[0] = { x: sourceX, y: sourceY };
-    pts[pts.length - 1] = { x: targetX, y: targetY };
-    path = pointsToRoundedSvgPath(pts);
-  }
-
-  if (!path) {
-    const [fallbackPath] = getSmoothStepPath({
-      sourceX,
-      sourceY,
-      sourcePosition,
-      targetX,
-      targetY,
-      targetPosition,
-      borderRadius: 8,
-    });
-    path = fallbackPath;
-  }
-
+  const portType = smartData?.portType;
   const ws = smartData?.wireStyle;
   const isActive = Boolean(smartData?.isActive);
   const isHovered = Boolean(smartData?.isHovered);
@@ -133,8 +197,8 @@ export const ObstacleAvoidingEdge = memo(function ObstacleAvoidingEdge({
   const strokeColor = String(style?.stroke || '#38bdf8');
   const baseWidth = ws?.wireWidthPx ?? Number(style?.strokeWidth ?? 2.2);
   const w = boosted ? baseWidth + 0.65 : baseWidth;
-  const idleGlow = ws?.wireIdleGlow ?? 0;
-  const activeGlow = ws?.wireActiveGlow ?? 50;
+  const idleGlow = ws?.wireIdleGlow ?? 28;
+  const activeGlow = ws?.wireActiveGlow ?? 68;
   const idlePattern = ws?.wireIdlePattern ?? 'solid';
   const activePattern = ws?.wireActivePattern ?? 'packets';
   const speed = ws?.packetSpeed ?? 'normal';
@@ -142,9 +206,75 @@ export const ObstacleAvoidingEdge = memo(function ObstacleAvoidingEdge({
   const marker: RibbonMarker = ws?.ribbonMarker ?? 'circle';
   const alwaysAnimate = Boolean(ws?.alwaysAnimateWires);
 
-  const effectiveGlow = boosted ? Math.max(activeGlow, idleGlow + 28) : idleGlow;
-  const glowOpacity = Math.min(0.88, (effectiveGlow / 100) * (boosted ? 0.85 : 0.48));
-  const glowWidth = w + (boosted ? 7.2 : 4.5);
+  // Port-driven signature Grimoire Deep connectors (razor-sharp pure SVG, zero CSS blur!).
+  // Only exotic specialty ribbons (prismatic-band, chromatic-split, dot-beads, calligraphic-ribbon)
+  // override the per-port silhouette; standard/legacy styles inherit the crisp semantic wires.
+  const isExoticArch =
+    arch === 'prismatic-band' ||
+    arch === 'chromatic-split' ||
+    arch === 'dot-beads' ||
+    arch === 'calligraphic-ribbon';
+  const useSemanticWire = !isExoticArch;
+  const isJaggedConduit =
+    arch === 'zigzag-bolt' ||
+    (useSemanticWire && (portType === 'NEGATIVE' || portType === 'AUDIT'));
+  const isBraidedChain = useSemanticWire && portType === 'BEAT';
+  const isCrystalRail = useSemanticWire && (portType === 'CANON' || portType === 'CODE');
+  const isEnchantRibbon = useSemanticWire && (portType === 'PROSE' || portType === 'VOICE');
+  const isSignalStitch = useSemanticWire && (portType === 'PAYLOAD' || portType === 'NOTE');
+
+  let pts: Point[] | null = null;
+  if (smartData?.routedPoints && smartData.routedPoints.length >= 2) {
+    pts = smartData.routedPoints.map((p) => ({ ...p }));
+    pts[0] = { x: sourceX, y: sourceY };
+    pts[pts.length - 1] = { x: targetX, y: targetY };
+  }
+
+  let path = smartData?.routedPath;
+  let labelX = (sourceX + targetX) / 2;
+  let labelY = (sourceY + targetY) / 2;
+
+  if (pts) {
+    path = isJaggedConduit
+      ? pointsToJaggedSvgPath(pts, boosted ? 8 : 6.2, 24)
+      : pointsToRoundedSvgPath(pts);
+    const mid = getPolylineMidpoint(pts);
+    labelX = mid.x;
+    labelY = mid.y;
+  } else if (isJaggedConduit) {
+    const midX = (sourceX + targetX) / 2;
+    const synthPts: Point[] = [
+      { x: sourceX, y: sourceY },
+      { x: midX, y: sourceY },
+      { x: midX, y: targetY },
+      { x: targetX, y: targetY },
+    ];
+    path = pointsToJaggedSvgPath(synthPts, boosted ? 8 : 6.2, 24);
+    const mid = getPolylineMidpoint(synthPts);
+    labelX = mid.x;
+    labelY = mid.y;
+  }
+
+  if (!path) {
+    const [fallbackPath, fx, fy] = getSmoothStepPath({
+      sourceX,
+      sourceY,
+      sourcePosition,
+      targetX,
+      targetY,
+      targetPosition,
+      borderRadius: 12,
+    });
+    path = fallbackPath;
+    labelX = fx;
+    labelY = fy;
+  }
+
+  const effectiveGlow = boosted
+    ? Math.max(activeGlow, idleGlow + 34, 65)
+    : Math.max(idleGlow, isJaggedConduit ? 48 : isBraidedChain || isCrystalRail || isEnchantRibbon ? 34 : 20);
+  const auraOpacity = Math.min(0.42, (effectiveGlow / 100) * (boosted ? 0.42 : 0.24));
+  const glowWidth = w + (boosted ? 7.2 : 5.6);
 
   const dashArray = isActive
     ? activePattern === 'fast-dash'
@@ -197,21 +327,18 @@ export const ObstacleAvoidingEdge = memo(function ObstacleAvoidingEdge({
         </defs>
       )}
 
-      {/* Outer Luminous Halo */}
+      {/* Crisp Zero-Blur Vector Outer Halo (pure SVG stroke - never triggers WebKitGTK bitmap blur) */}
       {(effectiveGlow > 0 || arch === 'plasma-core') && (
         <path
           d={path}
           fill="none"
           stroke={mainStroke}
-          strokeWidth={arch === 'plasma-core' ? glowWidth + 2 : glowWidth}
+          strokeWidth={isJaggedConduit ? glowWidth + 1.4 : glowWidth}
           strokeLinecap="round"
-          strokeLinejoin="round"
-          opacity={arch === 'plasma-core' ? Math.max(0.42, glowOpacity) : glowOpacity}
-          className={pulseClass}
-          style={{
-            filter: `blur(${boosted ? 3.5 : 2.2}px)`,
-            pointerEvents: 'none',
-          }}
+          strokeLinejoin={isJaggedConduit ? 'miter' : 'round'}
+          opacity={auraOpacity}
+          className={isJaggedConduit ? 'gr-edge-jagged-pulse' : pulseClass}
+          style={{ pointerEvents: 'none' }}
         />
       )}
 
@@ -269,75 +396,100 @@ export const ObstacleAvoidingEdge = memo(function ObstacleAvoidingEdge({
         path={path}
         markerEnd={markerEnd}
         interactionWidth={18}
-        className={dashAnimClass}
+        className={useSemanticWire ? '' : dashAnimClass}
         style={{
           ...style,
           stroke: mainStroke,
           strokeWidth:
-            arch === 'double-rail' || arch === 'hollow-channel'
-              ? w + 2.2
-              : arch === 'triple-rail'
-              ? w + 3.0
-              : arch === 'dot-beads'
+            arch === 'dot-beads'
               ? 1.1
+              : isBraidedChain
+              ? w + 0.8
               : w,
           strokeDasharray:
             arch === 'dot-beads'
               ? undefined
-              : arch === 'zigzag-bolt'
-              ? '14 4'
+              : useSemanticWire
+              ? undefined
               : dashArray,
           strokeLinecap: 'round',
-          strokeLinejoin: 'round',
+          strokeLinejoin: isJaggedConduit ? 'miter' : 'round',
           opacity: arch === 'dot-beads' ? 0.35 : 1,
         }}
       />
 
-      {/* Inner Architectural Channels / Overlays */}
-      {(arch === 'double-rail' || arch === 'hollow-channel') && (
+      {/* Signature Semantic Port Inner Cores (Jagged Bolt, Braided Gold Chain, Crystal Rail, Enchantment Ribbon) */}
+      {isJaggedConduit && (
         <path
           d={path}
           fill="none"
-          stroke="var(--gr-canvas-bg)"
-          strokeWidth={Math.max(1.2, w * 0.48)}
+          stroke={portType === 'AUDIT' ? '#fed7aa' : '#fecdd3'}
+          strokeWidth={Math.max(1.4, w * 0.58)}
+          strokeDasharray="8 11"
+          strokeLinejoin="miter"
+          className="gr-edge-dash-fast"
+          opacity={boosted ? 0.98 : 0.86}
+          style={{ pointerEvents: 'none' }}
+        />
+      )}
+
+      {isBraidedChain && (
+        <path
+          d={path}
+          fill="none"
+          stroke="#fde68a"
+          strokeWidth={Math.max(1.6, w * 0.65)}
+          strokeDasharray="6 10"
           strokeLinecap="round"
+          className={boosted ? 'gr-edge-dash-fast' : 'gr-edge-dash-slow'}
+          opacity={boosted ? 0.98 : 0.9}
           style={{ pointerEvents: 'none' }}
         />
       )}
 
-      {arch === 'triple-rail' && (
-        <>
-          <path
-            d={path}
-            fill="none"
-            stroke="var(--gr-canvas-bg)"
-            strokeWidth={w + 0.5}
-            style={{ pointerEvents: 'none' }}
-          />
-          <path
-            d={path}
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth={Math.max(1.1, w * 0.36)}
-            strokeDasharray="10 8"
-            className="gr-edge-dash-normal"
-            style={{ pointerEvents: 'none' }}
-          />
-        </>
-      )}
-
-      {arch === 'railroad-ties' && (
+      {isCrystalRail && (
         <path
           d={path}
           fill="none"
-          stroke={strokeColor}
-          strokeWidth={w + 4.2}
-          strokeDasharray="2.2 8"
-          className="gr-edge-dash-slow"
-          opacity={0.82}
+          stroke={portType === 'CODE' ? '#99f6e4' : '#a7f3d0'}
+          strokeWidth={Math.max(1.8, w * 0.74)}
+          strokeDasharray="3 11"
+          strokeLinecap="round"
+          className={boosted ? 'gr-edge-dash-fast' : 'gr-edge-dash-normal'}
+          opacity={boosted ? 0.98 : 0.9}
           style={{ pointerEvents: 'none' }}
         />
       )}
+
+      {isEnchantRibbon && (
+        <path
+          d={path}
+          fill="none"
+          stroke={portType === 'VOICE' ? '#e9d5ff' : '#bae6fd'}
+          strokeWidth={Math.max(1.5, w * 0.62)}
+          strokeDasharray="10 8"
+          strokeLinecap="round"
+          className={boosted ? 'gr-edge-dash-fast' : 'gr-edge-dash-normal'}
+          opacity={boosted ? 0.96 : 0.86}
+          style={{ pointerEvents: 'none' }}
+        />
+      )}
+
+      {isSignalStitch && (
+        <path
+          d={path}
+          fill="none"
+          stroke="#f8fafc"
+          strokeWidth={Math.max(1.2, w * 0.48)}
+          strokeDasharray="4 9"
+          strokeLinecap="round"
+          className={boosted ? 'gr-edge-dash-fast' : 'gr-edge-dash-slow'}
+          opacity={0.78}
+          style={{ pointerEvents: 'none' }}
+        />
+      )}
+
+      {/* Exotic Specialty Ribbon Overlays */}
 
       {arch === 'dot-beads' && (
         <path
@@ -400,6 +552,24 @@ export const ObstacleAvoidingEdge = memo(function ObstacleAvoidingEdge({
           {renderPacketMarker(marker, strokeColor, w, packetDur, path, '0s')}
           {renderPacketMarker(marker, strokeColor, w * 0.88, packetDur, path, '0.55s')}
         </>
+      )}
+
+      {/* Midpoint Runic Port Sigil Pill (crisp on both dark and light themes) */}
+      {portType && PORT_SIGIL_LABELS[portType] && (
+        <EdgeLabelRenderer>
+          <div
+            style={{
+              position: 'absolute',
+              transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
+              pointerEvents: 'none',
+              borderColor: strokeColor,
+              color: strokeColor,
+            }}
+            className={`gr-edge-sigil-pill ${boosted ? 'gr-edge-sigil-pill-boosted' : ''}`}
+          >
+            {getPortSigil(portType)} {PORT_SIGIL_LABELS[portType]}
+          </div>
+        </EdgeLabelRenderer>
       )}
     </g>
   );

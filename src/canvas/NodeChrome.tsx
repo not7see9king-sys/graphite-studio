@@ -14,7 +14,7 @@ import { PORT_COLORS } from '@/engine/portRules';
 import type { GraphNodeData, NodeModelOverride } from '@/engine/types';
 import { NODE_REGISTRY } from '@/nodes/registry';
 import { useStudioStore } from '@/store/useStudioStore';
-import { ACCENT_STYLES, STATUS_BADGE } from './proseNodeMeta';
+import { ACCENT_STYLES, getPortHandleClass, getPortSigil, STATUS_BADGE } from './proseNodeMeta';
 
 export function NodeChrome({
   id,
@@ -73,14 +73,14 @@ export function NodeChrome({
   return (
     <>
       {/* Header */}
-      <div className={`flex items-center justify-between gap-2 rounded-t-xl border-b border-slate-800 px-3 py-2 ${accent.headerBg}`}>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${accent.dot}`} />
+      <div className={`flex items-center justify-between gap-2 rounded-t-xl border-b border-slate-800/90 px-3 py-2.5 ${accent.headerBg}`}>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className={`h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px] ${accent.dot}`} />
           <div className="min-w-0">
-            <div className="truncate text-xs font-semibold text-slate-100" title={data.title}>
+            <div className="truncate text-xs font-bold tracking-wide text-slate-100" title={data.title}>
               {data.title}
             </div>
-            <div className="text-[10px] uppercase tracking-wider text-slate-400">
+            <div className="font-mono text-[9.5px] font-semibold uppercase tracking-widest text-slate-400">
               {def.label}
             </div>
           </div>
@@ -163,18 +163,18 @@ export function NodeChrome({
                         type="target"
                         position={Position.Left}
                         id={inp.id}
+                        className={getPortHandleClass(inp.type)}
                         style={{
                           background: PORT_COLORS[inp.type].hex,
-                          width: 11,
-                          height: 11,
-                          border: '2px solid #090d16',
+                          boxShadow: `0 0 10px ${PORT_COLORS[inp.type].hex}aa`,
                           left: -6,
                         }}
                       />
                       <span
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${PORT_COLORS[inp.type].tailwind}`}
+                        className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${PORT_COLORS[inp.type].tailwind}`}
                         title={`Input (${inp.type})${inp.multiple ? ' - accepts multiple wires' : ''}`}
                       >
+                        <span className="opacity-80 text-[8px]">{getPortSigil(inp.type)}</span>
                         {inp.label}
                       </span>
                     </>
@@ -186,20 +186,20 @@ export function NodeChrome({
                   {out && (
                     <>
                       <span
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${PORT_COLORS[out.type].tailwind}`}
+                        className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${PORT_COLORS[out.type].tailwind}`}
                         title={`Output (${out.type})`}
                       >
                         {out.label}
+                        <span className="opacity-80 text-[8px]">{getPortSigil(out.type)}</span>
                       </span>
                       <Handle
                         type="source"
                         position={Position.Right}
                         id={out.id}
+                        className={getPortHandleClass(out.type)}
                         style={{
                           background: PORT_COLORS[out.type].hex,
-                          width: 11,
-                          height: 11,
-                          border: '2px solid #090d16',
+                          boxShadow: `0 0 10px ${PORT_COLORS[out.type].hex}aa`,
                           right: -6,
                         }}
                       />
