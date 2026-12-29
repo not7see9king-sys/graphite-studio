@@ -3,13 +3,13 @@
 # on AMD RX 6700 XT (12 GB Vulkan VRAM) + 31 GB System RAM via llama-server.
 #
 # Memory layout:
-#   - Attention, shared layers & KV cache -> RX 6700 XT VRAM (-ngl 99 -fa on)
-#   - Cold MoE experts & 11.5 GB Engram table -> System RAM (--cpu-moe)
-#   - Zero SSD thrashing; OpenAI-compatible API on http://127.0.0.1:10100/v1
+#   - Attention, shared layers, 18 MoE layers & KV cache -> RX 6700 XT VRAM (-ngl 99 --n-cpu-moe 22 -fa on)
+#   - Remaining 22 MoE layers & sparse mmap 11.5 GB Engram table -> Root SSD + System RAM
+#   - Zero zram swap thrashing; OpenAI-compatible API on http://127.0.0.1:10100/v1
 
 set -euo pipefail
 
-MODEL_DIR="${QWEN4_MODEL_DIR:-/mnt/exssd/models/qwen4/SC117-UD-IQ2_XS}"
+MODEL_DIR="${QWEN4_MODEL_DIR:-/home/notseeking/models/qwen4/SC117-UD-IQ2_XS}"
 SHARD1="${MODEL_DIR}/Qwen4-35B-A3B-abliterated-UD-IQ2_XS-00001-of-00002.gguf"
 SHARD2="${MODEL_DIR}/Qwen4-35B-A3B-abliterated-UD-IQ2_XS-00002-of-00002.gguf"
 BASE_URL="https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-UD-GGUF/resolve/main/UD-IQ2_XS"
