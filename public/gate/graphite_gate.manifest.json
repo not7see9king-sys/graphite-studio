@@ -1,7 +1,7 @@
 {
-  "rulesVersion": "0.1.0",
+  "rulesVersion": "0.1.1",
   "blood": "blood 0.0.26 (#9278c48e, store vintage #33f2e756)",
-  "sha256": "86a0057652e2a23c2451c74f25d43e30338547bca419a4ee8fcdbd2fd8a4325c",
-  "bytes": 93380,
-  "stampedAt": "2026-12-29T10:51:19.425Z"
+  "sha256": "1f9a9d27aa44915785689ea2e286f5653d9eb15508e259b4ffa55d7f669be6f5",
+  "bytes": 94256,
+  "stampedAt": "2026-12-29T13:41:43.505Z"
 }
