@@ -431,7 +431,9 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     const routed = routeAllEdges(rects, specs);
     const graphMs = performance.now() - tGraph;
     expect(routed.size).toBe(60);
-    expect(graphMs).toBeLessThan(3000);
+    // Measured ~390 ms on the owner's box for 100 nodes / 60 edges. A 3000 ms gate is
+    // decoration: it allowed ~8 dropped frames per route pass while reading as green.
+    expect(graphMs).toBeLessThan(800);
 
     const bigBook = Array.from({ length: 12 }, (_, idx) => {
       const body = 'Limestone dust settled over the harbour wall while Mara checked the salt-crusted lock manifest against the brass clock. '.repeat(275);

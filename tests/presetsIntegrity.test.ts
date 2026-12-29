@@ -5,6 +5,7 @@ import { topologicalSort } from '@/engine/dagRunner';
 import { isPortCompatible } from '@/engine/portRules';
 import type { StudioEdge, StudioNode } from '@/engine/types';
 import { NODE_REGISTRY } from '@/nodes/registry';
+import { ALL_PRESETS } from '@/presets';
 import { PresetDefinitionSchema } from '@/presets/schema';
 
 function collectPresetFiles(dir: string): string[] {
@@ -17,11 +18,22 @@ function collectPresetFiles(dir: string): string[] {
   return out.sort();
 }
 
-describe('All 26 Pre-Wired Presets Integrity Suite', () => {
+describe('Pre-Wired Preset Catalogue Integrity Suite', () => {
   const presetFiles = collectPresetFiles(path.resolve(__dirname, '../src/presets'));
 
-  it('contains at least 26 preset JSON files', () => {
-    expect(presetFiles.length).toBeGreaterThanOrEqual(26);
+  // An exact lockstep, not a floor: a `>= N` with N long stale cannot detect the loss
+  // of any preset, and a JSON on disk that the catalogue does not register is invisible
+  // to the UI. Both directions fail here. Tests run with VITE_BUNDLE_TIER unset, so
+  // ALL_PRESETS is the full glob (the personal tier trims at bundle time only).
+  it('registers exactly the preset JSONs on disk, each under its hyphenated stem', () => {
+    expect(ALL_PRESETS.length).toBe(presetFiles.length);
+    const stems = new Set(presetFiles.map((f) => path.basename(f, '.json').replace(/_/g, '-')));
+    expect(stems.size).toBe(presetFiles.length);
+    for (const preset of ALL_PRESETS) {
+      expect(stems.has(preset.id), `preset id ${preset.id} has no matching file`).toBe(true);
+    }
+    const ids = ALL_PRESETS.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   for (const filePath of presetFiles) {
