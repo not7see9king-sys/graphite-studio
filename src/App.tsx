@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import {
   BookMarked,
@@ -33,7 +33,6 @@ import { getPlatformAdapter, isTauriRuntime, pickStudioFile } from '@/adapters';
 import { applyHostModeToDocument, resolveHostMode, type HostMode } from '@/engine/hostMode';
 import { initAgentBridgeClient } from '@/adapters/agentBridgeClient';
 import { GraphWorkspace } from '@/canvas/GraphWorkspace';
-import { MobileStackView } from '@/canvas/MobileStackView';
 import { fetchAuthMe, getDefaultApiBaseUrl } from '@/engine/accountBilling';
 import { layoutNodesNoOverlap } from '@/engine/layoutGraph';
 import { PROVIDER_DEFAULTS } from '@/engine/modelRouter';
@@ -57,30 +56,34 @@ import {
 import { NODE_LIST } from '@/nodes/registry';
 import { ALL_PRESETS, getDefaultPreset } from '@/presets';
 import { useStudioStore } from '@/store/useStudioStore';
-import { AcademyDrawer } from '@/studio/AcademyDrawer';
-import { AccountBillingModal } from '@/studio/AccountBillingModal';
-import { CalendarModal } from '@/studio/CalendarModal';
 import { ClearConfirmModal } from '@/studio/ClearConfirmModal';
-import { CodexDrawer } from '@/studio/CodexDrawer';
-import { CommandPaletteModal } from '@/studio/CommandPaletteModal';
-import { CustomGraphWizardModal } from '@/studio/CustomGraphWizardModal';
-import { DiffViewerModal } from '@/studio/DiffViewerModal';
-import { DocumentImportModal } from '@/studio/DocumentImportModal';
-import { EngineSettingsModal } from '@/studio/EngineSettingsModal';
-import { MarketplaceModal } from '@/studio/MarketplaceModal';
-import { NodePaletteDrawer } from '@/studio/NodePaletteDrawer';
-import { NoteFullscreenModal } from '@/studio/NoteFullscreenModal';
 import {
   hasCompletedOnboardingTour,
   OnboardingTourModal,
 } from '@/studio/OnboardingTourModal';
-import { PresetGalleryModal } from '@/studio/PresetGalleryModal';
-import { SnapshotsModal } from '@/studio/SnapshotsModal';
-import { ThemeStudioModal } from '@/studio/ThemeStudioModal';
-import { UpdateModal } from '@/studio/UpdateModal';
-import { ZenEditorModal } from '@/studio/ZenEditorModal';
 import { applyStyleToDocument, resolveEffectiveStyle } from '@/theme/styleEngine';
 import { applyThemeToDocument, resolveEffectiveTheme } from '@/theme/themeEngine';
+
+// Conditionally mounted chrome - lazy so the canvas boots without the modal/drawer bulk.
+const AcademyDrawer = lazy(() => import('@/studio/AcademyDrawer').then((m) => ({ default: m.AcademyDrawer })));
+const AccountBillingModal = lazy(() => import('@/studio/AccountBillingModal').then((m) => ({ default: m.AccountBillingModal })));
+const CalendarModal = lazy(() => import('@/studio/CalendarModal').then((m) => ({ default: m.CalendarModal })));
+const CodexDrawer = lazy(() => import('@/studio/CodexDrawer').then((m) => ({ default: m.CodexDrawer })));
+const CommandPaletteModal = lazy(() => import('@/studio/CommandPaletteModal').then((m) => ({ default: m.CommandPaletteModal })));
+const CustomGraphWizardModal = lazy(() => import('@/studio/CustomGraphWizardModal').then((m) => ({ default: m.CustomGraphWizardModal })));
+const DiffViewerModal = lazy(() => import('@/studio/DiffViewerModal').then((m) => ({ default: m.DiffViewerModal })));
+const DocumentImportModal = lazy(() => import('@/studio/DocumentImportModal').then((m) => ({ default: m.DocumentImportModal })));
+const EngineSettingsModal = lazy(() => import('@/studio/EngineSettingsModal').then((m) => ({ default: m.EngineSettingsModal })));
+const MarketplaceModal = lazy(() => import('@/studio/MarketplaceModal').then((m) => ({ default: m.MarketplaceModal })));
+const MobileStackView = lazy(() => import('@/canvas/MobileStackView').then((m) => ({ default: m.MobileStackView })));
+const NodePaletteDrawer = lazy(() => import('@/studio/NodePaletteDrawer').then((m) => ({ default: m.NodePaletteDrawer })));
+const NoteFullscreenModal = lazy(() => import('@/studio/NoteFullscreenModal').then((m) => ({ default: m.NoteFullscreenModal })));
+const PresetGalleryModal = lazy(() => import('@/studio/PresetGalleryModal').then((m) => ({ default: m.PresetGalleryModal })));
+const SnapshotsModal = lazy(() => import('@/studio/SnapshotsModal').then((m) => ({ default: m.SnapshotsModal })));
+const ThemeStudioModal = lazy(() => import('@/studio/ThemeStudioModal').then((m) => ({ default: m.ThemeStudioModal })));
+const UpdateModal = lazy(() => import('@/studio/UpdateModal').then((m) => ({ default: m.UpdateModal })));
+const ZenEditorModal = lazy(() => import('@/studio/ZenEditorModal').then((m) => ({ default: m.ZenEditorModal })));
+
 
 export function App() {
   const projectTitle = useStudioStore((s) => s.projectTitle);
@@ -839,6 +842,7 @@ export function App() {
           )}
         </div>
 
+        <Suspense fallback={null}>
         {leftDrawerOpen && (
           <div className="pointer-events-auto absolute inset-y-0 left-0 z-30 shadow-2xl">
             <NodePaletteDrawer />
@@ -856,6 +860,7 @@ export function App() {
             <AcademyDrawer />
           </div>
         )}
+        </Suspense>
 
         {/* Toast Notification Banner (z-[100] so Zen Editor & modals never cover it) */}
         {toastMessage && (
@@ -879,6 +884,7 @@ export function App() {
 
       {/* In-App Dark-Mode Modals */}
       {activeModal === 'presets' && <PresetGalleryModal />}
+      <Suspense fallback={null}>
       {activeModal === 'customWizard' && <CustomGraphWizardModal />}
       {activeModal === 'engine' && <EngineSettingsModal />}
       {activeModal === 'zen' && <ZenEditorModal />}
@@ -893,6 +899,7 @@ export function App() {
       {activeModal === 'calendar' && <CalendarModal />}
       {activeModal === 'noteFullscreen' && <NoteFullscreenModal />}
       {activeModal === 'updates' && <UpdateModal />}
+        </Suspense>
       {activeModal === 'tour' && <OnboardingTourModal />}
       <input
         ref={projectOpenInputRef}
