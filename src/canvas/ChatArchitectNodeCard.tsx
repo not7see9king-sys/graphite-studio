@@ -10,6 +10,8 @@ import {
   EyeOff,
   FileText,
   Loader2,
+  Mic,
+  MicOff,
   Paperclip,
   RefreshCw,
   Send,
@@ -24,6 +26,11 @@ import { BUILT_IN_SKILLS } from '@/engine/builtInSkills';
 import { extractDocumentFromFile } from '@/engine/documentImporter';
 import { EFFORT_LEVELS, PROVIDER_DEFAULTS } from '@/engine/modelRouter';
 import { PORT_COLORS } from '@/engine/portRules';
+import {
+  joinTranscriptSegments,
+  startLiveDictation,
+  type TinyAsrLiveSession,
+} from '@/engine/tinyAsrClient';
 import type { GraphNodeData, NodeModelOverride } from '@/engine/types';
 import { extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
 import { NODE_REGISTRY } from '@/nodes/registry';
@@ -87,9 +94,59 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
   const [expandedThinkingIds, setExpandedThinkingIds] = useState<Record<string, boolean>>({});
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [isDictating, setIsDictating] = useState(false);
+  const [dictateBusy, setDictateBusy] = useState(false);
+  const [livePartial, setLivePartial] = useState('');
+  const dictationRef = useRef<TinyAsrLiveSession | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const autoScrollRef = useRef<boolean>(true);
   const attachInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      void dictationRef.current?.stop().catch(() => {});
+      dictationRef.current = null;
+    };
+  }, []);
+
+  const handleToggleChatDictation = async () => {
+    if (isDictating || dictationRef.current?.isActive()) {
+      setDictateBusy(true);
+      try {
+        await dictationRef.current?.stop();
+      } finally {
+        dictationRef.current = null;
+        setIsDictating(false);
+        setDictateBusy(false);
+        setLivePartial('');
+      }
+      return;
+    }
+    if (dictateBusy) return;
+    setDictateBusy(true);
+    try {
+      const session = await startLiveDictation({
+        lang: 'en',
+        onStatus: (msg) => showToast(msg),
+        onPartial: (partial) => setLivePartial(partial),
+        onCommit: (committed) => {
+          setDraftInput((prev) => joinTranscriptSegments(prev, committed));
+        },
+        onError: (err) => {
+          showToast(`TinyASR: ${err}`);
+          setIsDictating(false);
+          setLivePartial('');
+        },
+      });
+      dictationRef.current = session;
+      setIsDictating(true);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to start offline dictation.');
+      setIsDictating(false);
+    } finally {
+      setDictateBusy(false);
+    }
+  };
 
   const showThinking = Boolean(data.fields.showThinking ?? true);
 
@@ -790,6 +847,17 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
           </div>
         )}
 
+        {isDictating && (
+          <div className="flex items-center justify-between gap-2 rounded-md border border-rose-500/35 bg-rose-950/40 px-2 py-1 text-[10px] text-rose-200">
+            <span className="inline-flex items-center gap-1.5 min-w-0">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400 animate-ping" />
+              <span className="truncate italic">
+                {livePartial || 'TinyASR listening offline...'}
+              </span>
+            </span>
+          </div>
+        )}
+
         <div className="flex items-end gap-2">
           <button
             type="button"
@@ -808,6 +876,29 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-950 text-slate-300 hover:border-sky-500/50 hover:text-sky-300 disabled:opacity-40"
           >
             <Paperclip className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            disabled={isBusy || (dictateBusy && !isDictating)}
+            onClick={() => void handleToggleChatDictation()}
+            title={
+              isDictating
+                ? 'Stop offline voice dictation'
+                : 'Dictate prompt offline via TinyASR WebAssembly'
+            }
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors disabled:opacity-40 ${
+              isDictating
+                ? 'border-rose-400 bg-rose-500/25 text-rose-200 animate-pulse'
+                : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-rose-500/50 hover:text-rose-300'
+            }`}
+          >
+            {dictateBusy && !isDictating ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isDictating ? (
+              <MicOff className="h-4 w-4" />
+            ) : (
+              <Mic className="h-4 w-4" />
+            )}
           </button>
           <input
             ref={attachInputRef}

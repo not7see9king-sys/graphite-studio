@@ -4,8 +4,11 @@ import {
   Clock,
   Download,
   Eye,
+  FileAudio,
   Loader2,
   Lock,
+  Mic,
+  MicOff,
   Pause,
   Play,
   Printer,
@@ -17,9 +20,15 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { getPlatformAdapter } from '@/adapters';
+import { getPlatformAdapter, pickStudioFile } from '@/adapters';
 import type { VoiceStudioStatus } from '@/adapters/types';
 import { analyzeCraftDiagnostics, normalizeManuscriptText } from '@/engine/craftDiagnostics';
+import {
+  joinTranscriptSegments,
+  startLiveDictation,
+  transcribeAudioFile,
+  type TinyAsrLiveSession,
+} from '@/engine/tinyAsrClient';
 import {
   formatVoiceLabel,
   loadVoiceStudioSettings,
@@ -189,8 +198,15 @@ export function ZenEditorModal() {
   }, [targetNode]);
 
   const [text, setText] = useState(initialText);
+  const textRef = useRef(initialText);
+  textRef.current = text;
   const [xrayEnabled, setXrayEnabled] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isDictating, setIsDictating] = useState(false);
+  const [dictateBusy, setDictateBusy] = useState(false);
+  const [livePartial, setLivePartial] = useState('');
+  const dictationRef = useRef<TinyAsrLiveSession | null>(null);
+  const audioFileInputRef = useRef<HTMLInputElement | null>(null);
   const [vsStatus, setVsStatus] = useState<VoiceStudioStatus | null>(null);
   const [selectedVoice, setSelectedVoice] = useState<string>(() => loadVoiceStudioSettings().voice);
   const [zenNotice, setZenNotice] = useState<string | null>(null);
@@ -255,6 +271,8 @@ export function ZenEditorModal() {
     return () => {
       active = false;
       void stopReadAloudSmart().catch(() => {});
+      void dictationRef.current?.stop().catch(() => {});
+      dictationRef.current = null;
     };
   }, []);
 
@@ -435,6 +453,93 @@ export function ZenEditorModal() {
     }
   };
 
+  const handleToggleDictation = async () => {
+    if (isDictating || dictationRef.current?.isActive()) {
+      setDictateBusy(true);
+      try {
+        await dictationRef.current?.stop();
+      } finally {
+        dictationRef.current = null;
+        setIsDictating(false);
+        setDictateBusy(false);
+        setLivePartial('');
+      }
+      return;
+    }
+    if (dictateBusy) return;
+    setDictateBusy(true);
+    try {
+      const session = await startLiveDictation({
+        lang: 'en',
+        onStatus: (msg) => setZenNotice(msg),
+        onPartial: (partial) => setLivePartial(partial),
+        onCommit: (committed) => {
+          const el = textareaRef.current;
+          const current = textRef.current;
+          const start = el ? el.selectionStart : selectionRangeRef.current.start;
+          const end = el ? el.selectionEnd : selectionRangeRef.current.end;
+          let next: string;
+          if (el && start >= 0 && start < current.length) {
+            const before = current.slice(0, start);
+            const after = current.slice(end);
+            const joined = joinTranscriptSegments(before, committed);
+            const spacer = after && !/^\s/.test(after) ? ' ' : '';
+            next = `${joined}${spacer}${after}`;
+            const caret = joined.length;
+            selectionRangeRef.current = { start: caret, end: caret };
+            window.requestAnimationFrame(() => {
+              if (textareaRef.current) {
+                textareaRef.current.selectionStart = caret;
+                textareaRef.current.selectionEnd = caret;
+              }
+            });
+          } else {
+            next = joinTranscriptSegments(current, committed);
+          }
+          persistText(next);
+        },
+        onError: (err) => {
+          notifyZen(`TinyASR error: ${err}`);
+          setIsDictating(false);
+          setLivePartial('');
+        },
+      });
+      dictationRef.current = session;
+      setIsDictating(true);
+    } catch (err) {
+      notifyZen(err instanceof Error ? err.message : 'Offline dictation failed to start.');
+      setIsDictating(false);
+    } finally {
+      setDictateBusy(false);
+    }
+  };
+
+  const handleTranscribeAudioFile = async (file: File) => {
+    if (dictateBusy) return;
+    setDictateBusy(true);
+    try {
+      const res = await transcribeAudioFile(file, {
+        lang: 'en',
+        onStatus: (msg) => setZenNotice(msg),
+        onProgress: (pct) => setZenNotice(`Transcribing "${file.name}" offline... ${pct}%`),
+      });
+      if (!res.text) {
+        notifyZen(`No speech detected in "${file.name}".`);
+        return;
+      }
+      const next = textRef.current.trim()
+        ? `${textRef.current.trimEnd()}\n\n${res.text}`
+        : res.text;
+      persistText(next);
+      const speed = res.rtf > 0 ? `${(1 / res.rtf).toFixed(1)}x realtime` : 'offline';
+      notifyZen(`Transcribed "${file.name}" (${countWords(res.text)} words, ${speed} via TinyASR).`);
+    } catch (err) {
+      notifyZen(err instanceof Error ? err.message : `Could not transcribe "${file.name}".`);
+    } finally {
+      setDictateBusy(false);
+    }
+  };
+
   const handleSaveToProject = async () => {
     if (!projectRoot) {
       showToast('Open a project folder first to save directly to disk.');
@@ -512,6 +617,58 @@ export function ZenEditorModal() {
             <Clock className="h-3.5 w-3.5" />
             State Delta
           </button>
+
+          <button
+            type="button"
+            disabled={dictateBusy && !isDictating}
+            onClick={() => void handleToggleDictation()}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+              isDictating
+                ? 'border-rose-400 bg-rose-500/25 text-rose-100 animate-pulse'
+                : 'border-slate-700 bg-slate-800 text-slate-200 hover:border-rose-500/40 hover:text-rose-200'
+            } disabled:opacity-50`}
+            title="Offline live voice dictation via TinyASR WebAssembly (no audio leaves device)"
+          >
+            {dictateBusy && !isDictating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : isDictating ? (
+              <MicOff className="h-3.5 w-3.5" />
+            ) : (
+              <Mic className="h-3.5 w-3.5" />
+            )}
+            {isDictating ? 'Stop Mic' : 'Dictate'}
+          </button>
+
+          <button
+            type="button"
+            disabled={dictateBusy || isDictating}
+            onClick={() =>
+              void pickStudioFile(
+                {
+                  title: 'Transcribe Audio File Offline (TinyASR)',
+                  extensions: ['wav', 'mp3', 'm4a', 'ogg', 'webm', 'flac'],
+                },
+                audioFileInputRef.current,
+                (file) => void handleTranscribeAudioFile(file)
+              )
+            }
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-200 hover:border-sky-500/45 hover:text-sky-200 disabled:opacity-40"
+            title="Transcribe .wav, .mp3, .m4a, .ogg, .webm, or .flac recording offline via TinyASR"
+          >
+            <FileAudio className="h-3.5 w-3.5" />
+            Audio-&gt;Text
+          </button>
+          <input
+            ref={audioFileInputRef}
+            type="file"
+            accept=".wav,.mp3,.m4a,.ogg,.webm,.flac,audio/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void handleTranscribeAudioFile(file);
+              e.target.value = '';
+            }}
+          />
 
           <button
             type="button"
@@ -760,6 +917,26 @@ export function ZenEditorModal() {
           )}
         </div>
       </div>
+
+      {/* Live TinyASR Partial Dictation Strip */}
+      {isDictating && (
+        <div className="flex items-center justify-between gap-2 border-b border-rose-500/35 bg-rose-950/35 px-4 py-1.5 text-xs text-rose-100">
+          <span className="inline-flex items-center gap-2 min-w-0">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-rose-400 animate-ping" />
+            <span className="font-semibold text-rose-200">TinyASR Offline Mic:</span>
+            <span className="truncate italic text-rose-100/90">
+              {livePartial || 'Listening... speak naturally; words commit automatically.'}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleToggleDictation()}
+            className="shrink-0 rounded border border-rose-400/50 bg-rose-500/20 px-2 py-0.5 text-[11px] font-medium text-rose-100 hover:bg-rose-500/35"
+          >
+            Stop
+          </button>
+        </div>
+      )}
 
       {/* Visible In-Editor Status Notice (export paths, Read Aloud feedback, polish notices) */}
       {zenNotice && (

@@ -15,3 +15,5 @@ training/open_weights/gguf_local/
 training/*.jsonl
 docs/showcase/*.mp4
 exports/
+public/tinyasr/*.tzf.gz
+__pycache__/

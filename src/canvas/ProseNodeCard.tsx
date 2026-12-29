@@ -15,6 +15,7 @@ import {
   Cpu,
   Database,
   Download,
+  FileAudio,
   FilePlus2,
   GitCompare,
   Globe,
@@ -22,6 +23,8 @@ import {
   Loader2,
   Lock,
   Maximize2,
+  Mic,
+  MicOff,
   Pause,
   Pin,
   Play,
@@ -50,6 +53,12 @@ import { extractDocumentFromFile } from '@/engine/documentImporter';
 import { buildXlsxBytes, extractCsvFromXlsxBytes } from '@/engine/xlsxExporter';
 import { PROVIDER_DEFAULTS } from '@/engine/modelRouter';
 import { PORT_COLORS } from '@/engine/portRules';
+import {
+  joinTranscriptSegments,
+  startLiveDictation,
+  transcribeAudioFile,
+  type TinyAsrLiveSession,
+} from '@/engine/tinyAsrClient';
 import type { GraphNodeData, NodeModelOverride } from '@/engine/types';
 import { BEAT_TEMPLATES } from '@/nodes/beatTemplates';
 import { NODE_REGISTRY } from '@/nodes/registry';
@@ -202,9 +211,21 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
   const [calSelectedDate, setCalSelectedDate] = useState(() => toIsoDate(new Date()));
   const [calQuickTitle, setCalQuickTitle] = useState('');
   const [invoiceFormatConfirmed, setInvoiceFormatConfirmed] = useState(() => loadInvoiceProfile().formatConfirmed);
+  const [meetingDictating, setMeetingDictating] = useState(false);
+  const [meetingAudioBusy, setMeetingAudioBusy] = useState(false);
+  const [meetingLivePartial, setMeetingLivePartial] = useState('');
+  const meetingDictationRef = useRef<TinyAsrLiveSession | null>(null);
+  const meetingAudioInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const draftFileInputRef = useRef<HTMLInputElement | null>(null);
   const sheetFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      void meetingDictationRef.current?.stop().catch(() => {});
+      meetingDictationRef.current = null;
+    };
+  }, []);
 
   // Work & Billable Timer state (stored on node fields so off-screen monitor & persistence stay synced)
   const timerState = String(data.fields.timerState || 'idle') as 'idle' | 'running' | 'paused' | 'locked';
@@ -1030,7 +1051,8 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
         data.nodeType === 'invoiceNode' ||
         data.nodeType === 'messagingHub' ||
         data.nodeType === 'epubTypesetter' ||
-        data.nodeType === 'kanbanTaskBoard') && (
+        data.nodeType === 'kanbanTaskBoard' ||
+        data.nodeType === 'meetingMinutesExtractor') && (
         <div className="nodrag flex flex-wrap items-center gap-2 rounded-b-xl border-t border-slate-800 bg-slate-950/80 px-3 py-2">
           {data.nodeType === 'spreadsheetGrid' && (
             <>
@@ -1739,6 +1761,168 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
               <Calendar className="h-3.5 w-3.5" />
               Push Deadlines to Calendar
             </button>
+          )}
+          {data.nodeType === 'meetingMinutesExtractor' && (
+            <div className="w-full space-y-1.5">
+              {meetingDictating && (
+                <div className="flex items-center gap-1.5 rounded border border-rose-500/35 bg-rose-950/40 px-2 py-1 text-[10px] text-rose-200">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400 animate-ping" />
+                  <span className="truncate italic">
+                    {meetingLivePartial || 'TinyASR recording meeting audio offline...'}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={meetingAudioBusy && !meetingDictating}
+                  onClick={() => {
+                    void (async () => {
+                      if (meetingDictating || meetingDictationRef.current?.isActive()) {
+                        setMeetingAudioBusy(true);
+                        try {
+                          await meetingDictationRef.current?.stop();
+                        } finally {
+                          meetingDictationRef.current = null;
+                          setMeetingDictating(false);
+                          setMeetingAudioBusy(false);
+                          setMeetingLivePartial('');
+                        }
+                        return;
+                      }
+                      setMeetingAudioBusy(true);
+                      try {
+                        const session = await startLiveDictation({
+                          lang: 'en',
+                          onStatus: (msg) => showToast(msg),
+                          onPartial: (partial) => setMeetingLivePartial(partial),
+                          onCommit: (committed) => {
+                            const curr = String(
+                              useStudioStore.getState().nodes.find((n) => n.id === id)?.data.fields
+                                .rawTranscript || ''
+                            );
+                            updateNodeField(id, 'rawTranscript', joinTranscriptSegments(curr, committed));
+                          },
+                          onError: (err) => {
+                            showToast(`TinyASR: ${err}`);
+                            setMeetingDictating(false);
+                            setMeetingLivePartial('');
+                          },
+                        });
+                        meetingDictationRef.current = session;
+                        setMeetingDictating(true);
+                      } catch (err) {
+                        showToast(err instanceof Error ? err.message : 'Unable to start offline dictation.');
+                        setMeetingDictating(false);
+                      } finally {
+                        setMeetingAudioBusy(false);
+                      }
+                    })();
+                  }}
+                  className={`inline-flex flex-1 items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-medium ${
+                    meetingDictating
+                      ? 'border-rose-400 bg-rose-500/25 text-rose-100 animate-pulse'
+                      : 'border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25'
+                  } disabled:opacity-40`}
+                  title="Dictate live meeting notes offline via TinyASR WASM"
+                >
+                  {meetingAudioBusy && !meetingDictating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : meetingDictating ? (
+                    <MicOff className="h-3.5 w-3.5" />
+                  ) : (
+                    <Mic className="h-3.5 w-3.5" />
+                  )}
+                  {meetingDictating ? 'Stop Mic' : 'Dictate'}
+                </button>
+                <button
+                  type="button"
+                  disabled={meetingAudioBusy || meetingDictating}
+                  onClick={() =>
+                    void pickStudioFile(
+                      {
+                        title: 'Transcribe Meeting Recording Offline (TinyASR)',
+                        extensions: ['wav', 'mp3', 'm4a', 'ogg', 'webm', 'flac'],
+                      },
+                      meetingAudioInputRef.current,
+                      (file) => {
+                        void (async () => {
+                          setMeetingAudioBusy(true);
+                          try {
+                            const res = await transcribeAudioFile(file, {
+                              lang: 'en',
+                              onStatus: (msg) => showToast(msg),
+                            });
+                            if (!res.text) {
+                              showToast(`No speech detected in "${file.name}".`);
+                              return;
+                            }
+                            const curr = String(
+                              useStudioStore.getState().nodes.find((n) => n.id === id)?.data.fields
+                                .rawTranscript || ''
+                            );
+                            const next = curr.trim() ? `${curr.trimEnd()}\n\n${res.text}` : res.text;
+                            updateNodeField(id, 'rawTranscript', next);
+                            const speed = res.rtf > 0 ? `${(1 / res.rtf).toFixed(1)}x realtime` : 'offline';
+                            showToast(`Transcribed "${file.name}" (${speed} via TinyASR).`);
+                          } catch (err) {
+                            showToast(
+                              err instanceof Error ? err.message : `Failed to transcribe "${file.name}".`
+                            );
+                          } finally {
+                            setMeetingAudioBusy(false);
+                          }
+                        })();
+                      }
+                    )
+                  }
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2 py-1.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25 disabled:opacity-40"
+                  title="Transcribe .wav, .mp3, .m4a, .ogg, .webm, or .flac recording offline via TinyASR"
+                >
+                  <FileAudio className="h-3.5 w-3.5" />
+                  Transcribe Audio
+                </button>
+                <input
+                  ref={meetingAudioInputRef}
+                  type="file"
+                  accept=".wav,.mp3,.m4a,.ogg,.webm,.flac,audio/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      void (async () => {
+                        setMeetingAudioBusy(true);
+                        try {
+                          const res = await transcribeAudioFile(file, {
+                            lang: 'en',
+                            onStatus: (msg) => showToast(msg),
+                          });
+                          if (!res.text) {
+                            showToast(`No speech detected in "${file.name}".`);
+                            return;
+                          }
+                          const curr = String(
+                            useStudioStore.getState().nodes.find((n) => n.id === id)?.data.fields
+                              .rawTranscript || ''
+                          );
+                          const next = curr.trim() ? `${curr.trimEnd()}\n\n${res.text}` : res.text;
+                          updateNodeField(id, 'rawTranscript', next);
+                          const speed = res.rtf > 0 ? `${(1 / res.rtf).toFixed(1)}x realtime` : 'offline';
+                          showToast(`Transcribed "${file.name}" (${speed} via TinyASR).`);
+                        } catch (err) {
+                          showToast(
+                            err instanceof Error ? err.message : `Failed to transcribe "${file.name}".`
+                          );
+                        } finally {
+                          setMeetingAudioBusy(false);
+                        }
+                      })();
+                    }
+                    e.target.value = '';
+                  }}
+                />
+              </div>
+            </div>
           )}
           {data.nodeType === 'manuscriptStudio' && (
             <>
