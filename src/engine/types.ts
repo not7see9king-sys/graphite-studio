@@ -174,6 +174,8 @@ export interface SlopGateReport {
   score: number; // 0 (clean) to 100 (heavy slop)
   threshold: number;
   passed: boolean;
+  /** Rules that block outright regardless of score (weight >= 12 structural crutches). */
+  blockedBy: string[];
   wordCount: number;
   breakdown: {
     cliche: number;

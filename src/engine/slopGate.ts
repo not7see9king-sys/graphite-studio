@@ -136,6 +136,7 @@ export function runSlopGate(text: string, options: SlopGateOptions = {}): SlopGa
       score: 0,
       threshold,
       passed: true,
+      blockedBy: [],
       wordCount: 0,
       breakdown: { cliche: 0, structuralCrutch: 0, filterHedge: 0, cadence: 0, punctuation: 0 },
       violations: [],
@@ -188,7 +189,12 @@ export function runSlopGate(text: string, options: SlopGateOptions = {}): SlopGa
       }
     }
   }
-  clichePts = Math.min(25, clichePts);
+  // Density, not accumulation: the raw pools are normalised to a per-1000-word basis before
+  // the cap. 40 cliches in a 60k manuscript (1 per 1,500 words) is invisible to a reader and
+  // must not score like 40 cliches in a 300-word draft. wordCount == 1000 reproduces the old
+  // calibration exactly; the reference length is deliberate. (Owner ruling, audit 2026-12.)
+  const densityK = Math.max(1000 / wordCount, 0);
+  clichePts = Math.min(25, Math.round(clichePts * densityK));
 
   // Tier 2: Structural AI Crutches (max 30 pts)
   const proseScan = extractProseForScan(cleanText);
@@ -243,7 +249,7 @@ export function runSlopGate(text: string, options: SlopGateOptions = {}): SlopGa
       suggestion: 'Trim repeated "X, never Y" contrasts and state the positive fact directly.',
     });
   }
-  crutchPts = Math.min(30, crutchPts);
+  crutchPts = Math.min(30, Math.round(crutchPts * densityK));
 
   // Tier 3: Filter Verbs, Hedges & Adverb Density (max 20 pts)
   const filterMatches = cleanText.match(FILTER_VERBS) ?? [];
@@ -413,13 +419,21 @@ export function runSlopGate(text: string, options: SlopGateOptions = {}): SlopGa
   punctPts = Math.min(10, punctPts);
 
   const score = Math.min(100, Math.round(clichePts + crutchPts + filterPts + cadencePts + punctPts));
-  const passed = score <= threshold;
+  // Hard-block floor (mirrors both Python ports): a single heavy structural crutch blocks
+  // even under threshold. Without it the gate is purely additive and one severe defect
+  // hiding among passable ones gates nothing - the exact failure the owner rejected.
+  const blockedBy = violations
+    .filter((v) => v.tier === 'structural-crutch' && v.weight >= 12)
+    .map((v) => v.rule);
+  const passed = score <= threshold && blockedBy.length === 0;
 
   const redlineInstructions =
     violations.length === 0
       ? `ZERO-AI SLOP GATE PASSED (Score: ${score}/100, threshold <= ${threshold}). No structural or lexical slop detected.`
       : [
-          `ZERO-AI SLOP GATE ${passed ? 'PASSED WITH NOTES' : 'BLOCKED'} — Slop Score: ${score}/100 (Threshold <= ${threshold})`,
+          `ZERO-AI SLOP GATE ${passed ? 'PASSED WITH NOTES' : 'BLOCKED'} — Slop Score: ${score}/100 (Threshold <= ${threshold})${
+            blockedBy.length > 0 ? ` | HARD BLOCK: ${blockedBy[0]}` : ''
+          }`,
           `MANDATORY SURGICAL FIXES:`,
           ...violations.map((v, idx) => `${idx + 1}. [${v.tier.toUpperCase()}] ${v.rule} -> "${v.excerpt}" | FIX: ${v.suggestion}`),
         ].join('\n');
@@ -428,6 +442,7 @@ export function runSlopGate(text: string, options: SlopGateOptions = {}): SlopGa
     score,
     threshold,
     passed,
+    blockedBy,
     wordCount,
     breakdown: {
       cliche: clichePts,

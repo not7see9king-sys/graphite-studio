@@ -98,11 +98,13 @@ describe('page render node', () => {
     expect(out?.output).toContain('could not start Obscura');
   });
 
+  // Per-test budget: the fetch path starves under parallel suite load (passes at ~140 ms
+  // in isolation). Fixed budget, not a retry loop, so CI is deterministic.
   it('falls back to the plain fetcher for text when no renderer exists', async () => {
     const out = await runWith(new WebAdapter(), { url: 'https://example.org', mode: 'text' });
     expect(out?.metrics?.mode).toBe('fallback-http');
     expect(out?.metrics?.renderer).toBe('reqwest');
-  });
+  }, 15000);
 
   it('refuses to fake a render for modes the fallback cannot serve', async () => {
     const out = await runWith(new WebAdapter(), { url: 'https://example.org', mode: 'screenshot' });
