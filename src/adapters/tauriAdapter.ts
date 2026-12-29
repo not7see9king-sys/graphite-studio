@@ -57,26 +57,16 @@ export class TauriAdapter implements PlatformAdapter {
         if (!kdePicked.trim()) return null;
         selected = kdePicked;
       }
-    } catch {
-      // Fall through to Tauri plugin dialog
+    } catch (err) {
+      // The command itself failed (missing dialog backend on an unusual system). Surfacing
+      // it beats a silent cancel: the only alternative dialog path used to mint paths the
+      // sandbox now (correctly) refuses, so "nothing happened" would be the worst report.
+      throw new Error(`File dialog unavailable: ${String(err)}`);
     }
-    if (!selected) {
-      const { open } = await import('@tauri-apps/plugin-dialog');
-      const filters =
-        options?.extensions && options.extensions.length > 0
-          ? [
-              { name: 'Supported Files', extensions: options.extensions },
-              { name: 'All Files', extensions: ['*'] },
-            ]
-          : [{ name: 'All Files', extensions: ['*'] }];
-      const dialogRes = await open({
-        directory: false,
-        multiple: false,
-        title: options?.title ?? 'Select File',
-        filters,
-      });
-      selected = typeof dialogRes === 'string' && dialogRes ? dialogRes : null;
-    }
+    // A JS-side dialog is no longer an option: pick_native_file now covers every platform
+    // (kdialog -> zenity -> the dialog plugin *from Rust*), and its result is the only thing
+    // that grants read_file_bytes for an absolute path (project_fs.rs). A path minted here
+    // would be refused by design.
     if (!selected) return null;
     const rawBytes = await invoke<number[]>('read_file_bytes', { path: selected });
     const name = selected.split(/[\\/]/).pop() || 'document';
@@ -113,24 +103,11 @@ export class TauriAdapter implements PlatformAdapter {
         if (!nativeSaved.trim()) return null;
         chosenPath = nativeSaved;
       }
-    } catch {
-      // Fall through to Tauri plugin save dialog
-    }
-    if (!chosenPath) {
-      const { save } = await import('@tauri-apps/plugin-dialog');
-      const filters =
-        options.extensions && options.extensions.length > 0
-          ? [
-              { name: options.filterLabel ?? 'Export File', extensions: options.extensions },
-              { name: 'All Files', extensions: ['*'] },
-            ]
-          : [{ name: 'All Files', extensions: ['*'] }];
-      const res = await save({
-        title,
-        defaultPath: options.defaultFileName,
-        filters,
-      });
-      chosenPath = typeof res === 'string' && res ? res : null;
+    } catch (err) {
+      // Same rule as pickFile: the Rust command covers every platform and is the only
+      // source of a write grant; a failure must be reported, not papered over with a
+      // renderer-side dialog whose chosen path the sandbox refuses.
+      throw new Error(`Save dialog unavailable: ${String(err)}`);
     }
     if (!chosenPath) return null;
 

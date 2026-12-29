@@ -1,7 +1,91 @@
 use serde::Serialize;
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
+use std::sync::{LazyLock, Mutex};
+use std::time::{Duration, Instant};
+
+/// Paths the user actually chose in a Graphite dialog. The absolute-path commands below
+/// (`read_file_bytes`, `write_absolute_file`, `write_absolute_bytes`) exist ONLY to move
+/// bytes to/from a file the user picked; a canvas, preset or compromised webview must not
+/// be able to name `/home/user/.bashrc` and have it written. A dialog result is therefore
+/// registered here with a TTL, and the trio refuses anything unregistered.
+///
+/// This is the standard sandbox shape (VS Code's dialog-grant model): the capability is
+/// minted by the side that showed the dialog, never by the side that asks to write.
+/// Chosen paths stay valid for 15 minutes so a multi-file export or a re-run of the same
+/// node does not need a fresh dialog; after that, the user is asked again.
+const DIALOG_GRANT_TTL: Duration = Duration::from_secs(15 * 60);
+
+static DIALOG_GRANTS: LazyLock<Mutex<HashMap<PathBuf, Instant>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Canonicalise a dialog result. A save-dialog path may not exist yet, so fall back to
+/// canonicalising the parent and re-joining the file name (kills symlink tricks either way).
+fn canonicalize_grantable(path: &Path) -> Option<PathBuf> {
+    if let Ok(canon) = fs::canonicalize(path) {
+        return Some(canon);
+    }
+    let parent = path.parent()?;
+    let file = path.file_name()?;
+    Some(fs::canonicalize(parent).ok()?.join(file))
+}
+
+pub fn grant_dialog_path(raw: &str) {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return;
+    }
+    if let Some(canon) = canonicalize_grantable(Path::new(trimmed)) {
+        if let Ok(mut grants) = DIALOG_GRANTS.lock() {
+            grants.insert(canon, Instant::now());
+        }
+    }
+}
+
+fn is_granted(raw: &str) -> bool {
+    let Some(canon) = canonicalize_grantable(Path::new(raw.trim())) else {
+        return false;
+    };
+    let Ok(mut grants) = DIALOG_GRANTS.lock() else {
+        return false;
+    };
+    // Opportunistic prune: the map is bounded by dialogs shown, but a long-lived session
+    // should not accumulate stale entries forever.
+    grants.retain(|_, minted| minted.elapsed() < DIALOG_GRANT_TTL);
+    grants.contains_key(&canon)
+}
+
+#[cfg(test)]
+mod grant_tests {
+    use super::*;
+
+    #[test]
+    fn absolute_paths_are_refused_until_a_dialog_grants_them() {
+        let dir = std::env::temp_dir().join(format!("grants-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("export.md");
+        fs::write(&f, b"x").unwrap();
+        let p = f.to_string_lossy().into_owned();
+
+        assert!(!is_granted(&p), "unwitnessed path must be refused");
+        assert!(require_dialog_grant(&p).is_err());
+
+        grant_dialog_path(&p);
+        assert!(is_granted(&p), "dialog-picked path must be accepted");
+        assert!(require_dialog_grant(&p).is_ok());
+
+        // A sibling nobody picked is still refused (the grant is per file, not per directory).
+        let other = dir.join("other.md");
+        assert!(!is_granted(&other.to_string_lossy()));
+
+        // Empty / non-existent-with-no-parent paths can never be granted by accident.
+        grant_dialog_path("   ");
+        assert!(!is_granted("   "));
+        fs::remove_dir_all(&dir).ok();
+    }
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -81,8 +165,19 @@ pub fn read_text_file(project_root: String, relative_path: String) -> Result<Str
 
 #[tauri::command]
 pub fn read_file_bytes(path: String) -> Result<Vec<u8>, String> {
+    require_dialog_grant(&path)?;
     let target = PathBuf::from(&path);
     fs::read(&target).map_err(|e| format!("Failed to read {:?}: {}", target, e))
+}
+
+fn require_dialog_grant(path: &str) -> Result<(), String> {
+    if is_granted(path) {
+        return Ok(());
+    }
+    Err(
+        "This absolute path was not chosen in a Graphite dialog (grants expire after 15 minutes).          Pick or save the file again."
+            .to_string(),
+    )
 }
 
 #[tauri::command]
@@ -104,6 +199,7 @@ pub fn write_absolute_file(path: String, content: String) -> Result<(), String> 
     if !target.is_absolute() {
         return Err("write_absolute_file requires an explicit absolute path.".to_string());
     }
+    require_dialog_grant(&path)?;
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("Failed to create dir: {}", e))?;
     }
@@ -116,6 +212,7 @@ pub fn write_absolute_bytes(path: String, bytes: Vec<u8>) -> Result<(), String> 
     if !target.is_absolute() {
         return Err("write_absolute_bytes requires an explicit absolute path.".to_string());
     }
+    require_dialog_grant(&path)?;
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("Failed to create dir: {}", e))?;
     }

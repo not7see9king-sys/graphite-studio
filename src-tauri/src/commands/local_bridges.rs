@@ -940,6 +940,7 @@ pub fn pick_native_folder(title: Option<String>, start_dir: Option<String>) -> R
                     let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
                     if out.status.success() {
                         let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        super::project_fs::grant_dialog_path(&picked);
                         return Ok(Some(picked));
                     }
                     return Ok(Some(String::new()));
@@ -956,6 +957,7 @@ pub fn pick_native_folder(title: Option<String>, start_dir: Option<String>) -> R
                     let out = cmd.output().map_err(|e| format!("zenity failed: {}", e))?;
                     if out.status.success() {
                         let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        super::project_fs::grant_dialog_path(&picked);
                         return Ok(Some(picked));
                     }
                     return Ok(Some(String::new()));
@@ -971,13 +973,14 @@ pub fn pick_native_folder(title: Option<String>, start_dir: Option<String>) -> R
 
 #[tauri::command]
 pub fn pick_native_file(
+    app: tauri::AppHandle,
     title: Option<String>,
     extensions: Option<Vec<String>>,
     start_dir: Option<String>,
 ) -> Result<Option<String>, String> {
     #[cfg(target_os = "linux")]
     {
-        let initial = start_dir
+        let initial = start_dir.clone()
             .filter(|s| !s.trim().is_empty())
             .or_else(|| std::env::var("HOME").ok())
             .unwrap_or_else(|| "/".to_string());
@@ -1003,6 +1006,7 @@ pub fn pick_native_file(
                     let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
                     if out.status.success() {
                         let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        super::project_fs::grant_dialog_path(&picked);
                         return Ok(Some(picked));
                     }
                     return Ok(Some(String::new()));
@@ -1030,6 +1034,7 @@ pub fn pick_native_file(
                     let out = cmd.output().map_err(|e| format!("zenity failed: {}", e))?;
                     if out.status.success() {
                         let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        super::project_fs::grant_dialog_path(&picked);
                         return Ok(Some(picked));
                     }
                     return Ok(Some(String::new()));
@@ -1038,13 +1043,44 @@ pub fn pick_native_file(
             _ => {}
         }
     }
-    #[cfg(not(target_os = "linux"))]
-    let _ = (title, extensions, start_dir);
-    Ok(None)
+    // No kdialog/zenity (or a non-Linux host): show the dialog from RUST. Its result is
+    // granted like any other, so the renderer never needs a path it invented - the
+    // plugin-dialog fallback in tauriAdapter.ts becomes dead weight for the fs trio.
+    pick_native_file_fallback(app, title.as_deref(), extensions.as_ref(), start_dir.as_deref())
+}
+
+fn pick_native_file_fallback(
+    app: tauri::AppHandle,
+    title: Option<&str>,
+    extensions: Option<&Vec<String>>,
+    start_dir: Option<&str>,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let mut builder = app.dialog().file();
+    if let Some(t) = title.filter(|t| !t.trim().is_empty()) {
+        builder = builder.set_title(t);
+    }
+    if let Some(d) = start_dir.filter(|d| !d.trim().is_empty()) {
+        builder = builder.set_directory(d);
+    }
+    if let Some(exts) = extensions.filter(|e| !e.is_empty()) {
+        let globs: Vec<&str> = exts.iter().map(|e| e.trim_start_matches('.')).collect();
+        builder = builder.add_filter("Supported Files", &globs);
+    }
+    let picked = builder.blocking_pick_file().and_then(|fp| fp.into_path().ok());
+    match picked {
+        Some(p) if !p.as_os_str().is_empty() => {
+            let s = p.to_string_lossy().into_owned();
+            super::project_fs::grant_dialog_path(&s);
+            Ok(Some(s))
+        }
+        _ => Ok(None),
+    }
 }
 
 #[tauri::command]
 pub fn save_native_file(
+    app: tauri::AppHandle,
     title: Option<String>,
     default_name: Option<String>,
     start_dir: Option<String>,
@@ -1053,15 +1089,16 @@ pub fn save_native_file(
 ) -> Result<Option<String>, String> {
     #[cfg(target_os = "linux")]
     {
-        let base_dir = start_dir
+        let base_dir = start_dir.clone()
             .filter(|s| !s.trim().is_empty())
             .or_else(|| std::env::var("HOME").ok())
             .unwrap_or_else(|| "/".to_string());
-        let suggested = match default_name {
+        let suggested = match default_name.as_deref() {
             Some(n) if !n.trim().is_empty() => PathBuf::from(&base_dir).join(n.trim()),
             _ => PathBuf::from(&base_dir).join("project.graphite.json"),
         };
         let label = filter_label
+            .clone()
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "Export File".to_string());
         let kdialog_filter = match &extensions {
@@ -1088,6 +1125,7 @@ pub fn save_native_file(
                     let out = cmd.output().map_err(|e| format!("kdialog failed: {}", e))?;
                     if out.status.success() {
                         let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        super::project_fs::grant_dialog_path(&picked);
                         return Ok(Some(picked));
                     }
                     return Ok(Some(String::new()));
@@ -1115,6 +1153,7 @@ pub fn save_native_file(
                     let out = cmd.output().map_err(|e| format!("zenity failed: {}", e))?;
                     if out.status.success() {
                         let picked = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        super::project_fs::grant_dialog_path(&picked);
                         return Ok(Some(picked));
                     }
                     return Ok(Some(String::new()));
@@ -1123,9 +1162,48 @@ pub fn save_native_file(
             _ => {}
         }
     }
-    #[cfg(not(target_os = "linux"))]
-    let _ = (title, default_name, start_dir, extensions, filter_label);
-    Ok(None)
+    // See pick_native_file_fallback: the dialog is shown from Rust so its result can be
+    // granted; the renderer never gets to name an unwitnessed absolute path.
+    save_native_file_fallback(
+        app,
+        title.as_deref(),
+        default_name.as_deref(),
+        start_dir.as_deref(),
+        extensions.as_ref(),
+        filter_label.as_deref(),
+    )
+}
+
+fn save_native_file_fallback(
+    app: tauri::AppHandle,
+    title: Option<&str>,
+    default_name: Option<&str>,
+    start_dir: Option<&str>,
+    extensions: Option<&Vec<String>>,
+    filter_label: Option<&str>,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let mut builder = app.dialog().file();
+    if let Some(t) = title.filter(|t| !t.trim().is_empty()) {
+        builder = builder.set_title(t);
+    }
+    if let Some(d) = start_dir.filter(|d| !d.trim().is_empty()) {
+        builder = builder.set_directory(d);
+    }
+    builder = builder.set_file_name(default_name.filter(|n| !n.trim().is_empty()).unwrap_or("project.graphite.json"));
+    let globs: Vec<&str> = extensions
+        .map(|e| e.iter().map(|s| s.trim_start_matches('.')).collect())
+        .unwrap_or_else(|| vec!["json"]);
+    builder = builder.add_filter(filter_label.filter(|l| !l.trim().is_empty()).unwrap_or("Export File"), &globs);
+    let picked = builder.blocking_save_file().and_then(|fp| fp.into_path().ok());
+    match picked {
+        Some(p) if !p.as_os_str().is_empty() => {
+            let s = p.to_string_lossy().into_owned();
+            super::project_fs::grant_dialog_path(&s);
+            Ok(Some(s))
+        }
+        _ => Ok(None),
+    }
 }
 
 #[tauri::command]
