@@ -589,7 +589,27 @@ html[data-perf-mode="ultra-fast"] [data-node-id]::after {
   &::before {
     content: "";
     position: absolute;
-    inset: calc(-14px / max(var(--gr-zoom, 1), 0.25));
+    inset: calc(-10px / max(var(--gr-zoom, 1), 0.25));
     border-radius: 10px;
   }
+}
+
+/* Drag-time compositing rescue (WebKitGTK repaint storm, 2026-12-29):
+   the active style paints a pointer-tracked ::before gradient on every card and the
+   card's onMouseMove rewrites --mx/--my per event; mid-drag that is a main-thread
+   repaint per frame on a TRANSFORMED element, so the card's pixels trail the cursor.
+   While a node drags: promote it, freeze its finish, stop its animations. */
+.react-flow__node.dragging {
+  will-change: transform !important;
+}
+
+.react-flow__node.dragging [data-node-id],
+.react-flow__node.dragging [data-node-id]::before,
+.react-flow__node.dragging [data-node-id]::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.react-flow__node.dragging [data-node-id]::before {
+  background: none !important;
 }

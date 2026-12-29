@@ -377,6 +377,8 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
       onMouseMove={(e) => {
         const ds = document.documentElement.dataset;
         if (ds.reactiveMode === 'none' || ds.perfMode === 'ultra-fast') return;
+        // mid-drag, gradient coords are pure repaint cost: the card must trail nothing
+        if (e.currentTarget.closest('.react-flow__node.dragging')) return;
         const r = e.currentTarget.getBoundingClientRect();
         e.currentTarget.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
         e.currentTarget.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
@@ -400,7 +402,7 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
         </div>
       )}
       {/* Header */}
-      <div className="flex shrink-0 items-center justify-between gap-2 rounded-t-xl border-b border-slate-800 bg-gradient-to-r from-sky-950/90 to-indigo-950/80 px-3.5 py-2.5">
+      <div className="flex shrink-0 items-center justify-between gap-2 overflow-hidden rounded-t-xl border-b border-slate-800 bg-gradient-to-r from-sky-950/90 to-indigo-950/80 px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <Bot className="h-4 w-4 shrink-0 text-sky-400" />
           <div className="min-w-0">

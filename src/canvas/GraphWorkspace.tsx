@@ -96,11 +96,29 @@ export function GraphWorkspace() {
   useEffect(() => {
     if (!nodesInitialized || nodes.length === 0) return;
     if (lastFittedRef.current === graphSignature) return;
-    lastFittedRef.current = graphSignature;
-    const raf = window.requestAnimationFrame(() => {
-      void fitView({ padding: 0.16, duration: 220, maxZoom: 0.95 });
-    });
-    return () => window.cancelAnimationFrame(raf);
+    let cancelled = false;
+    let raf = 0;
+    let tries = 0;
+    // fitView returns false while nodes are still unmeasured (dimensions 0) - a one-shot
+    // attempt on preset load lands in exactly that window and leaves the graph unfitted
+    // forever. Retry on animation frames, bounded, and only spend the signature when it
+    // actually fitted.
+    const attempt = () => {
+      if (cancelled) return;
+      void fitView({ padding: 0.16, duration: 220, maxZoom: 0.95 }).then((done) => {
+        if (cancelled) return;
+        if (done) {
+          lastFittedRef.current = graphSignature;
+          return;
+        }
+        if (tries++ < 20) raf = window.requestAnimationFrame(attempt);
+      });
+    };
+    raf = window.requestAnimationFrame(attempt);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf);
+    };
   }, [nodesInitialized, nodes.length, graphSignature, fitView]);
 
   const flowNodes = useMemo(

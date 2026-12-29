@@ -98,7 +98,9 @@ export function NodeChrome({
       </div>
 
       {/* Action Toolbar */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-950/60 px-2.5 py-1.5">
+      {/* overflow-hidden keeps hit-pad invisible zones inside this band: a pad that bleeds
+          into the header steals drag-starts (nodrag), and one over the title is a missed click. */}
+      <div className="flex items-center justify-between overflow-hidden border-b border-slate-800/80 bg-slate-950/60 px-2.5 py-1.5">
         <div className="flex items-center gap-1">
           <button
             type="button"
