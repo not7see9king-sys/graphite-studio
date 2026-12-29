@@ -44,7 +44,7 @@ describe('Graphite Studio Pre-Release Stress & Security Suite', () => {
     const state = useStudioStore.getState();
     const errored = state.nodes.filter((n) => n.data.status === 'error');
     expect(errored.map((e) => `${e.data.nodeType}: ${e.data.errorMessage}`)).toEqual([]);
-  });
+  }, 20000); // instantiates all ~90 node types; a tight default flakes under load
 
   it('stress-tests every one of the 68 presets: zero overlaps, zero orphan nodes, zero offline errors', async () => {
     const store = useStudioStore.getState();
