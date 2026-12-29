@@ -433,7 +433,7 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
           <button
             type="button"
             onClick={() => setSettingsOpen((v) => !v)}
-            className="nodrag inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900/80 px-2 py-1 text-[10px] text-slate-300 hover:bg-slate-800"
+            className="nodrag hit-pad inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900/80 px-2 py-1 text-[10px] text-slate-300 hover:bg-slate-800"
             title="Show or hide config bar (node height stays fixed)"
           >
             <Sparkles className="h-3 w-3 text-sky-400" />
@@ -444,7 +444,7 @@ export function ChatArchitectNodeCard({ id, data, selected }: ChatArchitectNodeC
             type="button"
             onClick={() => removeNode(id)}
             title="Delete chat node"
-            className="nodrag rounded-md p-1 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
+            className="nodrag hit-pad rounded-md p-1 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

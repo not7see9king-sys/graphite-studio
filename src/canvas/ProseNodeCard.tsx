@@ -475,7 +475,7 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
             disabled={isRunning}
             onClick={() => void runPipeline(id, true)}
             title="Run pipeline starting from this node"
-            className="nodrag inline-flex items-center gap-1 rounded-md bg-sky-500/15 px-2 py-1 text-[11px] font-medium text-sky-300 hover:bg-sky-500/25 disabled:opacity-40"
+            className="nodrag hit-pad inline-flex items-center gap-1 rounded-md bg-sky-500/15 px-2 py-1 text-[11px] font-medium text-sky-300 hover:bg-sky-500/25 disabled:opacity-40"
           >
             <Play className="h-3 w-3" />
             Run Here
@@ -484,7 +484,7 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
             type="button"
             onClick={() => togglePinNode(id)}
             title={data.pinned ? 'Unlock output (pipeline may recompute)' : 'Lock output (reuse cached result)'}
-            className={`nodrag inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+            className={`nodrag hit-pad inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
               data.pinned
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                 : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
@@ -500,7 +500,7 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             title={collapsed ? 'Expand fields' : 'Collapse fields'}
-            className="nodrag rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+            className="nodrag hit-pad rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
           >
             {collapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
           </button>
@@ -508,7 +508,7 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
             type="button"
             onClick={() => removeNode(id)}
             title="Remove node"
-            className="nodrag rounded-md p-1 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
+            className="nodrag hit-pad rounded-md p-1 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

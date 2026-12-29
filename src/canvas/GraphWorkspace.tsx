@@ -716,6 +716,10 @@ export function GraphWorkspace() {
         edges={flowEdges}
         nodeTypes={NODE_TYPES}
         edgeTypes={EDGE_TYPES}
+        // The hit-pad utility divides by this: the invisible expanded area is computed in
+        // screen pixels no matter how far the canvas is zoomed out, so card controls stay
+        // reachable at the minZoom of 0.2 where a 22px button would otherwise render ~4px.
+        style={{ ['--gr-zoom' as string]: String(viewportTransform[2] || 1) } as React.CSSProperties}
         onNodesChange={handleNodesChange}
         onEdgesChange={handleEdgesChange}
         onNodeDragStart={() => setIsDraggingNode(true)}

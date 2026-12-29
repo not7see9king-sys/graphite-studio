@@ -578,3 +578,18 @@ html[data-perf-mode="ultra-fast"] [data-node-id]::after {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--gr-accent);
 }
+
+/* Invisible hit-area expansion for card micro-controls. The canvas transform renders a
+   22px button at ~4px at deep zoom; this grows the clickable region by ~14 screen pixels
+   at ANY zoom (the inset divides by --gr-zoom, which GraphWorkspace keeps live on the
+   flow container). Pseudo-element pointer events belong to the element, so no layout,
+   no size change, nothing to regress. */
+@utility hit-pad {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(-14px / max(var(--gr-zoom, 1), 0.25));
+    border-radius: 10px;
+  }
+}
