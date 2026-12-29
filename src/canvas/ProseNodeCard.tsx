@@ -64,120 +64,18 @@ import { BEAT_TEMPLATES } from '@/nodes/beatTemplates';
 import { NODE_REGISTRY } from '@/nodes/registry';
 import { useStudioStore } from '@/store/useStudioStore';
 import { ChatArchitectNodeCard } from './ChatArchitectNodeCard';
+import { NodeChrome } from './NodeChrome';
+import { useWorkTimer } from './useWorkTimer';
+import {
+  ACCENT_STYLES,
+  PROSE_ZEN_NODES,
+  STATUS_BADGE,
+  WEBHOOK_PRESET_TEMPLATES,
+  toEmbeddableUrl,
+} from './proseNodeMeta';
 
 export type FlowNodeData = GraphNodeData & Record<string, unknown>;
 export type ProseFlowNode = Node<FlowNodeData, 'proseNode'>;
-
-const ACCENT_STYLES: Record<string, { border: string; headerBg: string; badge: string; dot: string }> = {
-  emerald: {
-    border: 'border-emerald-500/40',
-    headerBg: 'bg-emerald-950/60',
-    badge: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30',
-    dot: 'bg-emerald-400',
-  },
-  purple: {
-    border: 'border-purple-500/40',
-    headerBg: 'bg-purple-950/60',
-    badge: 'text-purple-300 bg-purple-500/15 border-purple-500/30',
-    dot: 'bg-purple-400',
-  },
-  rose: {
-    border: 'border-rose-500/40',
-    headerBg: 'bg-rose-950/60',
-    badge: 'text-rose-300 bg-rose-500/15 border-rose-500/30',
-    dot: 'bg-rose-400',
-  },
-  amber: {
-    border: 'border-amber-500/40',
-    headerBg: 'bg-amber-950/60',
-    badge: 'text-amber-300 bg-amber-500/15 border-amber-500/30',
-    dot: 'bg-amber-400',
-  },
-  sky: {
-    border: 'border-sky-500/40',
-    headerBg: 'bg-sky-950/60',
-    badge: 'text-sky-300 bg-sky-500/15 border-sky-500/30',
-    dot: 'bg-sky-400',
-  },
-  orange: {
-    border: 'border-orange-500/40',
-    headerBg: 'bg-orange-950/60',
-    badge: 'text-orange-300 bg-orange-500/15 border-orange-500/30',
-    dot: 'bg-orange-400',
-  },
-  slate: {
-    border: 'border-slate-500/40',
-    headerBg: 'bg-slate-800/80',
-    badge: 'text-slate-200 bg-slate-500/20 border-slate-500/40',
-    dot: 'bg-slate-300',
-  },
-};
-
-const STATUS_BADGE: Record<
-  NonNullable<GraphNodeData['status']>,
-  { label: string; cls: string }
-> = {
-  idle: { label: 'IDLE', cls: 'bg-slate-800 text-slate-400 border-slate-700' },
-  running: { label: 'RUNNING', cls: 'bg-sky-500/20 text-sky-300 border-sky-500/40' },
-  cached: { label: 'CACHED', cls: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40' },
-  done: { label: 'DONE', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
-  blocked: { label: 'BLOCKED', cls: 'bg-orange-500/20 text-orange-300 border-orange-500/40' },
-  error: { label: 'ERROR', cls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' },
-};
-
-const PROSE_ZEN_NODES = new Set([
-  'manuscriptStudio',
-  'importedDraft',
-  'officeDoc',
-  'emailClient',
-  'aiSynthesizer',
-  'surgicalRewriter',
-  'slopGate',
-]);
-
-const WEBHOOK_PRESET_TEMPLATES: Record<string, { url: string; method: string; bodyTemplate: string }> = {
-  'ComfyUI Local (127.0.0.1:8188)': {
-    url: 'http://127.0.0.1:8188/prompt',
-    method: 'POST',
-    bodyTemplate:
-      '{"prompt":{"3":{"class_type":"KSampler","inputs":{"seed":42,"steps":25,"cfg":7,"sampler_name":"euler","scheduler":"normal","denoise":1,"model":["4",0],"positive":["6",0],"negative":["7",0],"latent_image":["5",0]}},"4":{"class_type":"CheckpointLoaderSimple","inputs":{"ckpt_name":"sd_xl_base_1.0.safetensors"}},"5":{"class_type":"EmptyLatentImage","inputs":{"width":1024,"height":1024,"batch_size":1}},"6":{"class_type":"CLIPTextEncode","inputs":{"text":"{{INPUT}}","clip":["4",1]}},"7":{"class_type":"CLIPTextEncode","inputs":{"text":"blurry, watermark, lowres","clip":["4",1]}},"8":{"class_type":"VAEDecode","inputs":{"samples":["3",0],"vae":["4",2]}},"9":{"class_type":"SaveImage","inputs":{"filename_prefix":"Graphite","images":["8",0]}}}}',
-  },
-  'Automatic1111 / Forge (127.0.0.1:7860)': {
-    url: 'http://127.0.0.1:7860/sdapi/v1/txt2img',
-    method: 'POST',
-    bodyTemplate: '{"prompt":"{{INPUT}}","negative_prompt":"blurry, watermark, lowres","steps":25,"width":1024,"height":1024}',
-  },
-  'Discord / Slack Webhook': {
-    url: 'https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN',
-    method: 'POST',
-    bodyTemplate: '{"content":"{{INPUT}}"}',
-  },
-  'n8n / Zapier / Make': {
-    url: 'http://127.0.0.1:5678/webhook/graphite',
-    method: 'POST',
-    bodyTemplate: '{"source":"graphite","payload":"{{INPUT}}"}',
-  },
-  'Home Assistant / Local REST': {
-    url: 'http://127.0.0.1:8123/api/services/notify/persistent_notification',
-    method: 'POST',
-    bodyTemplate: '{"title":"Graphite Studio","message":"{{INPUT}}"}',
-  },
-};
-
-function toEmbeddableUrl(raw: string): { embedUrl: string; kind: 'youtube' | 'spotify' | 'web' } {
-  const url = raw.trim();
-  const ytMatch = url.match(
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/
-  );
-  if (ytMatch) {
-    return { embedUrl: `https://www.youtube.com/embed/${ytMatch[1]}`, kind: 'youtube' };
-  }
-  const spMatch = url.match(/open\.spotify\.com\/(track|album|playlist|episode|show)\/([A-Za-z0-9]+)/);
-  if (spMatch) {
-    return { embedUrl: `https://open.spotify.com/embed/${spMatch[1]}/${spMatch[2]}`, kind: 'spotify' };
-  }
-  return { embedUrl: url, kind: 'web' };
-}
 
 export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }: NodeProps<ProseFlowNode>) {
   if (data.nodeType === 'chatArchitect') {
@@ -204,8 +102,6 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
   const showToast = useStudioStore((s) => s.showToast);
 
   const [collapsed, setCollapsed] = useState(false);
-  const [tipOpen, setTipOpen] = useState(true);
-  const [modelOpen, setModelOpen] = useState(Boolean(data.modelOverride?.enabled));
   const [outputExpanded, setOutputExpanded] = useState(false);
   const [calMonthOffset, setCalMonthOffset] = useState(0);
   const [calSelectedDate, setCalSelectedDate] = useState(() => toIsoDate(new Date()));
@@ -227,80 +123,8 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
     };
   }, []);
 
-  // Work & Billable Timer state (stored on node fields so off-screen monitor & persistence stay synced)
-  const timerState = String(data.fields.timerState || 'idle') as 'idle' | 'running' | 'paused' | 'locked';
-  const elapsedSeconds = Math.max(0, Number(data.fields.elapsedSeconds || 0));
-  const shiftLimitMinutes = Math.max(15, Number(data.fields.shiftLimitMinutes || 480));
-  const shiftLimitSeconds = shiftLimitMinutes * 60;
-  const isTimerRunning = data.nodeType === 'workTracker' && timerState === 'running';
-  const isTimerLocked = data.nodeType === 'workTracker' && timerState === 'locked';
-
-  const stopAndLockWorkTimer = useCallback(
-    async (finalSeconds: number, hitShiftCap = false) => {
-      const cappedSeconds = Math.min(finalSeconds, shiftLimitSeconds);
-      const billedMins = Math.min(shiftLimitMinutes, Math.max(1, Math.round(cappedSeconds / 60)));
-      const lockedAt = new Date().toISOString();
-      const lockedBy = accountSession?.email || 'local-user@graphite.studio';
-      const { sealedCiphertext, digestHex } = await encryptWorkRecordToUser(
-        {
-          version: 1,
-          lockedBy,
-          lockedAt,
-          clientName: String(data.fields.clientName || data.title || 'Client Matter'),
-          secondsWorked: cappedSeconds,
-          minutesWorked: billedMins,
-          pagesReviewed: Math.max(0, Number(data.fields.pagesReviewed || 0)),
-          shiftLimitMinutes,
-          workSummary: String(data.fields.workSummary || ''),
-        },
-        lockedBy
-      );
-      updateNodeField(id, 'timerState', 'locked');
-      updateNodeField(id, 'elapsedSeconds', cappedSeconds);
-      updateNodeField(id, 'minutesWorked', billedMins);
-      updateNodeField(id, 'encryptedSeal', `${digestHex.slice(0, 16)}::${sealedCiphertext}`);
-      updateNodeField(id, 'lockedAt', lockedAt);
-      updateNodeField(id, 'lockedBy', lockedBy);
-      showToast(
-        hitShiftCap
-          ? `Shift limit (${shiftLimitMinutes}m) reached. Timer permanently locked & encrypted to ${lockedBy}.`
-          : `Timer stopped & permanently locked (${formatTimerClock(cappedSeconds)} -> ${billedMins}m). Encrypted to ${lockedBy}.`
-      );
-    },
-    [
-      accountSession?.email,
-      data.fields.clientName,
-      data.fields.pagesReviewed,
-      data.fields.workSummary,
-      data.title,
-      id,
-      shiftLimitMinutes,
-      shiftLimitSeconds,
-      showToast,
-      updateNodeField,
-    ]
-  );
-
-  // 1-second ticking live clock while Work Timer is running; enforces shift ceiling automatically
-  useEffect(() => {
-    if (!isTimerRunning) return;
-    const handle = window.setInterval(() => {
-      const stNode = useStudioStore.getState().nodes.find((n) => n.id === id);
-      if (!stNode || stNode.data.fields.timerState !== 'running') return;
-      const curSec = Math.max(0, Number(stNode.data.fields.elapsedSeconds || 0));
-      const limitMin = Math.max(15, Number(stNode.data.fields.shiftLimitMinutes || 480));
-      const nextSec = curSec + 1;
-      if (nextSec >= limitMin * 60) {
-        void stopAndLockWorkTimer(limitMin * 60, true);
-      } else {
-        updateNodeField(id, 'elapsedSeconds', nextSec);
-        if (nextSec % 60 === 0) {
-          updateNodeField(id, 'minutesWorked', Math.floor(nextSec / 60));
-        }
-      }
-    }, 1000);
-    return () => window.clearInterval(handle);
-  }, [id, isTimerRunning, stopAndLockWorkTimer, updateNodeField]);
+  const { timerState, elapsedSeconds, shiftLimitMinutes, isTimerRunning, isTimerLocked, stopAndLockWorkTimer } =
+    useWorkTimer({ id, data, accountSession, updateNodeField, showToast });
 
   const handleNodeFieldChange = (key: string, value: string | number | boolean) => {
     if (data.nodeType === 'workTracker') {
@@ -388,28 +212,6 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
   const statusInfo = STATUS_BADGE[statusKey];
   const maxPorts = Math.max(def.inputs.length, def.outputs.length);
 
-  const handleModelOverridePatch = (patch: Partial<NodeModelOverride>) => {
-    const current: NodeModelOverride = data.modelOverride ?? {
-      enabled: false,
-      provider: 'openrouter',
-      baseUrl: PROVIDER_DEFAULTS.openrouter.baseUrl,
-      model: PROVIDER_DEFAULTS.openrouter.defaultModel,
-      temperature: 0.7,
-      apiKeyRef: PROVIDER_DEFAULTS.openrouter.apiKeyRef,
-    };
-    const next: NodeModelOverride = { ...current, ...patch };
-    updateNodeData(id, { modelOverride: next, cacheHash: undefined });
-  };
-
-  const handleProviderSwitch = (provider: Exclude<AIProviderId, 'offline'>) => {
-    const defaults = PROVIDER_DEFAULTS[provider];
-    handleModelOverridePatch({
-      provider,
-      baseUrl: defaults.baseUrl,
-      model: defaults.defaultModel,
-      apiKeyRef: defaults.apiKeyRef,
-    });
-  };
 
   const handleBeatTemplateApply = (templateId: string) => {
     const tpl = BEAT_TEMPLATES.find((t) => t.id === templateId);
@@ -442,252 +244,14 @@ export const ProseNodeCard = memo(function ProseNodeCard({ id, data, selected }:
           : accent.border
       }`}
     >
-      {/* Header */}
-      <div className={`flex items-center justify-between gap-2 rounded-t-xl border-b border-slate-800 px-3 py-2 ${accent.headerBg}`}>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${accent.dot}`} />
-          <div className="min-w-0">
-            <div className="truncate text-xs font-semibold text-slate-100" title={data.title}>
-              {data.title}
-            </div>
-            <div className="text-[10px] uppercase tracking-wider text-slate-400">
-              {def.label}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1">
-          <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${statusInfo.cls}`}>
-            {statusKey === 'running' && <Loader2 className="h-2.5 w-2.5 animate-spin" />}
-            {statusKey === 'done' && <CheckCircle2 className="h-2.5 w-2.5" />}
-            {statusKey === 'blocked' && <ShieldAlert className="h-2.5 w-2.5" />}
-            {statusKey === 'error' && <AlertTriangle className="h-2.5 w-2.5" />}
-            {statusInfo.label}
-          </span>
-        </div>
-      </div>
-
-      {/* Action Toolbar */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-950/60 px-2.5 py-1.5">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            disabled={isRunning}
-            onClick={() => void runPipeline(id, true)}
-            title="Run pipeline starting from this node"
-            className="nodrag hit-pad inline-flex items-center gap-1 rounded-md bg-sky-500/15 px-2 py-1 text-[11px] font-medium text-sky-300 hover:bg-sky-500/25 disabled:opacity-40"
-          >
-            <Play className="h-3 w-3" />
-            Run Here
-          </button>
-          <button
-            type="button"
-            onClick={() => togglePinNode(id)}
-            title={data.pinned ? 'Unlock output (pipeline may recompute)' : 'Lock output (reuse cached result)'}
-            className={`nodrag hit-pad inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-              data.pinned
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-            }`}
-          >
-            <Pin className="h-3 w-3" />
-            {data.pinned ? 'Locked' : 'Lock'}
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setCollapsed((v) => !v)}
-            title={collapsed ? 'Expand fields' : 'Collapse fields'}
-            className="nodrag hit-pad rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
-          >
-            {collapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => removeNode(id)}
-            title="Remove node"
-            className="nodrag hit-pad rounded-md p-1 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Typed Input & Output Ports */}
-      {maxPorts > 0 && (
-        <div className="border-b border-slate-800/80 bg-slate-900/70 py-2">
-          {Array.from({ length: maxPorts }).map((_, idx) => {
-            const inp = def.inputs[idx];
-            const out = def.outputs[idx];
-            return (
-              <div key={idx} className="relative flex min-h-[26px] items-center justify-between px-3 py-0.5 text-[11px]">
-                {/* Input Handle */}
-                <div className="flex items-center gap-1.5">
-                  {inp && (
-                    <>
-                      <Handle
-                        type="target"
-                        position={Position.Left}
-                        id={inp.id}
-                        style={{
-                          background: PORT_COLORS[inp.type].hex,
-                          width: 11,
-                          height: 11,
-                          border: '2px solid #090d16',
-                          left: -6,
-                        }}
-                      />
-                      <span
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${PORT_COLORS[inp.type].tailwind}`}
-                        title={`Input (${inp.type})${inp.multiple ? ' - accepts multiple wires' : ''}`}
-                      >
-                        {inp.label}
-                      </span>
-                    </>
-                  )}
-                </div>
-
-                {/* Output Handle */}
-                <div className="flex items-center gap-1.5">
-                  {out && (
-                    <>
-                      <span
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${PORT_COLORS[out.type].tailwind}`}
-                        title={`Output (${out.type})`}
-                      >
-                        {out.label}
-                      </span>
-                      <Handle
-                        type="source"
-                        position={Position.Right}
-                        id={out.id}
-                        style={{
-                          background: PORT_COLORS[out.type].hex,
-                          width: 11,
-                          height: 11,
-                          border: '2px solid #090d16',
-                          right: -6,
-                        }}
-                      />
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Apprentice Craft Tip */}
-      {mode === 'apprentice' && (
-        <div className="border-b border-slate-800/70 bg-amber-500/5 px-3 py-1.5">
-          <button
-            type="button"
-            onClick={() => setTipOpen((v) => !v)}
-            className="nodrag flex w-full items-center justify-between text-left text-[11px] font-medium text-amber-300"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Lightbulb className="h-3.5 w-3.5 text-amber-400" />
-              Craft Tip
-            </span>
-            {tipOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-          </button>
-          {tipOpen && (
-            <p className="mt-1 text-[11px] leading-relaxed text-amber-100/80">
-              {def.craftTip}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Architect Per-Node Model Override Drawer */}
-      {mode === 'architect' && def.supportsModelOverride && (
-        <div className="border-b border-slate-800/70 bg-indigo-950/30 px-3 py-1.5">
-          <button
-            type="button"
-            onClick={() => setModelOpen((v) => !v)}
-            className="nodrag flex w-full items-center justify-between text-left text-[11px] font-medium text-indigo-300"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Cpu className="h-3.5 w-3.5" />
-              Model Override
-              {data.modelOverride?.enabled && (
-                <span className="rounded bg-indigo-500/25 px-1.5 py-0.2 text-[10px] text-indigo-200">
-                  {data.modelOverride.model}
-                </span>
-              )}
-            </span>
-            {modelOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-          </button>
-
-          {modelOpen && (
-            <div className="nodrag nowheel mt-2 space-y-2 rounded-lg border border-indigo-500/25 bg-slate-950/70 p-2 text-[11px]">
-              <label className="flex items-center gap-2 text-slate-200">
-                <input
-                  type="checkbox"
-                  checked={Boolean(data.modelOverride?.enabled)}
-                  onChange={(e) => handleModelOverridePatch({ enabled: e.target.checked })}
-                  className="rounded border-slate-700 bg-slate-900 text-indigo-500"
-                />
-                Override global engine for this node
-              </label>
-
-              {data.modelOverride?.enabled && (
-                <>
-                  <div>
-                    <label className="mb-0.5 block text-[10px] text-slate-400">Provider</label>
-                    <select
-                      value={data.modelOverride.provider}
-                      onChange={(e) => handleProviderSwitch(e.target.value as Exclude<AIProviderId, 'offline'>)}
-                      className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
-                    >
-                      {(Object.keys(PROVIDER_DEFAULTS) as Array<Exclude<AIProviderId, 'offline'>>).map((pk) => (
-                        <option key={pk} value={pk}>
-                          {PROVIDER_DEFAULTS[pk].shortLabel}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-0.5 block text-[10px] text-slate-400">Model ID</label>
-                    <input
-                      type="text"
-                      value={data.modelOverride.model}
-                      onChange={(e) => handleModelOverridePatch({ model: e.target.value })}
-                      className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-0.5 block text-[10px] text-slate-400">Base URL</label>
-                    <input
-                      type="text"
-                      value={data.modelOverride.baseUrl}
-                      onChange={(e) => handleModelOverridePatch({ baseUrl: e.target.value })}
-                      className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-[10px] text-slate-400">
-                      Temp: {data.modelOverride.temperature.toFixed(2)}
-                    </label>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1.5}
-                      step={0.05}
-                      value={data.modelOverride.temperature}
-                      onChange={(e) => handleModelOverridePatch({ temperature: Number(e.target.value) })}
-                      className="w-32 accent-indigo-400"
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+      <NodeChrome
+        id={id}
+        data={data}
+        selected={selected}
+        collapsed={collapsed}
+        onToggleCollapse={() => setCollapsed((v) => !v)}
+        isTimerRunning={isTimerRunning}
+      />
 
       {/* Body Fields */}
       {!collapsed && (
