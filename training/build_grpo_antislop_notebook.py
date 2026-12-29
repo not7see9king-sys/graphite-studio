@@ -93,7 +93,7 @@ print(f'Starting from SFT LoRA: {SFT_LORA_DIR.exists()} ({SFT_LORA_DIR})')
     code_cell(
         """
 # 2. Install Unsloth, vLLM (optional fast rollout), and TRL for GRPO.
-!pip install -q --upgrade unsloth unsloth_zoo bitsandbytes accelerate peft trl sentencepiece protobuf "datasets>=3.4.1,<4.0.0" "huggingface_hub>=0.34.0"
+!pip install -q --upgrade unsloth unsloth_zoo bitsandbytes accelerate peft trl sentencepiece protobuf "datasets>=3.4.1,<4.0.0" "huggingface_hub>=0.34.0" wasmtime
 import unsloth, trl, torch
 print(f'Ready: unsloth={unsloth.__version__} | trl={trl.__version__} | torch={torch.__version__}')
         """
@@ -400,6 +400,7 @@ trainer = GRPOTrainer(
     processing_class=tokenizer,
     reward_funcs=[
         slop_gate_reward,
+        structure_gate_reward,
         studio_action_schema_reward,
         honesty_and_pedagogy_reward,
         english_cleanliness_reward,
@@ -462,6 +463,168 @@ print(f'[DONE] Exported {target_gguf} ({target_gguf.stat().st_size / (1024**3):.
         """
     ),
 ]
+
+
+# --- Blood artifacts baked into the notebook -------------------------------------
+# The SAME wasm bytes the shipped product loads (prosegraph-studio src/engine/wasm) score the
+# GRPO rollouts: the RL objective and the user-facing gate are one artifact, one rules version,
+# and the reward provably cannot drift from what judges the model after training. wasmtime runs
+# it in the Colab kernel; the buffer discipline (far-end placement after grow) mirrors the
+# tested loaders, and any artifact failure degrades that term to 0.0 - never a fabricated verdict.
+import base64 as _b64mod
+
+_GATE_WASM_PATHS = [
+    Path.home() / "projects/graphite-gate/graphite_gate.wasm",
+    OUT_DIR.parent / "src/engine/wasm/graphite_gate.wasm",
+]
+_PROSE_WASM_PATHS = [
+    Path.home() / "projects/prose-metrics/prose_metrics.wasm",
+    OUT_DIR.parent / "src/engine/wasm/prose_metrics.wasm",
+]
+
+def _first_file(cands):
+    for c in cands:
+        try:
+            if Path(c).is_file():
+                return Path(c)
+        except OSError:
+            pass
+    return None
+
+_gate_path = _first_file(_GATE_WASM_PATHS)
+_prose_path = _first_file(_PROSE_WASM_PATHS)
+_gate_b64 = _b64mod.b64encode(_gate_path.read_bytes()).decode() if _gate_path else ""
+_prose_b64 = _b64mod.b64encode(_prose_path.read_bytes()).decode() if _prose_path else ""
+print(f"[builder] baking artifacts: gate={_gate_path} ({len(_gate_b64)} b64 chars), prose={_prose_path} ({len(_prose_b64)} b64 chars)")
+
+cells.append(md_cell(
+    "## Blood Rule Artifacts (structure + rhythm reward)\n\n"
+    "The notebook embeds the shipped `graphite_gate.wasm` and `prose_metrics.wasm` and scores "
+    "structure/rhythm through them via wasmtime - one judge for training and product."
+))
+
+cells.append(code_cell(
+    """
+# Blood rule artifacts: base64 wasm baked at notebook build time.
+import base64, ctypes, json as _gate_json
+
+_GATE_B64 = \"\"\"%GATE_B64%\"\"\"
+_PROSE_B64 = \"\"\"%PROSE_B64%\"\"\"
+_GATE_PAGE = 65536
+
+class _GateWasm:
+    def __init__(self, raw: bytes, exports: tuple):
+        import wasmtime
+        eng = wasmtime.Engine()
+        self.store = wasmtime.Store(eng)
+        mod = wasmtime.Module(eng, raw)
+        linker = wasmtime.Linker(eng)
+        inst = linker.instantiate(self.store, mod)
+        ex = inst.exports(self.store)
+        ex['__wasm_call_ctors'](self.store)
+        mem = ex['memory']
+        blen = mem.data_len(self.store)
+        mem.grow(self.store, 512)
+        ptr = mem.get_buffer_ptr(self.store)
+        size = mem.data_len(self.store)
+        self.arr = (ctypes.c_ubyte * size).from_address(ctypes.cast(ptr, ctypes.c_void_p).value)
+        self.base = ((blen + _GATE_PAGE - 1) // _GATE_PAGE) * _GATE_PAGE
+        self.ex = ex
+        self.exports = exports
+        self.ok = all(k in ex for k in exports)
+
+    def put(self, offset: int, data: bytes):
+        self.arr[self.base + offset:self.base + offset + len(data)] = (
+            (ctypes.c_ubyte * len(data)).from_buffer_copy(data)
+        )
+
+    def get(self, offset: int, n: int) -> bytes:
+        return bytes(self.arr[self.base + offset:self.base + offset + n])
+
+_gate_obj = _prose_obj = None
+try:
+    if _GATE_B64:
+        _gate_obj = _GateWasm(base64.b64decode(_GATE_B64), ('structure', 'report_capacity'))
+    if _PROSE_B64:
+        _prose_obj = _GateWasm(base64.b64decode(_PROSE_B64), ('voice_dna', 'report_capacity'))
+    print('[gate] artifacts loaded:', bool(_gate_obj and _gate_obj.ok), bool(_prose_obj and _prose_obj.ok))
+except Exception as _ge:
+    print('[gate] artifact load failed (rewards will abstain):', _ge)
+    _gate_obj = _prose_obj = None
+
+def _artifact_structure(text: str, form: str) -> dict | None:
+    if not (_gate_obj and getattr(_gate_obj, 'ok', False)):
+        return None
+    try:
+        tb = text.encode('utf-8')[:4 * 1024 * 1024]
+        _gate_obj.put(24 * 1024 * 1024, tb)
+        _gate_obj.put(29 * 1024 * 1024, form.encode('utf-8'))
+        cap = _gate_obj.ex['report_capacity'](_gate_obj.store)
+        n = _gate_obj.ex['structure'](
+            _gate_obj.store,
+            _gate_obj.base + 24 * 1024 * 1024, len(tb),
+            _gate_obj.base + 29 * 1024 * 1024, len(form),
+            _gate_obj.base + 30 * 1024 * 1024, cap,
+        )
+        return _gate_json.loads(_gate_obj.get(30 * 1024 * 1024, n).decode('utf-8')) if n > 0 else None
+    except Exception:
+        return None
+
+def _artifact_voice(text: str) -> dict | None:
+    if not (_prose_obj and getattr(_prose_obj, 'ok', False)):
+        return None
+    try:
+        tb = text.encode('utf-8')[:4 * 1024 * 1024]
+        _prose_obj.put(24 * 1024 * 1024, tb)
+        cap = _prose_obj.ex['report_capacity'](_prose_obj.store)
+        n = _prose_obj.ex['voice_dna'](
+            _prose_obj.store,
+            _prose_obj.base + 24 * 1024 * 1024, len(tb),
+            _prose_obj.base + 30 * 1024 * 1024, cap,
+        )
+        return _gate_json.loads(_prose_obj.get(30 * 1024 * 1024, n).decode('utf-8')) if n > 0 else None
+    except Exception:
+        return None
+
+# Reward: the shipped structure gate judges each rollout's prose against its declared form.
+# pass -> +0.8; below the band -> 0.0; far-below (wrong unit of writing) -> -0.8; above the
+# ceiling -> -0.4. No artifact => 0.0 (the python slop term still trains the model).
+def structure_gate_reward(completions, task_kind=None, **kwargs) -> list:
+    scores = []
+    for comp in completions:
+        try:
+            txt = extract_text(comp)
+            prose = txt
+            if '```graphite-actions' in txt:
+                raw = txt.split('```graphite-actions', 1)[1].split('```', 1)[0]
+                act = json.loads(raw)
+                drafts = [sp.get('fields', {}).get('manualDraft', '') for sp in act.get('spawn', [])
+                          if sp.get('fields', {}).get('manualDraft')]
+                if drafts:
+                    prose = '\\n\\n'.join(drafts)
+            rep = _artifact_structure(prose, 'novel-chapter')
+            if rep is None:
+                scores.append(0.0)
+                continue
+            v = rep.get('verdict')
+            if v == 'pass':
+                r = 0.8
+            elif v == 'below-form':
+                r = 0.0
+            elif v == 'far-below-form':
+                r = -0.8
+            else:
+                r = -0.4
+            # rhythm guard: the shipped analyzer, not a re-port: flat 400+ word monoliths lose 0.3
+            m = _artifact_voice(prose)
+            if m and m.get('sentences', 0) >= 6 and m.get('sentence_std_dev_x10', 99) < 30 and m.get('avg_sentence_words_x10', 0) >= 150:
+                r -= 0.3
+            scores.append(r)
+        except Exception:
+            scores.append(0.0)
+    return scores
+""".replace('%GATE_B64%', _gate_b64).replace('%PROSE_B64%', _prose_b64)
+))
 
 notebook = {
     "nbformat": 4,
