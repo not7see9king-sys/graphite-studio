@@ -17,3 +17,5 @@ docs/showcase/*.mp4
 exports/
 public/tinyasr/*.tzf.gz
 __pycache__/
+training/**/drive_extracted/
+training/**/*.jsonl

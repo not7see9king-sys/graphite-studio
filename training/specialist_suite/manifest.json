@@ -1,0 +1,21 @@
+{
+  "node_count": 56,
+  "datasets": {
+    "graphite_tutor_train.jsonl": {
+      "rows": 452,
+      "size_kb": 1100.7
+    },
+    "graphite_legal_train.jsonl": {
+      "rows": 117,
+      "size_kb": 298.8
+    },
+    "graphite_cfo_train.jsonl": {
+      "rows": 82,
+      "size_kb": 158.1
+    },
+    "graphite_pm_train.jsonl": {
+      "rows": 98,
+      "size_kb": 212.2
+    }
+  }
+}
