@@ -35,6 +35,16 @@ import {
   startWebGoogleWorkspaceOAuth,
   startWebOpenRouterOAuth,
 } from './webOAuth';
+import {
+  appendCompanionHermesMemory,
+  fetchCompanionEnv,
+  fetchCompanionModels,
+  getCompanionVoiceStudioStatus,
+  hasCompanionCredentials,
+  readCompanionHermesMemory,
+  streamViaCompanionBridge,
+  synthesizeViaCompanionVoiceStudio,
+} from './companionClient';
 
 const SECRET_PREFIX = 'graphite_sec::';
 
@@ -150,6 +160,10 @@ export class WebAdapter implements PlatformAdapter {
 
   async getVoiceStudioStatus(baseUrl = 'http://127.0.0.1:3900'): Promise<import('./types').VoiceStudioStatus> {
     const cleanBase = baseUrl.trim().replace(/\/$/, '') || 'http://127.0.0.1:3900';
+    if (hasCompanionCredentials()) {
+      const bridged = await getCompanionVoiceStudioStatus(cleanBase);
+      if (bridged) return bridged;
+    }
     try {
       const healthRes = await fetch(`${cleanBase}/health`, { signal: AbortSignal.timeout(3000) });
       if (!healthRes.ok) {
@@ -236,6 +250,10 @@ export class WebAdapter implements PlatformAdapter {
     voice: string;
     speed?: number;
   }): Promise<Uint8Array> {
+    if (hasCompanionCredentials()) {
+      const bridged = await synthesizeViaCompanionVoiceStudio(params);
+      if (bridged) return bridged;
+    }
     const cleanBase = (params.baseUrl || 'http://127.0.0.1:3900').trim().replace(/\/$/, '');
     const res = await fetch(`${cleanBase}/v1/audio/speech`, {
       method: 'POST',
@@ -359,6 +377,16 @@ export class WebAdapter implements PlatformAdapter {
   }
 
   async listProviderModels(provider: Exclude<AIProviderId, 'offline'>, baseUrl: string): Promise<string[]> {
+    if (
+      hasCompanionCredentials() &&
+      (provider === 'ollama' ||
+        provider === 'nous-portal' ||
+        provider === 'magnitude' ||
+        provider === 'openai-compatible')
+    ) {
+      const bridged = await fetchCompanionModels(provider, baseUrl);
+      if (bridged && bridged.length > 0) return bridged;
+    }
     try {
       if (provider === 'ollama') {
         const res = await fetch(`${baseUrl.replace(/\/$/, '')}/api/tags`);
@@ -393,11 +421,19 @@ export class WebAdapter implements PlatformAdapter {
   }
 
   async detectLocalEnvironment(): Promise<LocalEnvironmentInfo> {
-    const [ollamaModels, nousKey, githubKey] = await Promise.all([
-      this.listProviderModels('ollama', 'http://127.0.0.1:11434'),
+    const [companionEnv, nousKey, githubKey] = await Promise.all([
+      hasCompanionCredentials() ? fetchCompanionEnv() : Promise.resolve(null),
       this.getSecret('nous_api_key'),
       this.getSecret('github_token'),
     ]);
+    if (companionEnv) {
+      return {
+        ...companionEnv,
+        nousAuthenticated: companionEnv.nousAuthenticated || Boolean(nousKey && nousKey.trim()),
+        githubAuthenticated: companionEnv.githubAuthenticated || Boolean(githubKey && githubKey.trim()),
+      };
+    }
+    const ollamaModels = await this.listProviderModels('ollama', 'http://127.0.0.1:11434');
     const nousAuthenticated = Boolean(nousKey && nousKey.trim());
     const githubAuthenticated = Boolean(githubKey && githubKey.trim());
     const nousModels = nousAuthenticated
@@ -511,10 +547,16 @@ export class WebAdapter implements PlatformAdapter {
   }
 
   async readHermesMemory(): Promise<{ userMd: string; memoryMd: string } | null> {
+    if (hasCompanionCredentials()) {
+      return readCompanionHermesMemory();
+    }
     return null;
   }
 
-  async appendHermesMemory(): Promise<boolean> {
+  async appendHermesMemory(target: 'user' | 'memory', entry: string): Promise<boolean> {
+    if (hasCompanionCredentials()) {
+      return appendCompanionHermesMemory(target, entry);
+    }
     return false;
   }
 
@@ -523,18 +565,40 @@ export class WebAdapter implements PlatformAdapter {
     onChunk: (chunk: StreamChunk) => void,
     signal?: AbortSignal
   ): Promise<string> {
+    const apiKey = payload.apiKeyRef ? await this.getSecret(payload.apiKeyRef) : null;
+
     if (
       payload.provider === 'hermes-cli' ||
       payload.provider === 'claude-cli' ||
       payload.provider === 'codex-cli' ||
       payload.provider === 'opencode-cli'
     ) {
+      if (hasCompanionCredentials()) {
+        return streamViaCompanionBridge(payload, onChunk, signal);
+      }
       throw new Error(
-        `${payload.provider} requires the Desktop Tauri runtime (launch with "npm run tauri dev") to execute local CLI subscriptions.`
+        `${payload.provider} needs the Local Companion Bridge on the web version. Run "npm run bridge" on your PC and connect it in Engine Settings -> Local Companion Bridge.`
       );
     }
 
-    const apiKey = payload.apiKeyRef ? await this.getSecret(payload.apiKeyRef) : null;
+    // Nous Portal without a static API key -> automatically route through local Hermes OAuth via Companion Bridge!
+    if (payload.provider === 'nous-portal' && !apiKey && hasCompanionCredentials()) {
+      return streamViaCompanionBridge(payload, onChunk, signal);
+    }
+
+    // Local Ollama -> use Companion Bridge when connected (zero OLLAMA_ORIGINS CORS config required!)
+    if (payload.provider === 'ollama' && hasCompanionCredentials()) {
+      return streamViaCompanionBridge(payload, onChunk, signal);
+    }
+
+    // Local OpenAI-compatible / llama-server / hermes proxy on 127.0.0.1 -> route via Companion Bridge when connected
+    if (
+      (payload.provider === 'openai-compatible' || payload.provider === 'magnitude') &&
+      hasCompanionCredentials() &&
+      /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?/i.test(payload.baseUrl || '')
+    ) {
+      return streamViaCompanionBridge({ ...payload, apiKey }, onChunk, signal);
+    }
 
     if (payload.provider === 'ollama') {
       const url = `${payload.baseUrl.replace(/\/$/, '')}/api/chat`;

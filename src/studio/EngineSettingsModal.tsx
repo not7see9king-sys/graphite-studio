@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCircle2, Clock, Cpu, ExternalLink, KeyRound, LogIn, RefreshCw, ShieldCheck, Terminal, Upload, Volume2, X } from 'lucide-react';
 import { getPlatformAdapter, pickStudioFile } from '@/adapters';
+import {
+  DEFAULT_COMPANION_URL,
+  loadCompanionConfig,
+  probeCompanionBridge,
+  saveCompanionConfig,
+} from '@/adapters/companionClient';
 import type { AIProviderId, ReasoningEffort } from '@/adapters/types';
 import { EFFORT_LEVELS, PROVIDER_DEFAULTS } from '@/engine/modelRouter';
 import {
@@ -52,6 +58,15 @@ export function EngineSettingsModal() {
   const [googleClientSecret, setGoogleClientSecret] = useState('');
   const [hasGoogleToken, setHasGoogleToken] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [companionUrl, setCompanionUrl] = useState(() => loadCompanionConfig().url);
+  const [companionToken, setCompanionToken] = useState(() => loadCompanionConfig().token);
+  const [companionStatus, setCompanionStatus] = useState<{
+    reachable: boolean;
+    authenticated: boolean;
+    version?: string;
+    error?: string;
+  } | null>(null);
+  const [companionBusy, setCompanionBusy] = useState(false);
   const googleJsonRef = useRef<HTMLInputElement | null>(null);
 
   const adapter = getPlatformAdapter();
@@ -62,7 +77,34 @@ export function EngineSettingsModal() {
     void refreshLocalEnvironment();
     void adapter.getSecret('google_access_token').then((tok) => setHasGoogleToken(Boolean(tok && tok.trim())));
     void probeVoiceStudio(voiceSettings.baseUrl).then(setVsStatus).catch(() => {});
+    if (adapter.target === 'web') {
+      void probeCompanionBridge().then(setCompanionStatus).catch(() => {});
+    }
   }, [refreshLocalEnvironment, adapter, voiceSettings.baseUrl]);
+
+  const handleConnectCompanionBridge = async () => {
+    setCompanionBusy(true);
+    try {
+      const cfg = { url: companionUrl.trim() || DEFAULT_COMPANION_URL, token: companionToken.trim() };
+      saveCompanionConfig(cfg);
+      const res = await probeCompanionBridge(cfg);
+      setCompanionStatus(res);
+      if (res.authenticated) {
+        await refreshLocalEnvironment();
+        const cliCount = res.env
+          ? Object.values(res.env.cliAvailable).filter(Boolean).length
+          : 0;
+        const ollamaCount = res.env?.ollamaModels.length ?? 0;
+        showToast(
+          `Connected Local Companion Bridge v${res.version ?? '1.0'} (${cliCount} local CLI${cliCount === 1 ? '' : 's'}, ${ollamaCount} Ollama models${res.env?.nousAuthenticated ? ', Nous OAuth active' : ''}).`
+        );
+      } else {
+        showToast(res.error || 'Could not authenticate with Local Companion Bridge.');
+      }
+    } finally {
+      setCompanionBusy(false);
+    }
+  };
 
   const handleRefreshVoiceStudio = async (urlOverride?: string) => {
     setVsChecking(true);
@@ -406,7 +448,7 @@ export function EngineSettingsModal() {
           <div>
             <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
               <Terminal className="h-3.5 w-3.5" />
-              Subscription CLI Bridges (Run Your Existing Plans on Desktop)
+              Subscription CLI Bridges (Desktop or Web via Local Companion Bridge)
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {cliProviders.map((pk) => {
@@ -518,13 +560,17 @@ export function EngineSettingsModal() {
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs">
                   <div className="flex items-center gap-2 text-sky-100">
                     <CheckCircle2 className={`h-4 w-4 shrink-0 ${localEnv?.nousAuthenticated || hasStoredKey ? 'text-emerald-400' : 'text-slate-500'}`} />
-                    {localEnv?.nousAuthenticated || hasStoredKey ? (
-                      <span>Nous Portal connected (ready to stream Hermes / Portal models).</span>
+                    {localEnv?.nousAuthenticated ? (
+                      <span>
+                        Nous Portal OAuth active{adapter.target === 'web' ? ' via Local Companion Bridge (Hermes login)' : ''} - ready with zero API key.
+                      </span>
+                    ) : hasStoredKey ? (
+                      <span>Nous Portal API key saved (streams directly from browser).</span>
                     ) : adapter.target === 'desktop' ? (
                       <span>Run `hermes login` for Nous Portal OAuth, or paste a Nous Portal API key below.</span>
                     ) : (
                       <span>
-                        Browser sign-in: open Nous Portal to copy an API key, paste it below, and click Verify to load your models.
+                        Paste a Nous Portal API key below, OR connect the Local Companion Bridge below to reuse your existing `hermes login` OAuth session with no API key.
                       </span>
                     )}
                   </div>
@@ -797,6 +843,67 @@ export function EngineSettingsModal() {
                     Stored locally via PlatformAdapter secrets and strictly excluded from exported `.graphite.json` graphs.
                   </p>
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* Local Companion Bridge (Web -> Local CLIs, Hermes Nous OAuth, Ollama, VoiceStudio) */}
+          {adapter.target === 'web' && (
+            <div className="space-y-2.5 rounded-xl border border-indigo-500/35 bg-indigo-950/20 p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2 font-semibold text-indigo-100">
+                    <Terminal className="h-4 w-4 text-indigo-400" />
+                    Local Companion Bridge (`graphite-bridge`) - CLI Subscriptions, Hermes Nous OAuth &amp; Ollama
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-slate-300">
+                    Run <code className="rounded bg-slate-950 px-1.5 py-0.5 font-mono text-indigo-200">npm run bridge</code> on your PC, then paste the printed token below to unlock `hermes-cli`, `claude-cli`, `codex-cli`, `opencode-cli`, Nous Portal OAuth, Hermes memory, VoiceStudio, and CORS-free Ollama right inside the browser.
+                  </p>
+                </div>
+                <span
+                  className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                    companionStatus?.authenticated
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : companionStatus?.reachable
+                      ? 'bg-amber-500/20 text-amber-200'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {companionStatus?.authenticated
+                    ? `Connected v${companionStatus.version ?? '1.0'}`
+                    : companionStatus?.reachable
+                    ? 'Token Needed'
+                    : 'Not Connected'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <input
+                  type="text"
+                  value={companionUrl}
+                  onChange={(e) => setCompanionUrl(e.target.value)}
+                  placeholder="http://127.0.0.1:47391"
+                  className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
+                />
+                <input
+                  type="password"
+                  value={companionToken}
+                  onChange={(e) => setCompanionToken(e.target.value)}
+                  placeholder="Paste companion_token from terminal..."
+                  className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
+                />
+                <button
+                  type="button"
+                  disabled={companionBusy}
+                  onClick={() => void handleConnectCompanionBridge()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-400 disabled:opacity-40"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${companionBusy ? 'animate-spin' : ''}`} />
+                  {companionBusy ? 'Connecting...' : 'Connect & Detect CLIs'}
+                </button>
+              </div>
+              {companionStatus && !companionStatus.authenticated && companionStatus.error && (
+                <p className="text-[11px] text-amber-200/85">{companionStatus.error}</p>
               )}
             </div>
           )}

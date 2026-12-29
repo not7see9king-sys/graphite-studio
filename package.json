@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
+    "bridge": "node scripts/graphite-bridge.mjs",
     "cli": "node scripts/graphite-cli.mjs",
     "stamp": "node scripts/stamp-version.mjs",
     "stamp:check": "node scripts/stamp-version.mjs --check"
